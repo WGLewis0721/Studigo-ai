@@ -6,10 +6,10 @@ What each file type gives a student, and where it stops. Every line under "Works
 
 | File | Works | Known gaps |
 |---|---|---|
-| PDF with real text | Text by page, headings, two-column worksheets, stacked fractions, exponents, equations set by a typesetter | Square roots, matrices and long division come out as plain characters. A page that is a picture goes through photo reading |
-| Word (`.docx`) | Text, headings, automatic problem numbers, powers, equation objects, tables | No page numbers, because Word files do not store them. Lettered parts (a, b, c) become bullets. Drawings and text inside pictures are skipped |
+| PDF with real text | Text by page, two-column worksheets, stacked fractions, exponents, equations set by a typesetter | Square roots, matrices and long division come out as plain characters. A page that is a picture goes through photo reading |
+| Word (`.docx`) | Text, headings, automatic problem numbers, powers, equation objects, tables | Sources point to a section, because Word files do not store page numbers. Lettered parts (a, b, c) become bullets. Drawings and text inside pictures are skipped |
 | Slides (`.pptx`) | Text by slide, speaker notes, automatic numbers, powers, equation objects, tables | Charts, SmartArt and text inside pictures are skipped |
-| Text, Markdown | Everything, as typed | One page only, so no page numbers |
+| Text, Markdown | Everything, as typed | Sources point to a section, because these files have no pages |
 | Photo (PNG, JPEG, WebP) | Printed text and math on one page | See "Photos and scans" |
 
 Not accepted: older Office files (`.doc`, `.ppt`), Pages, Google Docs links, HEIC photos, video, and password-protected files.
@@ -22,9 +22,9 @@ Not accepted: older Office files (`.doc`, `.ppt`), Pages, Google Docs links, HEI
 | Photo edge | 8,000 pixels |
 | Pages read as pictures in one file | 40 |
 | Text used to build one topic list | 60,000 characters |
-| Topics from one file | 60 |
+| Topics from one file | 60. Any after that are left out |
 
-Over a limit, the file is refused or marked "Needs attention" with a next step. Nothing is quietly dropped.
+Over a size, page or text limit, the file is refused or marked "Needs attention" with a next step.
 
 ## Math
 
