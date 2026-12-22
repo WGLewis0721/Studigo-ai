@@ -161,8 +161,16 @@ try {
   await page.locator('input[name="password"]').fill(password);
   await page.locator('.authSubmit').click();
   await page.waitForURL(/\/app/, { timeout: 60_000 });
-  await page.locator('form:has(input[name="title"]) input[name="title"]').first().fill('Linear equations test');
-  await page.locator('form:has(input[name="title"]) button[type="submit"]').first().click();
+  await page.getByRole('button', { name: "I'll add my own file" }).click();
+  await page.locator('input[name="subject"]').fill('Math');
+  const next = page.getByRole('button', { name: 'Next' });
+  await next.click();
+  await page.getByRole('heading', { name: 'What do you want from this room?' }).waitFor();
+  await next.click();
+  await page.getByRole('heading', { name: 'Your first lesson starts with your file.' }).waitFor();
+  await next.click();
+  await page.locator('input[name="title"]').fill('Linear equations test');
+  await page.getByRole('button', { name: 'Open Materials' }).click();
   await page.waitForURL(/\/app\/rooms\/[0-9a-f-]{36}/, { timeout: 60_000 });
   const room = page.url().match(/rooms\/([0-9a-f-]{36})/)[1];
   await page.goto(`${afterUrl}/app/rooms/${room}?mode=materials`, { waitUntil: 'networkidle' });
