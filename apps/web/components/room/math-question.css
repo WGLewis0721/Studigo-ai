@@ -27,5 +27,6 @@
 .quizFeedback { position: relative; }
 .quizFeedback .studigoFigure { display: none; }
 .roomWorkspace[data-seat="occupied"] .quizFeedback .studigoFigure { display: block; position: absolute; top: 12px; right: 12px; animation: figureHopIn .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+@media (max-width: 360px) { .roomWorkspace[data-seat="occupied"] .quizFeedback .studigoFigure { width: 60px; height: 60px; right: 6px; } }
 @keyframes figureHopIn { from { opacity: 0; transform: translateY(18px) scale(.7); } }
 @media (prefers-reduced-motion: reduce) { .roomWorkspace[data-seat="occupied"] .quizFeedback .studigoFigure { animation: none; } }
