@@ -7,11 +7,10 @@ import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const standin = process.env.STANDIN_URL ?? 'http://127.0.0.1:4010';
-const fixtures = root + 'fixtures/math/';
 const WIDTHS = [[320, 700], [390, 844], [820, 1180], [1440, 900]];
 
 /** Runs `scenario` with a browser, a signed-out student and a report that is saved even when a step fails. */
-export async function studentRun({ folder, provenance, facts: details = {}, student = 0 }, scenario) {
+export async function studentRun({ folder, provenance, facts: details = {}, student = 0, files = 'fixtures/math/' }, scenario) {
   const output = root + (process.env.EVIDENCE_DIR ?? `artifacts/${folder}`) + '/';
   await mkdir(output, { recursive: true });
   const env = Object.fromEntries(
@@ -75,16 +74,37 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
         const math = reply?.querySelector('.mathReply') ? box(reply) : null;
         const thread = box(document.querySelector('.chatThread'));
         const studigo = box(document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin'));
+        const main = document.querySelector('.learnReading .learnGo');
+        const go = box(main);
+        const card = document.querySelector('.learnReading > .learnInvitation');
+        const first = card?.querySelector('.buttonPrimary');
+        const spot = box(first);
+        // A button cut off by a box that cannot scroll is a button nobody can press.
+        const cutOff = (node) => {
+          for (let around = node.parentElement; around; around = around.parentElement) {
+            const flow = getComputedStyle(around).overflowY;
+            if (['auto', 'scroll'].includes(flow) && around.scrollHeight > around.clientHeight) return false;
+            if (['hidden', 'clip'].includes(flow) && box(node).bottom > box(around).bottom + 1) return true;
+          }
+          return false;
+        };
         const wrong = box(reply?.querySelector('.mathLines [data-mark="wrong"]'));
         return {
           wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          math: Boolean(math),
           covered: math && studigo ? Math.max(0, Math.min(studigo.right, math.right) - Math.max(studigo.left, math.left)) * Math.max(0, Math.min(studigo.bottom, math.bottom, thread.bottom) - Math.max(studigo.top, math.top, thread.top)) : 0,
+          reach: main ? main.contains(document.elementFromPoint((go.left + go.right) / 2, (go.top + go.bottom) / 2)) : null,
+          cardReach: first ? first.contains(document.elementFromPoint((spot.left + spot.right) / 2, (spot.top + spot.bottom) / 2)) : null,
+          cardCut: card ? [...card.querySelectorAll('button')].filter(cutOff).map((button) => button.innerText) : [],
           chat: (({ scrollTop, clientHeight, scrollHeight }, room) => ({ scrollTop, clientHeight, scrollHeight, fromEnd: scrollHeight - clientHeight - scrollTop, room }))(document.querySelector('.chatThread') ?? {}, document.querySelector('.roomWorkspace')?.style.getPropertyValue('--dock-thread')),
           wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
         };
       });
       check(`${name}: nothing spills sideways at ${width}px`, () => assert.ok(seenNow.wide <= 0, `${seenNow.wide}px too wide`));
-      check(`${name}: Studigo does not cover the math at ${width}px`, () => assert.equal(Math.round(seenNow.covered), 0, `${Math.round(seenNow.covered)} square px covered. Chat: ${JSON.stringify(seenNow.chat)}`));
+      if (seenNow.math) check(`${name}: Studigo does not cover the math at ${width}px`, () => assert.equal(Math.round(seenNow.covered), 0, `${Math.round(seenNow.covered)} square px covered. Chat: ${JSON.stringify(seenNow.chat)}`));
+      if (seenNow.reach !== null) check(`${name}: the main button can be tapped at ${width}px`, () => assert.ok(seenNow.reach));
+      if (seenNow.cardReach !== null) check(`${name}: the next step is on screen at ${width}px`, () => assert.ok(seenNow.cardReach));
+      if (seenNow.cardReach !== null) check(`${name}: every button can be reached at ${width}px`, () => assert.deepEqual(seenNow.cardCut, []));
       if (seenNow.wrongShown !== null) check(`${name}: the line to fix is on screen at ${width}px`, () => assert.ok(seenNow.wrongShown));
       const file = `${name}-${width}.png`;
       await view.screenshot({ path: output + file });
@@ -155,7 +175,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
 
   async function upload(file, type) {
     await seen(page.getByLabel('What kind of file is this?')).selectOption(type);
-    await page.locator('input[type="file"]').setInputFiles(fixtures + file);
+    await page.locator('input[type="file"]').setInputFiles(root + files + file);
     const row = page.locator('.documentRow').filter({ hasText: file });
     await row.waitFor({ timeout: 60_000 });
     await page.waitForFunction((name) => {
@@ -169,13 +189,17 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
     (await service(`learning_events?room_id=eq.${room}&created_at=gt.${encodeURIComponent(since)}&order=created_at,id&select=result,scaffold_used,encounter_id,evidence,challenge_kind,created_at`));
   const facts = (events) => events.map((event) => `${event.result}:${event.scaffold_used}`);
 
+  async function logIn(url, on = page) {
+    await on.goto(`${url}/login`, { waitUntil: 'networkidle' });
+    await on.locator('input[name="email"]').fill(email);
+    await on.locator('input[name="password"]').fill(password);
+    await on.locator('.authSubmit').click();
+    await on.waitForURL(/\/app/, { timeout: 60_000 });
+  }
+
   /** Signs in for the first time and makes the first room. Returns its id. */
   async function signIn(url, { title, subject = 'Math' }) {
-    await page.goto(`${url}/login`, { waitUntil: 'networkidle' });
-    await page.locator('input[name="email"]').fill(email);
-    await page.locator('input[name="password"]').fill(password);
-    await page.locator('.authSubmit').click();
-    await page.waitForURL(/\/app/, { timeout: 60_000 });
+    await logIn(url);
     await page.getByRole('button', { name: "I'll add my own file" }).click();
     await page.locator('input[name="subject"]').fill(subject);
     const next = page.getByRole('button', { name: 'Next' });
@@ -207,7 +231,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   const modelCalls = async () => (await fetch(`${standin}/calls`)).json();
 
   try {
-    await scenario({ page, composerReady, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
+    await scenario({ browser, page, seen, logIn, openMaterials, composerReady, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
   } catch (error) {
     report.stopped = error.stack;
     report.checks.push({ name: 'The run finished', ok: false, message: error.message });

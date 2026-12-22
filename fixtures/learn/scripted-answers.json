@@ -1,0 +1,175 @@
+{
+  "note": "Written by hand for evidence runs without a model: the topic list, the explanations and the practice questions. They show what Studigo does with a model's answer. They say nothing about how well a real model writes one.",
+  "topics": [
+    {
+      "title": "Three branches of government",
+      "objective": "Explain what the three branches of government do.",
+      "key_terms": [
+        "legislative",
+        "executive",
+        "judicial"
+      ],
+      "priority": 90
+    },
+    {
+      "title": "The Constitution",
+      "objective": "Tell why the Constitution matters to our country.",
+      "key_terms": [
+        "Constitution",
+        "amendment"
+      ],
+      "priority": 85
+    },
+    {
+      "title": "The Bill of Rights",
+      "objective": "List freedoms that the Bill of Rights protects.",
+      "key_terms": [
+        "freedom",
+        "rights"
+      ],
+      "priority": 80
+    },
+    {
+      "title": "Voting in an election",
+      "objective": "Describe how citizens vote in an election.",
+      "key_terms": [
+        "ballot",
+        "voter"
+      ],
+      "priority": 75
+    },
+    {
+      "title": "National symbols",
+      "objective": "Name a national symbol of the United States.",
+      "key_terms": [
+        "symbol",
+        "eagle"
+      ],
+      "priority": 60
+    }
+  ],
+  "explanations": {
+    "Three branches of government": {
+      "from": "The judicial branch decides what the laws mean.",
+      "text": "## Three teams, one government\n\n- **Congress** makes the laws [page]\n- **The president** makes sure the laws are carried out [page]\n- **The courts** decide what the laws mean [page]\n\nEach team can check the other two, so nobody gets all the power [page]."
+    },
+    "The Constitution": {
+      "from": "The Constitution is the plan for our national government.",
+      "text": "The Constitution is the plan for the national government [page]."
+    },
+    "The Bill of Rights": {
+      "from": "Freedom of the press lets reporters write about the news.",
+      "text": "The Bill of Rights lists freedoms that belong to people [page]."
+    },
+    "Voting in an election": {
+      "from": "A ballot lists the choices in an election.",
+      "text": "Citizens vote to choose their leaders [page]."
+    },
+    "National symbols": {
+      "from": "The bald eagle is a national symbol of the United States.",
+      "text": "The bald eagle is a national symbol [page]."
+    }
+  },
+  "quizzes": {
+    "Three branches of government": {
+      "from": "The judicial branch decides what the laws mean.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "Which branch decides what the laws mean?",
+          "choices": [
+            "The legislative branch",
+            "The executive branch",
+            "The judicial branch",
+            "The Senate"
+          ],
+          "correct_choice": 2,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says the judicial branch decides what the laws mean.",
+          "difficulty": "core"
+        }
+      ]
+    },
+    "The Constitution": {
+      "from": "The Constitution is the plan for our national government.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "In which city did leaders write the Constitution?",
+          "choices": [
+            "Boston",
+            "Philadelphia",
+            "New York",
+            "Chicago"
+          ],
+          "correct_choice": 1,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says it was written in Philadelphia in 1787.",
+          "difficulty": "core"
+        }
+      ]
+    },
+    "The Bill of Rights": {
+      "from": "Freedom of the press lets reporters write about the news.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "Which freedom lets reporters write about the news?",
+          "choices": [
+            "Freedom of religion",
+            "Freedom of the press",
+            "The right to a fair trial",
+            "Freedom to vote"
+          ],
+          "correct_choice": 1,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says freedom of the press lets reporters write about the news.",
+          "difficulty": "core"
+        }
+      ]
+    },
+    "Voting in an election": {
+      "from": "A ballot lists the choices in an election.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "What lists the choices in an election?",
+          "choices": [
+            "A ballot",
+            "A jury",
+            "A veto",
+            "An amendment"
+          ],
+          "correct_choice": 0,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says a ballot lists the choices.",
+          "difficulty": "core"
+        }
+      ]
+    },
+    "National symbols": {
+      "from": "The bald eagle is a national symbol of the United States.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "Which animal is a national symbol of the United States?",
+          "choices": [
+            "The brown bear",
+            "The gray wolf",
+            "The bald eagle",
+            "The red fox"
+          ],
+          "correct_choice": 2,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says the bald eagle is a national symbol.",
+          "difficulty": "core"
+        }
+      ]
+    }
+  }
+}

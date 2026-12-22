@@ -110,6 +110,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Adaptive learning | `packages/learning/`, `apps/web/lib/learning/` | Deterministic challenge/scaffold/progression |
 | Math correctness | `packages/math/` | The only authority on whether a math answer or step is right |
 | Math in Coach | `apps/web/lib/math-coach.ts` (rules), `math-coach-turn.ts` (one turn), `math-coach-words.ts` (what Studigo says), `math-material.ts` (finding the problem on the student's pages) | Runs before the general Coach router. Confirms the reading, checks each line with `packages/math`, and records evidence through the same learning events. Makes no model call. Off in production until `STUDIGO_MATH_COACH=1` |
+| Guided Learn | `apps/web/lib/learn-tap.ts` (questions from one passage), `learn-journey.ts` (order, passage choice, saved place), `learn-journey-store.ts`, `apps/web/app/api/learn/mission/route.ts` | A lesson moves through `learn_mission_cursors` by a database function. Finished topics and the exact question are read from its receipts. Code picks the passage and writes the questions. It never writes mastery. The journey is off in production until `STUDIGO_GUIDED_JOURNEY=1` |
 | Database/security | `supabase/migrations/` | Schema, RLS, pgvector, RPCs, transaction boundaries |
 | RAG evaluation | `evals/rag/` | Grounding, abstention, isolation, prompt-injection, latency/cost benchmark |
 | ML experiments | `evals/ml/` | Advisory BKT/calibration work |
