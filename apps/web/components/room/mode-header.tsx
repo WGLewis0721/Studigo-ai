@@ -202,6 +202,8 @@ export function ModeFrame({ tone, children, frameRef, accessory }: { tone: strin
         <div className="modeStripInner">{children}</div>
       </div>
       {accessory}
+      {/* Studigo's fixed strip. It has no height unless he is shown in it (companion.css), and it folds away with the drawer. */}
+      <div className="cmpStripSlot" data-companion-strip="" aria-hidden={collapsed || undefined} inert={collapsed} />
       <StudigoRail tone={tone} />
       {desktop && collapsed && (
         <button
@@ -254,7 +256,7 @@ export function ModeHeader({
     <ModeFrame tone={frameTone}>
       <header className="modeHead" data-tone={current}>
         <span className="chatMascot chatMascotStatic">
-          <StudigoMascot state={mascot} size={38} mark />
+          <StudigoMascot state={mascot} size={38} mark alive />
         </span>
         {modes.length > 1 ? (
           <div className="chatModes" role="group" aria-label={`${groupName} modes`}>
