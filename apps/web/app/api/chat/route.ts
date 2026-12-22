@@ -12,6 +12,7 @@ import { InvalidTopicScopeError, LearnStageError, runStudigoEngine } from "@/lib
 import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutcome } from "@/lib/learn-outcome";
 import { isUuid } from "@/lib/ids";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
+import { savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
 
@@ -141,6 +142,9 @@ async function guardedPost(request: Request) {
     }
     conversationId = created.id as string;
   }
+  // Saved before the first word goes out, so a reload never loses a chat the
+  // student has already seen. A failed save costs the reload, not the answer.
+  if (surface !== "ask") await savePointer(service, { ownerId: user.id, roomId, surface }, { conversationId });
 
   const { data: priorMessages } = await supabase
     .from("messages")
