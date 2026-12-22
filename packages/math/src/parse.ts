@@ -11,8 +11,8 @@ import {
   type Num,
   type NumberForm,
   type Span
-} from "./ast.js";
-import { add, parseDecimal, rat, type Rational } from "./rational.js";
+} from "./ast";
+import { add, parseDecimal, rat, type Rational } from "./rational";
 
 export const MAX_INPUT_LENGTH = 200;
 export const MAX_DEPTH = 32;

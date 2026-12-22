@@ -1,0 +1,81 @@
+/* Math in the Coach chat. The problem sits on a sheet of paper, the work lines
+   up on the equals sign, and marks are drawn the way a teacher would. */
+.mathText { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.mathText i { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.08em; padding: 0 .03em; }
+.mathFrac { display: inline-grid; justify-items: center; vertical-align: middle; margin: 0 .14em; font-size: .82em; line-height: 1.12; }
+.mathFrac > span { padding: 0 .28em; }
+.mathFrac > span + span { justify-self: stretch; text-align: center; border-top: .1em solid currentColor; padding-top: .06em; }
+
+.mathReply { display: grid; gap: 8px; min-width: 0; margin-top: 6px; }
+.mathPaper {
+  min-width: 0; overflow-x: auto; padding: 10px 14px 12px; border-radius: var(--r-sm); color: var(--ink);
+  background: linear-gradient(90deg, transparent 0 7px, color-mix(in oklab, var(--berry) 34%, white) 7px 8px, transparent 8px), #fffdf6;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--dandelion) 38%, white);
+}
+.coachChat .answerBubble:has(.mathReply) { width: 94%; max-width: 560px; }
+.coachChat .mathPlace { display: flex; gap: 8px; margin: 0 0 4px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+.mathPlace b { flex: none; color: var(--ink); font-weight: 700; }
+.mathPlace span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coachChat .mathPaper .mathProblem { margin: 0; font-family: var(--display); font-size: clamp(22px, 5.6vw, 28px); font-weight: 600; line-height: 1.45; }
+
+.mathLines { display: grid; grid-template-columns: 24px max-content max-content 1fr; gap: 4px 8px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 20px; line-height: 1.4; }
+.mathLines li { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 36px; padding: 2px 8px 2px 0; border-radius: 10px; }
+.mathLeft { justify-self: end; }
+.mathWhole { grid-column: 2 / -1; }
+.mathMark { flex: none; }
+.mathMark circle { fill: var(--mark-soft); }
+.mathMark path { fill: none; stroke: var(--mark); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mathLines [data-mark="ok"] { --mark: var(--kiwi-ink); --mark-soft: var(--kiwi-soft); }
+.mathLines [data-mark="wrong"] { --mark: var(--berry-ink); --mark-soft: var(--white); background: var(--berry-soft); }
+.mathLines [data-mark="unclear"] { --mark: var(--dandelion-ink); --mark-soft: var(--white); background: var(--dandelion-soft); }
+.mathLines [data-mark="shown"] { --mark: var(--grape-ink); --mark-soft: var(--grape-soft); }
+.mathLines [data-mark="wrong"] .mathText { text-decoration: underline wavy color-mix(in oklab, var(--berry) 70%, white) 1.5px; text-underline-offset: 6px; }
+.mathNote { grid-column: 2 / -1; }
+.coachChat .answerBubble .mathNote p { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink-2); }
+.coachChat .answerBubble .mathWords p + p { margin-top: 8px; }
+
+.mathChoices { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 4px; }
+.mathChoices button {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 16px; border: 0; border-radius: 15px; cursor: pointer;
+  background: var(--white); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--hairline-strong);
+  transition: transform .12s var(--ease-out), box-shadow .12s var(--ease-out);
+}
+.mathChoices button:first-child { background: var(--ink); color: var(--white); box-shadow: none; }
+.mathReply[data-stage="choose"] .mathChoices button { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--hairline-strong); font-size: 18px; }
+.mathChoices button b { color: var(--tone-ink); }
+.mathChoices button:active:not(:disabled) { transform: scale(.97); }
+.mathChoices button:disabled { opacity: .5; cursor: default; }
+.mathChoices button:focus-visible, .mathKeys button:focus-visible { outline: 3px solid var(--th-ink, var(--ink)); outline-offset: 2px; }
+
+.coachChat .studentBubble { white-space: pre-wrap; }
+
+.mathKeys { display: flex; gap: 4px; margin-bottom: 6px; }
+.mathKeys button {
+  flex: 1 1 0; min-width: 0; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 11px; cursor: pointer;
+  background: var(--white); color: var(--ink); font: inherit; font-size: 19px; font-weight: 600; white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--th-line, var(--hairline)), 0 2px 0 var(--th-line, var(--hairline)); touch-action: manipulation;
+}
+.mathKeys button[data-letter] { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 22px; }
+.mathKeys button[aria-label="fraction bar"], .mathKeys button[aria-label="parentheses"] { font-size: 16px; }
+.mathKeys button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--th-line, var(--hairline)); }
+.mathKeys button:disabled { opacity: .5; cursor: default; }
+.mathEntry .chatRow { align-items: end; }
+.mathEntry textarea {
+  flex: 1 1 0; width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 11px 14px; border: 1px solid var(--th-line, var(--hairline-strong)); border-radius: 18px;
+  resize: none; background: var(--white); color: var(--ink); font: inherit; font-size: 18px; line-height: 24px; font-variant-numeric: tabular-nums;
+}
+.mathEntry textarea::placeholder { color: var(--muted); }
+.mathEntry textarea:focus-visible { outline: 2px solid var(--th-ink, var(--ink)); outline-offset: 2px; }
+/* The keys take the full width of the dock, above the text box. */
+.roomDevice:has(.coachChat) .chatDock:has(.mathEntry) { align-items: end; }
+.roomDevice:has(.coachChat) .chatDock .mathEntry { display: contents; }
+.roomDevice:has(.coachChat) .chatDock .mathKeys { grid-column: 1 / -1; order: -1; margin: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mathLines li:last-child { animation: mathLineIn .32s var(--ease-out) both; }
+  .mathLines li:last-child .mathMark path { stroke-dasharray: 34; animation: mathMarkDraw .42s .16s var(--ease-out) both; }
+  .mathReply[data-stage="solved"] .mathLines li:last-child[data-mark="ok"] .mathMark { animation: mathMarkPop .5s .1s var(--ease-spring) both; }
+}
+@keyframes mathLineIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes mathMarkDraw { from { stroke-dashoffset: 34; } to { stroke-dashoffset: 0; } }
+@keyframes mathMarkPop { from { transform: scale(.5); } }

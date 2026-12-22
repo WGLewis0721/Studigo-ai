@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inspect } from "node:util";
-import { checkWork, readProblem, type Problem } from "./index.js";
+import { checkWork, readProblem, substitutionCheck, type Problem } from "./index";
 
 function problem(text: string): Problem {
   const result = readProblem(text);
@@ -149,4 +149,13 @@ test("copying the problem is not solving it", () => {
 
 test("worksheet blanks are read as the problem", () => {
   for (const text of ["3 + 4 =", "3 + 4 = ?", "3 + 4 = ____"]) assert.equal(problem(text).text, "3 + 4");
+});
+
+test("substitutionCheck puts the answer back into both sides", () => {
+  const read = readProblem("2(x - 3) + 4 = 3x/2 - 1");
+  assert.equal(read.status, "ok");
+  if (read.status !== "ok") return;
+  assert.deepEqual(substitutionCheck(read.problem), { value: "2", left: "2", right: "2" });
+  const none = readProblem("x + 1 = x + 2");
+  assert.equal(none.status === "ok" && substitutionCheck(none.problem), null);
 });

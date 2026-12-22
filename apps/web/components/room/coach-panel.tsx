@@ -30,6 +30,9 @@ import { mathModelFromPrompt } from "@/lib/math-model";
 import { comboForDisplay } from "@/lib/math-combo";
 import { MathModelView } from "./math-model-view";
 import { MathComboView } from "./math-combo-view";
+import { parseMathMessage, type MathView } from "@/lib/math-view";
+import { MathReply } from "./math-reply";
+import { MathStepEntry } from "./math-step-entry";
 
 type ChatMode = "coach" | "learn";
 type Message = { id: string; role: "user" | "assistant"; content: string; mode?: ChatMode; /** Fixed product copy, not a model answer: never sent back as history. */ kind?: "guide"; citations?: Citation[]; grounded?: boolean; streaming?: boolean; outcome?: LearnOutcome };
@@ -58,6 +61,10 @@ function toVisibleMessages(thread: RestoredThread, mode: ChatMode): Message[] {
     streaming: false
   }));
 }
+
+/** How Studigo reacts in his window to the math step that was just checked. */
+const MATH_REACTIONS = { step: "cardGood", slip: "cardMiss", solved: "correct" } as const;
+const MAKE_SIMPLER = { label: "Make it simpler", send: "Make it simpler" };
 
 function answerLabel(message: Message): string {
   const state = coachMaterialState({ content: message.content, grounded: message.grounded, streaming: message.streaming });
@@ -159,7 +166,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
   const settingsSheetRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   useFitViewport(view === "chat");
-  const { thinking: companionThinking } = useCompanion();
+  const { thinking: companionThinking, event: companionEvent } = useCompanion();
   useEffect(() => { companionThinking(busy); return () => companionThinking(false); }, [busy, companionThinking]);
   const modalOpen = personalizeOpen || skillPickerOpen;
   const conversationId = useRef<string | null>(null);
@@ -221,6 +228,10 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
 
   const activeTopicIds = chatMode === "coach" ? coachTopicIds : learnTopicIds;
   const messages = messagesByMode[chatMode];
+  /** The math problem on the table. It stays put while the next reply is on its way, so the keys do not jump. */
+  const activeMath: MathView | null = chatMode === "coach"
+    ? parseMathMessage(messages.filter((message) => message.role === "assistant" && !message.streaming).at(-1)?.content ?? "")?.view ?? null
+    : null;
   const cursorTopicId = activeTopicId(activeTopicIds, cursors[chatMode]);
   const selectedTopics = topics.filter((topic) => topic.id === cursorTopicId);
   const selectedTopic: SkillTopic = topics.find((topic) => topic.id === cursorTopicId) ?? topics[0] ?? GENERAL_TOPIC;
@@ -629,6 +640,8 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
             const outcome = messageMode === "learn" ? readLearnOutcome(event.outcome) : null;
             const view = outcome && learnOutcomeView(outcome);
             const unavailable = outcome && outcome.kind !== "ready" && outcome.kind !== "partial_coverage";
+            const moment = replying === "coach" && event.text ? parseMathMessage(event.text)?.view.moment : null;
+            if (moment) companionEvent(MATH_REACTIONS[moment]);
             setMessagesByMode((current) => ({
               ...current,
               [messageMode]: current[messageMode].map((message) => message.id === assistantId ? {
@@ -1012,7 +1025,8 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
           dock={(
             <>
               {chatMode === "learn" && <div className="chatChips" aria-label="Learn starters">{learnStarters(selectedTopic.title).map((starter) => <button key={starter.id} type="button" disabled={busy} onClick={() => starter.local ? showLearnGuide(starter.text) : void coach(starter.text)}>{starter.label}</button>)}<button type="button" disabled={busy} onClick={() => void teachSelected("Teach my selected topics")}>Teach my selected topics</button></div>}
-              {chatMode === "coach" && messages.length > 0 && <div className="chatChips" aria-label="Coach controls">{COACH_CONTROL_COMMANDS.map((command) => <button key={command.label} type="button" disabled={busy} onClick={() => void coach(command.text)}>{command.label}</button>)}</div>}
+              {activeMath?.stage === "work" && <div className="chatChips" aria-label="Help with this problem">{[...activeMath.chips, MAKE_SIMPLER].map((chip) => <button key={chip.label} type="button" disabled={busy} onClick={() => void coach(chip.send)}>{chip.label}</button>)}</div>}
+              {chatMode === "coach" && messages.length > 0 && !activeMath && <div className="chatChips" aria-label="Coach controls">{COACH_CONTROL_COMMANDS.map((command) => <button key={command.label} type="button" disabled={busy} onClick={() => void coach(command.text)}>{command.label}</button>)}</div>}
               {error && <p className="formError chatError" role="alert">{error}</p>}
               {chatMode === "coach" && turns.coach === "pending" && <p className="coachPreferenceStatus" role="status">Coach is waiting for your answer. Reloading did not grade it.</p>}
               {turns[chatMode] === "interrupted" && <p className="coachPreferenceStatus" role="status">{chatMode === "coach" ? "This Coach reply was interrupted. It was not sent again or graded." : "This Learn reply was interrupted. It was not sent again."}</p>}
@@ -1046,14 +1060,16 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
           if (message.role === "user") return <div className="studentBubble" key={message.id}>{message.content}</div>;
           const outcomeView = message.outcome && learnOutcomeView(message.outcome);
           const priorQuestion = messages.slice(0, index).reverse().find((turn) => turn.role === "user")?.content;
-          const combo = comboForDisplay(message.content);
-          const model = combo ? null : mathModelFromPrompt(message.content) ?? (priorQuestion ? mathModelFromPrompt(priorQuestion) : null);
+          const math = chatMode === "coach" ? parseMathMessage(message.content) : null;
+          const combo = math ? null : comboForDisplay(message.content);
+          const model = combo || math ? null : mathModelFromPrompt(message.content) ?? (priorQuestion ? mathModelFromPrompt(priorQuestion) : null);
           return (
             <div className="answerBubble" key={message.id} data-mode={message.mode ?? "coach"} data-state={coachMaterialState({ content: message.content, grounded: message.grounded, streaming: message.streaming })}>
               <span className="answerKicker"><StudigoMascot state={message.streaming ? "thinking" : "sources"} size={28} mark />{answerLabel(message)}</span>
               {combo ? <MathComboView combo={combo.combo} /> : null}
               {model ? <MathModelView model={model} /> : null}
-              {combo ? (combo.prompt ? <div className="answerText">{combo.prompt}</div> : null) : <div className="answerText"><RichText text={message.content} />{message.streaming && <span className="caret" aria-hidden="true" />}</div>}
+              {math ? <MathReply view={math.view} words={math.words} current={index === messages.length - 1} disabled={busy || restoring} onSend={(text) => void coach(text)} />
+                : combo ? (combo.prompt ? <div className="answerText">{combo.prompt}</div> : null) : <div className="answerText"><RichText text={message.content} />{message.streaming && <span className="caret" aria-hidden="true" />}</div>}
               {message.citations && <div className="lessonCitations"><CitationChips citations={message.citations} /></div>}
               {outcomeView && message.outcome?.kind === "partial_coverage" && <p className="formNotice" role="status">{outcomeView.message}</p>}
               {outcomeView?.action === "materials" && <button className="ghostButton" type="button" onClick={onOpenMaterials}>Open Materials</button>}
@@ -1071,7 +1087,17 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
           <button type="button" className="chatEraser" disabled={busy || restoring} aria-label={chatMode === "learn" ? "Clear Learn chat" : "Clear Coach chat"} onClick={() => void startFresh()}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 7h15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /><path d="M9.2 7V5.4A1.4 1.4 0 0 1 10.6 4h2.8a1.4 1.4 0 0 1 1.4 1.4V7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /><path d="M7.2 7.2 8.1 19a1.6 1.6 0 0 0 1.6 1.4h4.6a1.6 1.6 0 0 0 1.6-1.4l.9-11.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M10.2 10.6v6M13.8 10.6v6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
           </button>
-          <StudigoComposer
+          {activeMath?.entry ? (
+            <MathStepEntry
+              value={prompt}
+              onChange={(value) => setPrompts((current) => ({ ...current, coach: value }))}
+              onSubmit={() => void coach(prompt)}
+              disabled={busy || restoring}
+              variable={activeMath.variable}
+              placeholder={activeMath.stage === "fix" ? "Type the problem" : "Type your next line"}
+              ariaLabel={activeMath.stage === "fix" ? "Type the problem from your page" : "Your next line of work"}
+            />
+          ) : <StudigoComposer
             variant="chat"
             enableSpeech={phase3Learn}
             accent={chatMode === "learn" ? "learn" : undefined}
@@ -1081,7 +1107,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
             onSubmit={() => void coach(prompt)}
             disabled={busy || restoring}
             ariaLabel={chatMode === "learn" ? `Message Learn about ${learnTopicTitle}` : `Message Coach about ${coachTopicTitle}`}
-          />
+          />}
         </div>
       </section>
       </div>

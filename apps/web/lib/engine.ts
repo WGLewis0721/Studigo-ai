@@ -63,6 +63,8 @@ export type EngineRequest = {
   signal?: AbortSignal;
   /** Coach accuracy gauge, 50–100. Omitted keeps the default bar. */
   gauge?: number;
+  /** Coach mode and explanation level, from the learner's saved preferences. */
+  coaching?: { mode: "show" | "coach" | "challenge"; level: "simpler" | "standard" | "deeper" };
 };
 
 export class LearnStageError extends Error {
@@ -135,6 +137,7 @@ export async function* runStudigoEngine(request: EngineRequest): AsyncGenerator<
       userId: args.userId,
       interaction: args.interaction,
       gauge: args.gauge,
+      coaching: args.coaching,
       history: args.history
     });
     return;

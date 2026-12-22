@@ -1,4 +1,4 @@
-import { formatDecimal, formatFraction, formatMixed, type Rational } from "./rational.js";
+import { formatDecimal, formatFraction, formatMixed, type Rational } from "./rational";
 
 export type Span = { start: number; end: number };
 

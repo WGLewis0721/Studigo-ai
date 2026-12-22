@@ -21,6 +21,7 @@
     "@studigo/ai": "workspace:*",
     "@studigo/documents": "workspace:*",
     "@studigo/learning": "workspace:*",
+    "@studigo/math": "workspace:*",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
     "docx": "^9.11.0",

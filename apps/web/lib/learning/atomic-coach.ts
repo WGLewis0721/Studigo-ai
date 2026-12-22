@@ -33,8 +33,8 @@ export async function readAcceptedEvaluation(supabase:SupabaseClient,interaction
   const {data,error}=await supabase.from('adaptive_semantic_evidence').select('evaluation').eq('interaction_id',interactionId).maybeSingle();
   if(error)throw new Error('Could not load accepted evaluation');return data?.evaluation??null;
 }
-export async function acceptEvaluation(args:{writer:SupabaseClient;userId:string;interactionId:string;encounterId:string;fingerprint:Record<string,unknown>;evaluation:CoachEvaluation}) {
+export async function acceptEvaluation(args:{writer:SupabaseClient;userId:string;interactionId:string;encounterId:string;fingerprint:Record<string,unknown>;evaluation:CoachEvaluation;evaluatorVersion?:string}) {
   const {data,error}=await args.writer.rpc('accept_adaptive_semantic_evidence',{p_interaction_id:args.interactionId,p_encounter_id:args.encounterId,p_owner_id:args.userId,
-    p_fingerprint:args.fingerprint,p_evaluation:args.evaluation,p_evaluator_version:'semantic-concepts-1'});
+    p_fingerprint:args.fingerprint,p_evaluation:args.evaluation,p_evaluator_version:args.evaluatorVersion??'semantic-concepts-1'});
   if(error||!data)throw new Error('Could not persist semantic evaluation. Retry the same interaction.');return data as CoachEvaluation;
 }

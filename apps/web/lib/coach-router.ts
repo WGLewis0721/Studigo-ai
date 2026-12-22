@@ -41,6 +41,9 @@ import { comboFromQuestion, formatCombo } from "./math-combo";
 import { gradeMath, mathModelFromPrompt } from "./math-model";
 import { gaugeOutcome } from "./accuracy-bar";
 import { followUpQuestion } from "./coach-follow-up";
+import { runMathTurn } from "./math-coach-turn";
+import { programFlag } from "./program-flags";
+import type { Level, MathMode } from "./math-coach-words";
 import {
   buildCoachEvent,
   coachEventId,
@@ -280,6 +283,8 @@ type CoachTurnArgs = {
   deps?: Partial<CoachRouterDeps>;
   /** 50 (cold) to 100 (hot). Omitted keeps the default bar. */
   gauge?: number;
+  /** The learner's Coach mode and explanation level. Shapes math help, never what is correct. */
+  coaching?: { mode: MathMode; level: Level };
   history?: Array<{ role: "user" | "assistant"; content: string }>;
 };
 
@@ -323,7 +328,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   const pedagogyDirectives = formatPedagogyDirectives(args.directives);
   const snapshot = await loadCoachState(supabase, conversationId);
   hooks?.snapshot(snapshot);
-  const state=snapshot.state;
+  let state=snapshot.state;
   const atomic=process.env.STUDIGO_ATOMIC_COACH==='1'&&Boolean(args.userId&&interaction&&args.stateSupabase);
   const bufferedEvents:LearningEvent[]=[];
   const intent = detectTurnIntent(question, state);
@@ -403,7 +408,30 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     }
   };
 
-  if(atomic&&state.kind==='awaiting_answer'&&!topics.some(t=>t.id===state.topicId)) {
+  // Math from the student's own pages is checked by code, not by a model.
+  if (programFlag("STUDIGO_MATH_COACH")) {
+    const math = await runMathTurn({
+      supabase, roomId, userId: args.userId, interaction, topics, atomic,
+      fetchChunksByIds: deps.fetchChunksByIds,
+      retrieveForRoom: deps.retrieveForRoom,
+      answerFromRetrievedContext: deps.answerFromRetrievedContext,
+      issueFor: (topic) => issueFor(topic, "normal"),
+      encounterExists: (encounterId) => hasIssuedCoachEncounter(args.stateSupabase!, args.userId!, conversationId, encounterId),
+      acceptEvaluation: (accepted) => acceptEvaluation({
+        writer: args.stateSupabase!, userId: args.userId!, interactionId: interaction!.id, evaluatorVersion: "math-engine-1", ...accepted
+      }),
+      event, record, recordSkip, commit
+    }, { state, question, intent, context: args.coaching ?? { mode: "coach", level: "standard" } });
+    if (math.handled) {
+      yield { type: "delta", text: math.answer.text };
+      yield { type: "done", answer: math.answer };
+      return { stateBefore: state.kind, turnIntent: intent, semanticScore: null, outcome: math.outcome, stateAfter: math.stateAfter };
+    }
+    state = math.state;
+  }
+
+  const pendingTopicId = state.kind === "idle" ? null : state.topicId;
+  if(atomic&&state.kind==='awaiting_answer'&&!topics.some(t=>t.id===pendingTopicId)) {
     await commit(IDLE_COACH_STATE);
     const text="That topic is no longer in your study scope. Let's pick a fresh topic.";
     yield {type:'delta',text};yield {type:'done',answer:{text,citations:[],grounded:false}};

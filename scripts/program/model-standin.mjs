@@ -1,0 +1,122 @@
+// A stand-in for the hosted model, for evidence runs that have no OpenAI credential.
+// It is not the production model and its wording proves nothing about production wording.
+//
+//   node scripts/program/model-standin.mjs
+//   OPENAI_API_KEY=local OPENAI_BASE_URL=http://127.0.0.1:4010/v1 pnpm --filter @studigo/web start
+//
+// - /v1/embeddings: hashed word counts, 1536 numbers. The same text always gives the same vector.
+// - /v1/responses:  passed to a local Ollama model when STANDIN_OLLAMA_MODEL is set, otherwise 503.
+// - /calls:         every call so far, so a run can show which replies used a model.
+import { createServer } from 'node:http';
+
+const port = Number(process.env.STANDIN_PORT ?? 4010);
+const ollama = (process.env.STANDIN_OLLAMA_URL ?? 'http://127.0.0.1:11434').replace(/\/+$/, '');
+const model = process.env.STANDIN_OLLAMA_MODEL ?? '';
+const DIMENSIONS = 1536;
+const calls = [];
+
+function hash(word) {
+  let value = 2166136261;
+  for (const ch of word) value = Math.imul(value ^ ch.codePointAt(0), 16777619) >>> 0;
+  return value;
+}
+
+export function embed(text) {
+  const vector = new Array(DIMENSIONS).fill(0);
+  for (const word of text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? ['empty']) vector[hash(word) % DIMENSIONS] += 1;
+  const length = Math.hypot(...vector) || 1;
+  return vector.map((value) => value / length);
+}
+
+const readBody = async (request) => {
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  return JSON.parse(Buffer.concat(parts).toString('utf8') || '{}');
+};
+
+const textOf = (content) =>
+  typeof content === 'string' ? content : (content ?? []).map((part) => part.text ?? '').join('\n');
+
+const reply = (text, status = 'completed') => ({
+  id: `resp_${calls.length}`, object: 'response', created_at: Math.floor(Date.now() / 1000), status, model, error: null,
+  incomplete_details: null, parallel_tool_calls: false, tools: [],
+  output: [{ id: `msg_${calls.length}`, type: 'message', role: 'assistant', status, content: [{ type: 'output_text', text, annotations: [] }] }],
+  usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } }
+});
+
+async function chat(body, onDelta) {
+  const format = body.text?.format;
+  const response = await fetch(`${ollama}/api/chat`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      stream: true,
+      messages: body.input.map((message) => ({ role: message.role === 'developer' ? 'system' : message.role, content: textOf(message.content) })),
+      ...(format?.type === 'json_schema' ? { format: format.schema } : {}),
+      options: { temperature: 0, seed: 7, num_ctx: 8192, num_predict: Math.min(body.max_output_tokens ?? 700, 700) }
+    })
+  });
+  if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
+  let text = '';
+  let rest = '';
+  const decoder = new TextDecoder();
+  for await (const part of response.body) {
+    rest += decoder.decode(part, { stream: true });
+    const lines = rest.split('\n');
+    rest = lines.pop();
+    for (const line of lines.filter(Boolean)) {
+      const delta = JSON.parse(line).message?.content ?? '';
+      if (!delta) continue;
+      text += delta;
+      onDelta?.(delta);
+    }
+  }
+  return text;
+}
+
+const server = createServer(async (request, response) => {
+  const json = (status, value) => {
+    response.writeHead(status, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(value));
+  };
+  try {
+    if (request.url === '/calls') return json(200, calls);
+    if (request.method !== 'POST') return json(404, { error: { message: 'Not found' } });
+    const body = await readBody(request);
+    if (request.url === '/v1/embeddings') {
+      const inputs = [body.input].flat();
+      calls.push({ at: new Date().toISOString(), kind: 'embedding', count: inputs.length });
+      // The SDK asks for base64 unless told otherwise, and reads little-endian floats.
+      const encode = (vector) => (body.encoding_format === 'base64' ? Buffer.from(new Float32Array(vector).buffer).toString('base64') : vector);
+      return json(200, {
+        object: 'list', model: body.model, usage: { prompt_tokens: 0, total_tokens: 0 },
+        data: inputs.map((input, index) => ({ object: 'embedding', index, embedding: encode(embed(String(input))) }))
+      });
+    }
+    if (request.url !== '/v1/responses') return json(404, { error: { message: 'Not found' } });
+    const call = { at: new Date().toISOString(), kind: 'response', purpose: body.text?.format?.name ?? 'words', served: Boolean(model) };
+    calls.push(call);
+    if (!model) return json(503, { error: { message: 'The stand-in has no language model.', type: 'server_error' } });
+    const started = Date.now();
+    if (!body.stream) {
+      const text = await chat(body);
+      call.ms = Date.now() - started;
+      return json(200, reply(text));
+    }
+    response.writeHead(200, { 'content-type': 'text/event-stream' });
+    let sequence = 0;
+    const send = (type, value) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, sequence_number: (sequence += 1), ...value })}\n\n`);
+    send('response.created', { response: reply('', 'in_progress') });
+    const text = await chat(body, (delta) => send('response.output_text.delta', { item_id: 'msg', output_index: 0, content_index: 0, delta }));
+    call.ms = Date.now() - started;
+    send('response.completed', { response: reply(text) });
+    response.end();
+  } catch (error) {
+    console.error(error);
+    if (response.headersSent) response.end();
+    else json(500, { error: { message: error instanceof Error ? error.message : 'The stand-in failed.', type: 'server_error' } });
+  }
+});
+
+server.listen(port, '127.0.0.1', () => console.log(`Model stand-in on http://127.0.0.1:${port}/v1 (${model ? `words from ${model}` : 'embeddings only'})`));

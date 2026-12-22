@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inspect } from "node:util";
-import { MAX_DEPTH, MAX_INPUT_LENGTH, parse } from "./index.js";
+import { MAX_DEPTH, MAX_INPUT_LENGTH, parse } from "./index";
 
 const read: [string, string][] = [
   ["3+4", "3 + 4"],

@@ -1,9 +1,9 @@
-import { format, formatEquation, isFractionLiteral, num, type Node } from "./ast.js";
-import { evaluateSteps } from "./arithmetic.js";
-import { evaluate } from "./linear.js";
-import { abs, compare, eq, isInteger, isZero, rat, sign, type Rational } from "./rational.js";
-import { solve, simplify } from "./solve.js";
-import { problemAnswer, readProblem, type Problem } from "./verify.js";
+import { format, formatEquation, isFractionLiteral, num, type Node } from "./ast";
+import { evaluateSteps } from "./arithmetic";
+import { evaluate } from "./linear";
+import { abs, compare, eq, isInteger, isZero, rat, sign, type Rational } from "./rational";
+import { solve, simplify } from "./solve";
+import { problemAnswer, readProblem, type Problem } from "./verify";
 
 const ATTEMPTS = 6000;
 
@@ -35,7 +35,7 @@ function properFraction(pick: Pick, bottomLimit: number): [number, number] {
 function newInteger(value: bigint, factor: boolean, pick: Pick): number {
   if (value === 0n) return 0;
   if (value === 1n && factor) return 1;
-  if (value <= 12n) return between(pick, factor ? 2 : 1, 9);
+  if (value <= 9n) return between(pick, factor ? 2 : 1, 9);
   const size = Number(value > 1000000n ? 1000000n : value);
   return between(pick, Math.ceil(size / 2), Math.floor((size * 3) / 2));
 }
@@ -58,6 +58,11 @@ function vary(node: Node, pick: Pick, factor = false): Node {
   }
   if (node.kind === "neg") return { ...node, arg: vary(node.arg, pick, factor) };
   if (isFractionLiteral(node)) {
+    // 12 / 4 is a division that comes out even, so its practice twin has to come out even too.
+    if (node.left.value.n % node.right.value.n === 0n && node.right.value.n > 1n) {
+      const bottom = between(pick, 2, 9);
+      return { ...node, left: num(rat(between(pick, 2, 9) * bottom)), right: num(rat(bottom)) };
+    }
     const [top, bottom] = properFraction(pick, Math.min(10, Number(node.right.value.n) + 2));
     const improper = node.left.value.n >= node.right.value.n;
     return { ...node, left: num(rat(improper ? top + bottom : top)), right: num(rat(bottom)) };
@@ -72,7 +77,8 @@ const small = (value: Rational, limit: bigint): boolean => compare(abs(value), r
 function friendly(value: Rational, original: Rational): boolean {
   if (isInteger(original)) {
     const limit = abs(original).n > 12n ? abs(original).n * 3n : 12n;
-    return isInteger(value) && small(value, limit) && (isZero(original) || !isZero(value));
+    const tooEasy = compare(abs(value), rat(1)) <= 0 && compare(abs(original), rat(1)) > 0;
+    return isInteger(value) && small(value, limit) && !tooEasy && (isZero(original) || !isZero(value));
   }
   const bottom = original.d > 12n ? original.d * 2n : 12n;
   return !isInteger(value) && value.d <= bottom && small(value, abs(original).n / original.d + 12n);
@@ -105,6 +111,26 @@ function sameNumberWorld(candidate: Problem, original: Problem): boolean {
   const from = partials(original);
   const to = partials(candidate);
   return from !== null && to !== null && (from.negative || !to.negative) && (from.fraction || !to.fraction);
+}
+
+const written = (problem: Problem): Node[] => (problem.kind === "equation" ? [problem.equation.left, problem.equation.right] : [problem.node]);
+
+function leadingNumber(node: Node): bigint | null {
+  if (node.kind === "neg") return leadingNumber(node.arg);
+  if (node.kind === "mul") return leadingNumber(node.left);
+  return node.kind === "num" && isInteger(node.value) ? abs(node.value).n : null;
+}
+
+/** Has a fraction like `9x/6` that a printed problem would write as `3x/2`. */
+function hasLooseFraction(node: Node): boolean {
+  if (node.kind === "num" || node.kind === "var") return false;
+  if (node.kind === "neg") return hasLooseFraction(node.arg);
+  if (node.kind === "div") {
+    const top = leadingNumber(node.left);
+    const bottom = leadingNumber(node.right);
+    if (top && bottom && rat(top, bottom).d !== bottom) return true;
+  }
+  return hasLooseFraction(node.left) || hasLooseFraction(node.right);
 }
 
 function answerChecks(problem: Problem): boolean {
@@ -140,6 +166,7 @@ export function relatedProblem(problem: Problem, options: { seed: string; avoid?
   if (problem.kind === "equation" && original === null) return null;
   const trail = ruleTrail(problem);
   if (trail === null) return null;
+  const loose = written(problem).some(hasLooseFraction);
   const seen = new Set([problem.text, ...(options.avoid ?? [])]);
   const pick = random(`${options.seed}|${problem.text}`);
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -156,6 +183,7 @@ export function relatedProblem(problem: Problem, options: { seed: string; avoid?
     if (candidate.kind === "arithmetic" && original !== null && sign(original.value) >= 0 && sign(answer!.value) < 0) continue;
     const steps = ruleTrail(candidate);
     if (steps === null || steps.join() !== trail.join()) continue;
+    if (!loose && written(candidate).some(hasLooseFraction)) continue;
     if (!sameNumberWorld(candidate, problem) || !answerChecks(candidate)) continue;
     return candidate;
   }

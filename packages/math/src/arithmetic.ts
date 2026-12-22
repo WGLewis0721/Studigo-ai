@@ -1,8 +1,8 @@
-import { format, isFractionLiteral, negate, num, replaceNode, variablesIn, type Node } from "./ast.js";
-import { evaluate } from "./linear.js";
-import { abs, formatDecimal, isInteger, lcm, sign, type Rational } from "./rational.js";
-import { answerOf, type Answer } from "./solve.js";
-import { styleOf } from "./terms.js";
+import { format, isFractionLiteral, negate, num, replaceNode, variablesIn, type Node } from "./ast";
+import { evaluate } from "./linear";
+import { abs, formatDecimal, isInteger, lcm, sign, type Rational } from "./rational";
+import { answerOf, type Answer } from "./solve";
+import { styleOf } from "./terms";
 
 export type ArithmeticStep = {
   operation: "add" | "subtract" | "multiply" | "divide" | "negate" | "simplify";

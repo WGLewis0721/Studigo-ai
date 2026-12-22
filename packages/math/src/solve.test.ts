@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inspect } from "node:util";
-import { evaluateSteps, formatFraction, parse, readProblem, simplify, solve } from "./index.js";
+import { evaluateSteps, formatFraction, parse, readProblem, simplify, solve } from "./index";
 
 const sums: [string, string][] = [
   ["3 + 4 × 2", "11"], ["(3 + 4) × 2", "14"], ["10 - 2 - 3", "5"], ["12 ÷ 4 × 3", "9"], ["12 ÷ (4 × 3)", "1"],

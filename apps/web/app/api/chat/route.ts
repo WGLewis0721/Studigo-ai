@@ -11,6 +11,7 @@ import { MIN_SIMILARITY } from "@/lib/retrieval";
 import { InvalidTopicScopeError, LearnStageError, runStudigoEngine } from "@/lib/engine";
 import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutcome } from "@/lib/learn-outcome";
 import { isUuid } from "@/lib/ids";
+import { parseMathMessage } from "@/lib/math-view";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
@@ -151,7 +152,7 @@ async function guardedPost(request: Request) {
 
   const history = ((priorMessages ?? []) as Array<{ role: string; content: string }>)
     .filter((message) => message.role === "user" || message.role === "assistant")
-    .map((message) => ({ role: message.role as "user" | "assistant", content: message.content }));
+    .map((message) => ({ role: message.role as "user" | "assistant", content: parseMathMessage(message.content)?.words ?? message.content }));
 
   // Stored preferences are authoritative, including after a reload or tab change.
   // No browser-supplied directive text reaches the system prompt: the engine
@@ -203,7 +204,7 @@ async function guardedPost(request: Request) {
       send({ type: "start", conversationId });
 
       try {
-        for await (const event of runStudigoEngine({ supabase, serviceSupabase: service, roomId, question, history, directives, mode, route, userId: user.id, interaction, conversationId, selectedTopicIds: topicIds, signal: abort.signal, gauge: mode === "coach" ? gauge : undefined })) {
+        for await (const event of runStudigoEngine({ supabase, serviceSupabase: service, roomId, question, history, directives, mode, route, userId: user.id, interaction, conversationId, selectedTopicIds: topicIds, signal: abort.signal, gauge: mode === "coach" ? gauge : undefined, coaching: mode === "coach" ? { mode: preferences.coach_mode ?? "coach", level: preferences.explainLevel } : undefined })) {
           if (event.type === "delta") {
             send({ type: "delta", text: event.text });
             continue;
