@@ -4093,6 +4093,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .roomWorkspace .lessonActions,
 .roomWorkspace .lessonCitations { margin-left: var(--dock-l, 0px); margin-right: var(--dock-r, 0px); }
+.roomWorkspace .chatThread .lessonCitations { margin-left: 0; margin-right: 0; }
 .lessonActions .ghostButton { flex: 1 1 8rem; min-width: 44px; min-height: max(44px, 2.75rem); }
 .coachPhoneNav, .chatEraser { display: none; }
 .chatDock { display: contents; }

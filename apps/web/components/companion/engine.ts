@@ -153,10 +153,10 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     if (shown(nav)) { const n = nav.getBoundingClientRect(); if (n.top > floor / 2) bottom = Math.min(bottom, n.top - 8); }
     return { top: top + 8, bottom, left: Math.max(s.left, 0) + 10, right: Math.min(s.right, window.innerWidth) - 10, inRow: false };
   }
-  /** The message field and whatever sits directly above it (chips, an error): what his window stands beside. */
+  /** The message field and whatever sits directly above it (chips, an error): what his window stands beside. Sources inside a chat message scroll away, so they do not count. */
   function rowHeight() {
     let height = 0;
-    ws.querySelectorAll(".chatComposer, .chatChips, .chatError, .lessonActions, .lessonCitations").forEach((node) => { if (shown(node)) height += node.getBoundingClientRect().height; });
+    ws.querySelectorAll(".chatComposer, .chatChips, .chatError, .lessonActions, .lessonCitations").forEach((node) => { if (shown(node) && !node.closest(".chatThread")) height += node.getBoundingClientRect().height; });
     return height;
   }
   function controls(a: Area): Rect[] {

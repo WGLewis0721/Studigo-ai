@@ -45,7 +45,7 @@ langchain-huggingface==0.1.2
 langchain-text-splitters==0.3.5
 langcodes==3.5.1
 langsmith==0.2.11
-markdown-it-py==4.2.0
+markdown-it-py==4.4.0
 MarkupSafe==3.0.3
 marshmallow==3.26.2
 mdurl==0.1.2
@@ -81,7 +81,7 @@ pydantic==2.10.4
 pydantic-settings==2.15.0
 pydantic_core==2.27.2
 Pygments==2.21.0
-pytest==8.3.4
+pytest==9.2.0
 python-dotenv==1.2.3
 PyYAML==6.0.3
 regex==2026.9.10
