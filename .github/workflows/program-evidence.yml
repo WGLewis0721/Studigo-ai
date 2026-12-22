@@ -47,7 +47,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Start local Supabase with seeded test students
         run: |
-          supabase start -x "realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta" --ignore-health-check > /dev/null
+          supabase start -x "realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit" --ignore-health-check > /dev/null
           node scripts/program/local-stack.mjs migrate
           node scripts/program/local-stack.mjs env
           node scripts/program/local-stack.mjs seed
