@@ -1,0 +1,1063 @@
+{
+ "provenance": "Real app, local Supabase, synthetic worksheet, seeded test student. The language model is a small open model standing in for the production one, so its wording is not production wording.",
+ "model": "qwen2.5:1.5b",
+ "atomicCoach": true,
+ "turns": [
+  {
+   "scene": "coach",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "I found problem 3 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "coach",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. What's your first move?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "coach",
+   "sent": "2x − 3 + 4 = 3x/2 − 1",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "So close. Line 1 has a distributing slip. The number outside the parentheses multiplies every term inside, not just the first one. Go back to 2(x − 3) and multiply each part inside.\n\nYour own pages say: \"Distributive property: multiply every term inside the parentheses.\" 1",
+    "lines": [
+     {
+      "mark": "wrong",
+      "says": "Fix this line. 2 x minus 3 plus 4 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": [
+     "synthetic-linear-equations-study-guide.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "coach",
+   "sent": "2x - 6 + 4 = 3x/2 - 1",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Nice step. What's next?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "coach",
+   "sent": "2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2",
+   "reply": {
+    "stage": "solved",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Boom! x = 2 is right. Put 2 back in and both sides make 2. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x over 2 equals 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 2"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "coach",
+   "sent": "[tapped] One more like it",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 2 close parenthesis plus 2 equals 3 x over 2 minus 1",
+    "words": "Here's a fresh one. I made it for practice, so it isn't from your pages. Get x all by itself on one side. Whatever you do to one side, do to the other. What's your first move?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "nudged",
+   "sent": "problem 1",
+   "reply": {
+    "stage": "confirm",
+    "problem": "3 x plus 5 equals 20",
+    "words": "I found problem 1 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "nudged",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "3 x plus 5 equals 20",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. We want x on its own. What could you take away from both sides to clear something out?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "nudged",
+   "sent": "3x = 15\nx = 5",
+   "reply": {
+    "stage": "solved",
+    "problem": "3 x plus 5 equals 20",
+    "words": "You did it! x = 5 is right. Put 5 back in and both sides make 20. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 3 x equals 15"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 5"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "alone",
+   "sent": "problem 2",
+   "reply": {
+    "stage": "confirm",
+    "problem": "5 x minus 3 equals 2 x plus 9",
+    "words": "I found problem 2 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "alone",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "5 x minus 3 equals 2 x plus 9",
+    "words": "This one's all yours. Show me each step, or just the answer if you can see it.",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "alone",
+   "sent": "3x - 3 = 9\n3x = 12\nx = 4",
+   "reply": {
+    "stage": "solved",
+    "problem": "5 x minus 3 equals 2 x plus 9",
+    "words": "Boom! x = 4 is right. Put 4 back in and both sides make 17. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 3 x minus 3 equals 9"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. 3 x equals 12"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 4"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "unsupported",
+   "sent": "What about problem 6?",
+   "reply": {
+    "stage": "unsupported",
+    "problem": "x² equals 9",
+    "words": "I found problem 6 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nI can't check powers like squares yet, so I won't guess at this one. I can check equations with one letter, like 3x + 5 = 20, and number problems like \n1\n2\n + \n1\n3\n.",
+    "lines": [],
+    "buttons": [
+     "Pick another",
+     "I'm done"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "choices",
+   "sent": "Help with number 9",
+   "reply": {
+    "stage": "choose",
+    "problem": null,
+    "words": "I found problem 9 on synthetic-linear-equations-worksheet.pdf, page 1. 1 That could be a whole number with a fraction, or one big fraction. Which one matches your page?",
+    "lines": [],
+    "buttons": [
+     "A 2 1 3 + 1 1 2",
+     "B 21 3 + 1 1 2"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "show",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "I found problem 3 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "show",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. Watch my first move. Multiply every term inside the parentheses by the number in front. Now you take the next line.",
+    "lines": [
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "show",
+   "sent": "2x - 2 = 3x/2 + 1",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Ooh, almost. Line 2 has a sign slip. One term switched its sign between these two lines. That line should be 2x − 2 = \n3x\n2\n − 1. Now you take the next one.",
+    "lines": [
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "wrong",
+      "says": "Fix this line. 2 x minus 2 equals 3 x over 2 plus 1"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 2 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "show",
+   "sent": "Show me the next step",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Let's do this one together. Multiplying both sides by the same number keeps them equal and clears the fractions. It turns into 4x − 4 = 3x − 2. You take the next one.",
+    "lines": [
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 4 x minus 4 equals 3 x minus 2"
+     }
+    ],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "show",
+   "sent": "[tapped] Show the answer",
+   "reply": {
+    "stage": "solved",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Here's the whole thing, one move at a time. x = 2 is right. Put 2 back in and both sides make 2. Watching is the warm-up. Now you try one like it.",
+    "lines": [
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. 4 x minus 4 equals 3 x minus 2"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. x minus 4 equals negative 2"
+     },
+     {
+      "mark": "shown",
+      "says": "Studigo's line. x equals 2"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "challenge",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "I found problem 3 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "challenge",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "This one's all yours. Show me each step, or just the answer if you can see it.",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "challenge",
+   "sent": "2x − 3 + 4 = 3x/2 − 1",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "You're nearly there. Line 1 has a distributing slip. Can you find it and fix that line?",
+    "lines": [
+     {
+      "mark": "wrong",
+      "says": "Fix this line. 2 x minus 3 plus 4 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "challenge",
+   "sent": "2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2",
+   "reply": {
+    "stage": "solved",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Boom! x = 2 is right. Put 2 back in and both sides make 2. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x over 2 equals 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 2"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  }
+ ],
+ "screenshots": [],
+ "checks": [
+  {
+   "name": "synthetic-linear-equations-study-guide.pdf is read and ready",
+   "ok": true
+  },
+  {
+   "name": "synthetic-linear-equations-worksheet.pdf is read and ready",
+   "ok": true
+  },
+  {
+   "name": "Coach finds problem 3 and asks if it read it right",
+   "ok": true
+  },
+  {
+   "name": "Reloading right after the first reply still shows the chat",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "coach-1-confirm: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "coach-2-ready: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-2-ready: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "Coach names the first wrong line, the kind of slip and one next action",
+   "ok": true
+  },
+  {
+   "name": "Coach shows the rule from the student's own study guide",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: the line to fix is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: the line to fix is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: the line to fix is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "coach-3-slip: the line to fix is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Math keys are big enough to tap on a phone",
+   "ok": true
+  },
+  {
+   "name": "The retry is checked and accepted",
+   "ok": true
+  },
+  {
+   "name": "After a page reload the same problem carries on to its proven answer",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "coach-4-solved: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Saved evidence: a miss, some help, then right with help",
+   "ok": true
+  },
+  {
+   "name": "Coach offers a related problem and says it is not from the pages",
+   "ok": true
+  },
+  {
+   "name": "coach-5-related: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "coach-5-related: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "After a hard problem, Coach opens the next one with a nudge",
+   "ok": true
+  },
+  {
+   "name": "Saved evidence: the nudge counts as help",
+   "ok": true
+  },
+  {
+   "name": "A problem solved alone is solved",
+   "ok": true
+  },
+  {
+   "name": "Saved evidence: right with no help",
+   "ok": true
+  },
+  {
+   "name": "x² = 9 gets a plain no, not a guess",
+   "ok": true
+  },
+  {
+   "name": "unsupported: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "unsupported: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "A reading that could go two ways is offered as choices",
+   "ok": true
+  },
+  {
+   "name": "choices: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "choices: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "Show me starts with a worked first step",
+   "ok": true
+  },
+  {
+   "name": "Show me marks the slip and shows the corrected line",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: the line to fix is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: the line to fix is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: the line to fix is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "show-1-slip: the line to fix is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "The whole solution is shown when asked",
+   "ok": true
+  },
+  {
+   "name": "show-2-answer: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "show-2-answer: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "Saved evidence: the answer was revealed, and nothing counts as independent",
+   "ok": true
+  },
+  {
+   "name": "Challenge me gives no first step",
+   "ok": true
+  },
+  {
+   "name": "Challenge me says where the slip is and leaves the fixing to the student",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: the line to fix is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: the line to fix is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: the line to fix is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "challenge-1-slip: the line to fix is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "No verdict used a language model",
+   "ok": true
+  },
+  {
+   "name": "No turn ended in an error",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "documents": [
+  {
+   "name": "synthetic-linear-equations-study-guide.pdf",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  },
+  {
+   "name": "synthetic-linear-equations-worksheet.pdf",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  }
+ ],
+ "modelCalls": [
+  {
+   "at": "2026-12-22T12:19:18.459Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T12:19:18.497Z",
+   "kind": "response",
+   "purpose": "studigo_topic_map",
+   "served": true,
+   "ms": 18010,
+   "status": "completed",
+   "tokens": 171
+  },
+  {
+   "at": "2026-12-22T12:19:36.513Z",
+   "kind": "embedding",
+   "count": 2
+  },
+  {
+   "at": "2026-12-22T12:19:37.103Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T12:19:37.140Z",
+   "kind": "response",
+   "purpose": "studigo_topic_map",
+   "served": true,
+   "ms": 19139,
+   "status": "completed",
+   "tokens": 254
+  },
+  {
+   "at": "2026-12-22T12:19:56.283Z",
+   "kind": "embedding",
+   "count": 4
+  }
+ ],
+ "topics": [
+  {
+   "title": "Solving Multi-Step Linear Equations",
+   "objective": "Get x alone on one side of the equals sign by performing the same operation on both sides of the equation. This ensures",
+   "key_terms": [
+    "multi-step linear equations",
+    "equals sign",
+    "same operation",
+    "balanced equation"
+   ]
+  },
+  {
+   "title": "Adding Fractions",
+   "objective": "Add fractions with the same denominator by combining the numerators and keeping the denominator the same.",
+   "key_terms": [
+    "fractions",
+    "same denominator",
+    "add numerators",
+    "keep denominator"
+   ]
+  }
+ ],
+ "coachEvents": [
+  {
+   "result": "incorrect",
+   "scaffold_used": 0,
+   "encounter_id": "44edfd01-7fbf-4c84-a31f-660f83d8ed59",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:21:09.693+00:00"
+  },
+  {
+   "result": "help",
+   "scaffold_used": 2,
+   "encounter_id": "44edfd01-7fbf-4c84-a31f-660f83d8ed59",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:21:09.694+00:00"
+  },
+  {
+   "result": "correct",
+   "scaffold_used": 2,
+   "encounter_id": "44edfd01-7fbf-4c84-a31f-660f83d8ed59",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:22:20.187+00:00"
+  }
+ ],
+ "nudgedEvents": [
+  {
+   "result": "help",
+   "scaffold_used": 1,
+   "encounter_id": "bc1d6d07-9584-4ebd-bb98-38a6be5c49ae",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:24:02.672+00:00"
+  },
+  {
+   "result": "correct",
+   "scaffold_used": 1,
+   "encounter_id": "bc1d6d07-9584-4ebd-bb98-38a6be5c49ae",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:24:32.89+00:00"
+  }
+ ],
+ "aloneEvents": [
+  {
+   "result": "correct",
+   "scaffold_used": 0,
+   "encounter_id": "69185552-667d-41c4-9e62-7d8ed4146aa4",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:26:06.169+00:00"
+  }
+ ],
+ "showEvents": [
+  {
+   "result": "help",
+   "scaffold_used": 3,
+   "encounter_id": "6baf95b8-0dee-4755-8070-1b91d1df05b8",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:28:20.171+00:00"
+  },
+  {
+   "result": "incorrect",
+   "scaffold_used": 3,
+   "encounter_id": "6baf95b8-0dee-4755-8070-1b91d1df05b8",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:28:50.398+00:00"
+  },
+  {
+   "result": "help",
+   "scaffold_used": 3,
+   "encounter_id": "6baf95b8-0dee-4755-8070-1b91d1df05b8",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:28:50.399+00:00"
+  },
+  {
+   "result": "help",
+   "scaffold_used": 3,
+   "encounter_id": "6baf95b8-0dee-4755-8070-1b91d1df05b8",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:29:29.681+00:00"
+  },
+  {
+   "result": "revealed",
+   "scaffold_used": 5,
+   "encounter_id": "6baf95b8-0dee-4755-8070-1b91d1df05b8",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:29:59.983+00:00"
+  }
+ ],
+ "challengeEvents": [
+  {
+   "result": "incorrect",
+   "scaffold_used": 0,
+   "encounter_id": "d4534d6a-a9c0-4128-aeb9-de55bcab2ad2",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:31:34.502+00:00"
+  },
+  {
+   "result": "help",
+   "scaffold_used": 1,
+   "encounter_id": "d4534d6a-a9c0-4128-aeb9-de55bcab2ad2",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:31:34.503+00:00"
+  },
+  {
+   "result": "correct",
+   "scaffold_used": 1,
+   "encounter_id": "d4534d6a-a9c0-4128-aeb9-de55bcab2ad2",
+   "evidence": "assessed",
+   "challenge_kind": "recognize",
+   "created_at": "2026-12-22T12:32:13.753+00:00"
+  }
+ ]
+}
