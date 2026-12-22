@@ -6,14 +6,34 @@
 //
 // - /v1/embeddings: hashed word counts, 1536 numbers. The same text always gives the same vector.
 // - /v1/responses:  passed to a local Ollama model when STANDIN_OLLAMA_MODEL is set, otherwise 503.
+//                   With STANDIN_SCRIPT set, topic lists and page photos get the answers written in that file.
 // - /calls:         every call so far, so a run can show which replies used a model.
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
 
 const port = Number(process.env.STANDIN_PORT ?? 4010);
 const ollama = (process.env.STANDIN_OLLAMA_URL ?? 'http://127.0.0.1:11434').replace(/\/+$/, '');
 const model = process.env.STANDIN_OLLAMA_MODEL ?? '';
 const DIMENSIONS = 1536;
 const calls = [];
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const scriptPath = process.env.STANDIN_SCRIPT ?? '';
+const script = scriptPath ? JSON.parse(await readFile(scriptPath, 'utf8')) : null;
+const readings = new Map(await Promise.all(Object.entries(script?.readings ?? {}).map(async ([file, text]) => [digest(await readFile(join(dirname(scriptPath), file))), { file, text }])));
+
+/** The answer written for this request, or null when the script has none. */
+function scripted(body) {
+  if (!script) return null;
+  if (body.text?.format?.name === 'studigo_topic_map') return { kind: 'scripted topics', text: JSON.stringify({ topics: script.topics }) };
+  const parts = (Array.isArray(body.input) ? body.input : []).flatMap((message) => (Array.isArray(message.content) ? message.content : []));
+  const picture = parts.map((part) => part.image_url ?? part.file_data).find(Boolean);
+  if (!picture) return null;
+  const reading = readings.get(digest(Buffer.from(picture.slice(picture.indexOf(',') + 1), 'base64')));
+  return reading ? { kind: 'scripted reading', ...reading } : null;
+}
 
 function hash(word) {
   let value = 2166136261;
@@ -108,6 +128,11 @@ const server = createServer(async (request, response) => {
       });
     }
     if (request.url !== '/v1/responses') return json(404, { error: { message: 'Not found' } });
+    const written = scripted(body);
+    if (written) {
+      calls.push({ at: new Date().toISOString(), kind: written.kind, ...(written.file ? { file: written.file } : {}) });
+      return json(200, reply(written.text));
+    }
     const call = { at: new Date().toISOString(), kind: 'response', purpose: body.text?.format?.name ?? 'words', served: Boolean(model) };
     calls.push(call);
     if (!model) return json(503, { error: { message: 'The stand-in has no language model.', type: 'server_error' } });

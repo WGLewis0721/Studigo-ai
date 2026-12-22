@@ -445,7 +445,7 @@ export function MaterialsPanel({
         }}
       >
         {phase3Materials ? <><span className="dropzoneGlyph" aria-hidden="true">＋</span><strong>Bring your materials in.</strong><span className="dropzoneHint">Drop files here, or choose them from your device.</span></> : <strong>Drop files here</strong>}
-        <small>PDF, DOCX, PPTX, TXT, Markdown, or a photo of a handout · up to 50 MB</small>
+        <small>PDFs, Word files, slides, text files, or a clear photo of a page. Up to 50 MB each.</small>
         <button className="buttonPrimary" type="button" onClick={() => inputRef.current?.click()}>
           Choose files <span aria-hidden="true">→</span>
         </button>

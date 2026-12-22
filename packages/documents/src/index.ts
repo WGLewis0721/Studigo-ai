@@ -1,7 +1,8 @@
 import {
   ALLOWED_MIME_TYPES,
   MAX_UPLOAD_BYTES,
-  type ExtractionResult
+  type ExtractionResult,
+  type ReadingOptions
 } from "./types";
 import {
   extractDocx,
@@ -88,13 +89,11 @@ export function resolveMimeType(file: { type?: string | null; name: string }) {
 export function assertUploadAllowed(file: { type: string; size: number; name: string }) {
   const mimeType = resolveMimeType(file);
   if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-    throw new Error(`Unsupported file type: ${file.type || mimeType || "unknown"}`);
+    throw new Error("Studigo can't open that kind of file yet. Try a PDF, Word file, slides, a text file, or a JPG or PNG photo.");
   }
   if (file.size <= 0) throw new Error("That file is empty.");
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(
-      `That file is larger than the ${Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB limit.`
-    );
+    throw new Error(`That file is over ${Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB. Try splitting it into smaller files.`);
   }
   return mimeType;
 }
@@ -110,19 +109,19 @@ export function isImageMimeType(mimeType: string) {
 export async function extractDocument(args: {
   mimeType: string;
   buffer: ArrayBuffer;
-}): Promise<ExtractionResult> {
+} & ReadingOptions): Promise<ExtractionResult> {
   switch (args.mimeType) {
     case "application/pdf":
-      return extractPdf(args.buffer);
+      return extractPdf(args.buffer, args);
     case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       assertSafeZip(args.buffer);
-      return extractDocx(args.buffer);
+      return extractDocx(args.buffer, args);
     case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
       assertSafeZip(args.buffer);
-      return extractPptx(args.buffer);
+      return extractPptx(args.buffer, args);
     case "text/plain":
     case "text/markdown":
-      return extractPlainText(new TextDecoder().decode(args.buffer));
+      return extractPlainText(new TextDecoder().decode(args.buffer), args);
     default:
       if (isImageMimeType(args.mimeType)) {
         return { pages: [{ pageNumber: 1, text: "" }], pageCount: 1, pageLabel: "page", ocrPageCount: 0 };

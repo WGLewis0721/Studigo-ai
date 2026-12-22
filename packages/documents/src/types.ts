@@ -42,6 +42,9 @@ export type DocumentProcessingStatus =
   | "failed";
 
 /** A unit of a source document that keeps its human-addressable location. */
+/** `math` keeps fractions, powers, problem numbers and worksheet tables readable. Off: files read as they did before it existed. */
+export type ReadingOptions = { math?: boolean };
+
 export type ExtractedPage = {
   /** 1-based page, slide, or section number as a learner would cite it. */
   pageNumber: number;
@@ -50,6 +53,10 @@ export type ExtractedPage = {
   rawText?: string;
   /** True when the text came from OCR rather than an embedded text layer. */
   ocr?: boolean;
+  /** True when printed fractions or exponents were rebuilt from the page layout. `rawText` keeps the order as stored. */
+  rebuiltMath?: boolean;
+  /** Set when a PDF page's drawing was checked: does it hold pictures that OCR might read? */
+  hasPictures?: boolean;
 };
 
 export type ExtractionResult = {

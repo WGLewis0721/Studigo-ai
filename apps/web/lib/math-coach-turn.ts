@@ -163,7 +163,7 @@ const sourceOf = (problem: MaterialProblem) => ({
 });
 
 const printed = (problem: MaterialProblem, opening: Opening): Reply => ({
-  turn: openPrinted({ text: problem.text, read: problem.read, source: sourceOf(problem) }, opening),
+  turn: openPrinted({ ...problem, source: sourceOf(problem) }, opening),
   chunks: [problem.chunk]
 });
 
@@ -171,7 +171,7 @@ async function openNumber(reader: MaterialReader, number: number, opening: Openi
   const found = await reader.byNumber(number);
   if (!found.length) return null;
   if (found.length === 1) return printed(found[0]!, opening);
-  return { turn: openChoice(found.map((problem) => ({ text: problem.text, source: sourceOf(problem) })), opening) };
+  return { turn: openChoice(found.map((problem) => ({ text: problem.text, source: sourceOf(problem), picture: problem.picture, doubts: problem.doubts })), opening) };
 }
 
 /** Does this message start a math problem? Null leaves it to the rest of the Coach. */

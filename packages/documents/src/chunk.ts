@@ -1,4 +1,5 @@
-import type { DocumentChunk, ExtractedPage } from "./types";
+import { isMathLine } from "./math-lines";
+import type { DocumentChunk, ExtractedPage, ReadingOptions } from "./types";
 
 export const TARGET_CHUNK_CHARS = 1400;
 export const CHUNK_OVERLAP_CHARS = 180;
@@ -20,14 +21,15 @@ export function estimateTokens(text: string) {
  */
 export function chunkPages(
   pages: ExtractedPage[],
-  options: { documentName: string; sourceType: string; pageLabel: string }
+  options: { documentName: string; sourceType: string; pageLabel: string } & ReadingOptions
 ): DocumentChunk[] {
   const chunks: DocumentChunk[] = [];
   let chunkIndex = 0;
 
   for (const page of pages) {
     const text = page.text.trim();
-    if (text.replace(/\s/g, "").length < MIN_CHUNK_CHARS) continue;
+    // A photo of one problem is only a few characters, and it is all the student needs.
+    if (text.replace(/\s/g, "").length < MIN_CHUNK_CHARS && !(options.math && text.split("\n").some(isMathLine))) continue;
 
     for (const body of splitPageText(text)) {
       chunks.push({

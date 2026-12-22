@@ -1,0 +1,10 @@
+{
+  "note": "Written by hand for evidence runs without a model. The readings follow the OCR rules in packages/ai/src/ocr.ts. They show what Studigo does with a reading. They say nothing about how well a real model reads a photo.",
+  "topics": [
+    { "title": "Solving linear equations", "objective": "Solve an equation for x and show each step.", "key_terms": ["equation", "variable"], "priority": 80 }
+  ],
+  "readings": {
+    "synthetic-photo-warm-up.jpg": "Warm Up: Solve for x\n1. 4x + 7 = 31\nHandwritten: 4x = 24\n2. 3x − 5[?] = 16\n3. [illegible]",
+    "synthetic-photo-too-blurry.jpg": "NO_TEXT"
+  }
+}

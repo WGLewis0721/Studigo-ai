@@ -5,7 +5,7 @@ import type { CoachState, RetrievedChunk } from "@studigo/ai";
 import { runCoachTurn } from "./coach-router";
 import { nextChallenge, replayLearningEvents, type LearningEvent } from "./learning";
 import type { Level, MathMode } from "./math-coach-words";
-import { parseMathMessage } from "./math-view";
+import { choicePlace, parseMathMessage } from "./math-view";
 import type { Topic } from "./rooms";
 
 // The whole Coach turn with the real router, director policy and reducer. Only
@@ -23,7 +23,7 @@ const equations: Topic = {
 const magnets: Topic = { ...equations, id: "topic-magnets", title: "Magnetism", objective: "Explain how poles behave.", key_terms: ["pole"] };
 
 const WORKSHEET = "1. 3x + 5 = 20\n2. 5x − 3 = 2x + 9\n3. 2(x − 3) + 4 = 3x/2 − 1\n6. x² = 9";
-type Page = { id: string; document_id: string; content: string; page: number; revision: number };
+type Page = { id: string; document_id: string; content: string; page: number; revision: number; ocr?: boolean };
 const worksheet: Page = { id: "chunk-ws", document_id: "doc-ws", content: WORKSHEET, page: 1, revision: 1 };
 const guide: Page = {
   id: "chunk-guide", document_id: "doc-guide", page: 2, revision: 1,
@@ -234,6 +234,7 @@ test("the same number on two sheets asks which one", async () => {
   const w = world({ pages: [worksheet, { ...worksheet, id: "chunk-2", document_id: "doc-2", content: "1. x/4 = 3" }] });
   const reply = await w.say("problem 1");
   assert.equal(reply.view?.stage, "choose");
+  assert.deepEqual(["A", "B"].map((letter) => choicePlace(reply.words, letter)), ["worksheet.pdf, page 1", "guide.pdf, page 1"]);
   assert.equal((await w.say("B")).view?.problem, "x/4 = 3");
 });
 
@@ -267,4 +268,62 @@ test("with the flag off the Coach behaves as before", async () => {
   } finally {
     delete process.env.STUDIGO_MATH_COACH;
   }
+});
+
+// --- Pages read from a picture ---------------------------------------------------
+
+const photo = (content: string): Page => ({ id: "chunk-photo", document_id: "doc-photo", content, page: 1, revision: 1, ocr: true });
+
+test("a problem read from a photo asks for a careful look, and names what was hard to see", async () => {
+  const clear = await world({ pages: [photo("3. 3x + 5 = 20"), guide] }).say("help with problem 3");
+  assert.equal(clear.view?.stage, "confirm");
+  assert.match(clear.words, /I read it from a picture, so check each number and sign\. Did I read it right\?/);
+
+  const w = world({ pages: [photo("3. 3x + 5[?] = 20"), guide] });
+  const unsure = await w.say("help with problem 3");
+  assert.equal(unsure.view?.stage, "confirm");
+  assert.equal(unsure.view?.problem, "3x + 5 = 20");
+  assert.match(unsure.words, /The `5` was hard to see\. Did I read it right\?/);
+  assert.doesNotMatch(unsure.text, /\[\?\]/);
+  assert.equal((await w.say("No")).view?.stage, "fix");
+  assert.deepEqual(w.results(), []);
+
+  const typed = await world().say("help with problem 1");
+  assert.doesNotMatch(typed.words, /picture|hard to see/);
+});
+
+test("part of a problem that nobody can read is never filled in", async () => {
+  for (const line of ["3x + [illegible] = 20", "[illegible]x + 5 = 20", "3x + 5 = 20 [illegible]"]) {
+    const w = world({ pages: [photo(`3. ${line}`), guide] });
+    const reply = await w.say("help with problem 3");
+    assert.equal(reply.view?.stage, "fix", line);
+    assert.match(reply.words, /I can't read it clearly/);
+    assert.equal(w.modelCalls(), 0);
+  }
+});
+
+test("a problem nobody could read at all is still found, and the student is asked to type it", async () => {
+  const w = world({ pages: [photo("1. 4x + 7 = 31\n2. 3x - 5 = 16\n3. [illegible]"), guide] });
+  const reply = await w.say("help with problem 3");
+  assert.equal(reply.view?.stage, "fix");
+  assert.match(reply.words, /problem 3 .*I can't read it clearly/);
+  assert.equal(w.modelCalls(), 0);
+  const other = world({ pages: [photo("1. Name the first president.\n2. Name a branch.\n3. [illegible]"), guide] });
+  await assert.rejects(() => other.say("help with problem 3"), /A model was called/, "a page without math goes to the general Coach");
+});
+
+test("choosing the photo over the worksheet still checks the reading", async () => {
+  const w = world({ pages: [worksheet, photo("3. 4x − 1[?] = 11")] });
+  const choice = await w.say("help with problem 3");
+  assert.equal(choice.view?.stage, "choose");
+  const picked = await w.say("B");
+  assert.equal(picked.view?.stage, "confirm");
+  assert.equal(picked.view?.problem, "4x - 1 = 11");
+  assert.match(picked.words, /The `1` was hard to see/);
+  assert.equal((await w.say("yes")).view?.stage, "work");
+});
+
+test("an answer someone wrote by hand is not taken for a problem", async () => {
+  const w = world({ pages: [photo("1. 3x + 5 = 20\nHandwritten: x = 5\n2. 5x − 3 = 2x + 9\nHandwritten: 3x = 6"), guide] });
+  assert.equal((await w.say("help with problem 2")).view?.problem, "5x - 3 = 2x + 9");
 });

@@ -1,0 +1,25 @@
+name: Program evidence stack
+description: Installs the app and Chromium, then starts a throwaway local Supabase with seeded test students.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 22
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 2.117.0
+    - name: Install packages
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - name: Install Chromium
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+    - name: Start local Supabase with seeded test students
+      shell: bash
+      run: |
+        supabase start -x "realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit" --ignore-health-check > /dev/null
+        node scripts/program/local-stack.mjs migrate
+        node scripts/program/local-stack.mjs env
+        node scripts/program/local-stack.mjs seed

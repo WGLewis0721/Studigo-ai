@@ -1,5 +1,5 @@
 import { pdfPageQualityIssues } from "./extract";
-import type { ExtractedPage } from "./types";
+import type { ExtractedPage, ReadingOptions } from "./types";
 
 export type PageCoverageState = "readable" | "uncertain" | "unreadable";
 
@@ -53,7 +53,7 @@ export function isPageCitable(coverage: PageCoverageEntry[] | null | undefined, 
 export function assessPageCoverage(
   pages: ExtractedPage[],
   failedPages: readonly number[] = [],
-  options: { pdfQuality?: boolean } = {}
+  options: { pdfQuality?: boolean } & ReadingOptions = {}
 ): PageCoverageAssessment {
   const failed = new Set(failedPages);
   const coverage = [...pages]
@@ -67,7 +67,7 @@ export function assessPageCoverage(
           ? { pageNumber: page.pageNumber, state: "readable", reason: page.ocr ? "ocr_verified" : "verified_text" }
           : { pageNumber: page.pageNumber, state: "unreadable", reason: "missing_text" };
       }
-      const issues = pdfPageQualityIssues(page);
+      const issues = pdfPageQualityIssues(page, options);
       if (!issues.length && page.text.trim()) {
         return { pageNumber: page.pageNumber, state: "readable", reason: page.ocr ? "ocr_verified" : "verified_text" };
       }

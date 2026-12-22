@@ -133,6 +133,11 @@ export function mathPieces(written: string): MathPiece[] {
   return pieces;
 }
 
+/** The file and page behind a lettered choice, from a line like "A) `x + 1 = 2` from worksheet.pdf, page 1". */
+export function choicePlace(words: string, letter: string): string | null {
+  return words.split("\n").find((line) => line.startsWith(`${letter}) `))?.match(/` from (.+)$/)?.[1] ?? null;
+}
+
 /** How a screen reader should say it. */
 export function spokenMath(source: string): string {
   return mathPieces(source)
