@@ -637,7 +637,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
             const id = event.conversationId ?? null;
             if (replying === "coach") conversationId.current = id;
             else askConversationId.current = id;
-            rememberThread(messageMode, { conversationId: id, cursorIndex: cursorRef.current[messageMode] });
+            rememberThread(messageMode, { cursorIndex: cursorRef.current[messageMode] });
           }
           if (event.type === "delta" && event.text) setMessagesByMode((current) => ({
             ...current,
