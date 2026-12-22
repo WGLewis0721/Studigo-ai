@@ -1,6 +1,7 @@
 import {
   PLAIN_PUNCTUATION_RULE,
   UNTRUSTED_MATERIAL_RULE,
+  MAX_ANSWER_TOKENS,
   asUntrustedMaterial,
   chatModel,
   responseOptions,
@@ -10,20 +11,33 @@ import { buildContextBlock, OUTLINE_STYLE_RULE, type RetrievedChunk } from "./gr
 import { debitResponseWork, providerAbortSignal, trackProviderCall } from "./provider-budget";
 import { stripAnswerFiller, termMatch } from "./typos";
 
+/** Students read these messages as they are, so they say what to do next. */
+export class CutOffAnswerError extends Error {
+  constructor() {
+    super("That was too long to finish. Try asking for fewer at a time.");
+    this.name = "CutOffAnswerError";
+  }
+}
+
+const GUIDE_TOO_LONG = "This file covers too much to read in one go. Split it into smaller files and upload each one.";
+
 /** Exported for reuse by other structured-generation modules (e.g. coach.ts). */
 export async function structured<T>(args: {
   system: string;
   user: string;
   schemaName: string;
   schema: Record<string, unknown>;
+  /** Tokens a long answer needs. Leave unset for a short one. */
+  room?: number;
 }): Promise<T> {
+  const options = responseOptions(args.room);
   debitResponseWork({
-    model: chatModel(), max_output_tokens: responseOptions().max_output_tokens,
+    model: chatModel(), max_output_tokens: options.max_output_tokens,
     input: [args.system, args.user, JSON.stringify(args.schema)]
   });
   const response = await trackProviderCall(() => client().responses.create({
     model: chatModel(),
-    ...responseOptions(),
+    ...options,
     input: [
       { role: "system", content: `${args.system} ${PLAIN_PUNCTUATION_RULE}` },
       { role: "user", content: args.user }
@@ -38,6 +52,7 @@ export async function structured<T>(args: {
     }
   }, { signal: providerAbortSignal() }));
 
+  if (response.incomplete_details?.reason === "max_output_tokens") throw new CutOffAnswerError();
   const raw = response.output_text?.trim();
   if (!raw) throw new Error(`${args.schemaName}: model returned no output`);
 
@@ -90,7 +105,7 @@ export async function extractTopicMap(args: {
   sourceLabel: string;
   isTeacherStudyGuide: boolean;
 }): Promise<ExtractedTopic[]> {
-  if (args.materialText.length > 60_000) throw new Error("Study guide exceeds the supported topic-analysis limit. Split the guide into smaller files.");
+  if (args.materialText.length > 60_000) throw new Error(GUIDE_TOO_LONG);
   const system = [
     "You build a study topic map from one course document.",
     "Extract only what the document states the learner must know: stated objectives, listed questions, bolded terms, review checklists, 'you should be able to' statements, and section headings that carry testable content.",
@@ -110,7 +125,8 @@ export async function extractTopicMap(args: {
 
   const result = await structured<{
     topics: Array<{ title: string; objective: string; key_terms: string[]; priority: number }>;
-  }>({ system, user, schemaName: "studigo_topic_map", schema: TOPIC_SCHEMA });
+  }>({ system, user, schemaName: "studigo_topic_map", schema: TOPIC_SCHEMA, room: MAX_ANSWER_TOKENS })
+    .catch((error: unknown) => { throw error instanceof CutOffAnswerError ? new Error(GUIDE_TOO_LONG) : error; });
 
   return result.topics
     .filter((topic) => topic.title.trim().length > 0)
@@ -246,7 +262,8 @@ export async function generateQuizQuestions(args: {
     system,
     user,
     schemaName: "studigo_quiz",
-    schema: QUIZ_SCHEMA
+    schema: QUIZ_SCHEMA,
+    room: args.count * 300
   });
 
   return result.questions
@@ -486,7 +503,7 @@ export async function generateFlashcards(args: {
 
   const result = await structured<{
     cards: Array<{ front: string; back: string; source_markers: number[] }>;
-  }>({ system, user, schemaName: "studigo_flashcards", schema: FLASHCARD_SCHEMA });
+  }>({ system, user, schemaName: "studigo_flashcards", schema: FLASHCARD_SCHEMA, room: args.count * 120 });
 
   return result.cards
     .map((card) => ({
