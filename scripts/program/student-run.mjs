@@ -1,0 +1,218 @@
+// Drives the real app as a student would, for the evidence runs, and saves what happened.
+// Needs local Supabase with seeded students (local-stack.mjs) and the model stand-in.
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const standin = process.env.STANDIN_URL ?? 'http://127.0.0.1:4010';
+const fixtures = root + 'fixtures/math/';
+const WIDTHS = [[320, 700], [390, 844], [820, 1180], [1440, 900]];
+
+/** Runs `scenario` with a browser, a signed-out student and a report that is saved even when a step fails. */
+export async function studentRun({ folder, provenance, facts: details = {}, student = 0 }, scenario) {
+  const output = root + (process.env.EVIDENCE_DIR ?? `artifacts/${folder}`) + '/';
+  await mkdir(output, { recursive: true });
+  const env = Object.fromEntries(
+    (await readFile(root + 'apps/web/.env.local', 'utf8')).split(/\r?\n/).filter((line) => /^[A-Z]/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)])
+  );
+  assert.match(env.NEXT_PUBLIC_SUPABASE_URL, /^http:\/\/(127\.0\.0\.1|localhost):/, 'This script only runs against local Supabase.');
+  const [email, password] = Object.entries(JSON.parse(await readFile(root + '.program-local/test-accounts.json', 'utf8')))[student];
+
+  const report = { provenance, ...details, turns: [], screenshots: [], checks: [] };
+  const check = (name, run) => {
+    try {
+      run();
+      report.checks.push({ name, ok: true });
+      console.log(`ok      ${name}`);
+    } catch (error) {
+      report.checks.push({ name, ok: false, message: error.message });
+      console.log(`NOT OK  ${name}\n        ${error.message.replaceAll('\n', '\n        ')}`);
+    }
+  };
+
+  async function service(path) {
+    const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${path}`, {
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }
+    });
+    assert.ok(response.ok, `${path}: ${response.status} ${await response.clone().text()}`);
+    return response.json();
+  }
+  const wordCalls = async () => (await (await fetch(`${standin}/calls`)).json()).filter((call) => call.kind === 'response').length;
+
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  // Clearing a chat asks first. The student says yes.
+  page.on('dialog', (dialog) => dialog.accept());
+
+  // The room draws some controls twice, once for phones and once for wide screens.
+  const seen = (locator) => locator.filter({ visible: true }).first();
+  const field = () => seen(page.locator('.chatComposer').locator('input, textarea'));
+  const lastReply = () => page.locator('.answerBubble').last();
+
+  async function shots(name, widths = WIDTHS) {
+    for (const [width, height] of widths) {
+      // The student works at 390. Every other width opens the same saved chat fresh, scrolled by the app itself.
+      const view = width === 390 ? page : await context.newPage();
+      if (view !== page) {
+        await view.setViewportSize({ width, height });
+        await view.goto(page.url(), { waitUntil: 'networkidle' });
+        if (await page.locator('.answerBubble').count()) await view.locator('.answerBubble').last().waitFor({ timeout: 60_000 });
+      }
+      await view.evaluate(() => document.fonts.ready);
+      await view.waitForTimeout(1200);
+      const seenNow = await view.evaluate(() => {
+        const box = (node) => node?.getBoundingClientRect();
+        const reply = [...document.querySelectorAll('.answerBubble')].at(-1);
+        const math = reply?.querySelector('.mathReply') ? box(reply) : null;
+        const thread = box(document.querySelector('.chatThread'));
+        const studigo = box(document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin'));
+        const wrong = box(reply?.querySelector('.mathLines [data-mark="wrong"]'));
+        return {
+          wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          covered: math && studigo ? Math.max(0, Math.min(studigo.right, math.right) - Math.max(studigo.left, math.left)) * Math.max(0, Math.min(studigo.bottom, math.bottom, thread.bottom) - Math.max(studigo.top, math.top, thread.top)) : 0,
+          wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
+        };
+      });
+      check(`${name}: nothing spills sideways at ${width}px`, () => assert.ok(seenNow.wide <= 0, `${seenNow.wide}px too wide`));
+      check(`${name}: Studigo does not cover the math at ${width}px`, () => assert.equal(Math.round(seenNow.covered), 0));
+      if (seenNow.wrongShown !== null) check(`${name}: the line to fix is on screen at ${width}px`, () => assert.ok(seenNow.wrongShown));
+      const file = `${name}-${width}.png`;
+      await view.screenshot({ path: output + file });
+      report.screenshots.push(file);
+      if (view !== page) await view.close();
+    }
+  }
+
+  async function say(text, scene) {
+    const replies = await page.locator('.answerBubble').count();
+    const calls = await wordCalls();
+    await field().fill(text);
+    await field().press('Enter');
+    return settled({ sent: text, scene, replies, calls });
+  }
+
+  async function tap(label, scene) {
+    const replies = await page.locator('.answerBubble').count();
+    const calls = await wordCalls();
+    await seen(page.locator('.mathChoices button, .chatChips button').filter({ hasText: label })).click();
+    return settled({ sent: `[tapped] ${label}`, scene, replies, calls });
+  }
+
+  async function settled({ sent, scene, replies, calls }) {
+    await page.waitForFunction(
+      (count) => {
+        const input = document.querySelector('.chatComposer :is(input, textarea)');
+        return (document.querySelectorAll('.answerBubble').length > count && input && !input.disabled) || document.querySelector('.chatError');
+      },
+      replies, { timeout: 170_000 }
+    );
+    const error = await page.locator('.chatError').first().textContent().catch(() => null, { timeout: 200 });
+    const reply = await lastReply().evaluate((bubble) => ({
+      stage: bubble.querySelector('.mathReply')?.getAttribute('data-stage') ?? null,
+      problem: bubble.querySelector('.mathProblem .mathText')?.getAttribute('aria-label') ?? null,
+      words: (bubble.querySelector('.mathWords') ?? bubble.querySelector('.answerText'))?.innerText.trim() ?? '',
+      lines: [...bubble.querySelectorAll('.mathLines li')].map((line) => ({ mark: line.dataset.mark, says: [...line.querySelectorAll('.srOnly')].map((node) => node.textContent).join(' ') })),
+      buttons: [...bubble.querySelectorAll('.mathChoices button')].map((button) => button.innerText.replace(/\s+/g, ' ').trim()),
+      sources: [...bubble.querySelectorAll('.sourceChipName')].map((node) => node.textContent)
+    })).catch(() => null);
+    const turn = { scene, sent, reply, modelCalls: (await wordCalls()) - calls, ...(error ? { error } : {}) };
+    report.turns.push(turn);
+    console.log(`\n[${scene}] student: ${JSON.stringify(sent)}\n[${scene}] coach (${reply?.stage ?? 'words'}): ${reply?.words}${error ? `\n[${scene}] ERROR ${error}` : ''}`);
+    return { ...reply, modelCalls: turn.modelCalls, error };
+  }
+
+  async function setMode(name) {
+    await seen(page.getByRole('button', { name: /^Coaching: / })).click();
+    const sheet = page.locator('#coach-personalization');
+    const option = seen(sheet.getByRole('button', { name: new RegExp(`^${name}`) }));
+    if ((await option.getAttribute('aria-pressed')) !== 'true') {
+      await option.click();
+      await sheet.getByRole('button', { name: 'Apply Coach' }).click();
+      await page.waitForFunction((label) => document.querySelector('.coachActiveStyle')?.getAttribute('aria-label')?.includes(label) || !document.querySelector('#coach-personalization.mobileOpen'), name, { timeout: 30_000 });
+    }
+    if (await page.locator('#coach-personalization.mobileOpen').count()) await sheet.getByRole('button', { name: 'Done' }).click();
+  }
+
+  async function freshChat(url, room) {
+    await page.goto(`${url}/app/rooms/${room}?mode=coach`, { waitUntil: 'networkidle' });
+    const clear = seen(page.getByRole('button', { name: 'Clear Coach chat' }));
+    await clear.waitFor();
+    if (await page.locator('.answerBubble').count()) {
+      await clear.click();
+      await page.waitForFunction(() => !document.querySelector('.answerBubble'), null, { timeout: 30_000 });
+    }
+  }
+
+  async function upload(file, type) {
+    await seen(page.getByLabel('What kind of file is this?')).selectOption(type);
+    await page.locator('input[type="file"]').setInputFiles(fixtures + file);
+    const row = page.locator('.documentRow').filter({ hasText: file });
+    await row.waitFor({ timeout: 60_000 });
+    await page.waitForFunction((name) => {
+      const found = [...document.querySelectorAll('.documentRow')].find((node) => node.textContent.includes(name));
+      return found && ['ready', 'partial', 'failed'].includes(found.dataset.readiness);
+    }, file, { timeout: 240_000 });
+    return row.getAttribute('data-readiness');
+  }
+
+  const eventsSince = async (room, since) =>
+    (await service(`learning_events?room_id=eq.${room}&created_at=gt.${encodeURIComponent(since)}&order=created_at,id&select=result,scaffold_used,encounter_id,evidence,challenge_kind,created_at`));
+  const facts = (events) => events.map((event) => `${event.result}:${event.scaffold_used}`);
+
+  /** Signs in for the first time and makes the first room. Returns its id. */
+  async function signIn(url, { title, subject = 'Math' }) {
+    await page.goto(`${url}/login`, { waitUntil: 'networkidle' });
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill(password);
+    await page.locator('.authSubmit').click();
+    await page.waitForURL(/\/app/, { timeout: 60_000 });
+    await page.getByRole('button', { name: "I'll add my own file" }).click();
+    await page.locator('input[name="subject"]').fill(subject);
+    const next = page.getByRole('button', { name: 'Next' });
+    await next.click();
+    await page.getByRole('heading', { name: 'What do you want from this room?' }).waitFor();
+    await next.click();
+    await page.getByRole('heading', { name: 'Your first lesson starts with your file.' }).waitFor();
+    await next.click();
+    await page.locator('input[name="title"]').fill(title);
+    await page.getByRole('button', { name: 'Open Materials' }).click();
+    await page.waitForURL(/\/app\/rooms\/[0-9a-f-]{36}/, { timeout: 60_000 });
+    const room = page.url().match(/rooms\/([0-9a-f-]{36})/)[1];
+    await openMaterials(url, room);
+    return room;
+  }
+
+  async function newRoom(url, title) {
+    await page.goto(`${url}/app`, { waitUntil: 'networkidle' });
+    const form = page.locator('.createRoomPanel');
+    await form.locator('input[name="title"]').fill(title);
+    await form.getByRole('button', { name: 'Create room' }).click();
+    await page.waitForURL(/\/app\/rooms\/[0-9a-f-]{36}/, { timeout: 60_000 });
+    const room = page.url().match(/rooms\/([0-9a-f-]{36})/)[1];
+    await openMaterials(url, room);
+    return room;
+  }
+
+  const openMaterials = (url, room) => page.goto(`${url}/app/rooms/${room}?mode=materials`, { waitUntil: 'networkidle' });
+  const modelCalls = async () => (await fetch(`${standin}/calls`)).json();
+
+  try {
+    await scenario({ page, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
+  } catch (error) {
+    report.stopped = error.stack;
+    report.checks.push({ name: 'The run finished', ok: false, message: error.message });
+    console.error(error);
+    await page.screenshot({ path: output + 'stopped.png', fullPage: true }).catch(() => {});
+  } finally {
+    await writeFile(output + 'report.json', JSON.stringify(report, null, 2) + '\n');
+    await browser.close();
+  }
+  const failed = report.checks.filter((item) => !item.ok);
+  console.log(`\n${report.checks.length - failed.length} of ${report.checks.length} checks passed.`);
+  process.exitCode = failed.length ? 1 : 0;
+}
