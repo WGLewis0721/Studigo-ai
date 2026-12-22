@@ -11,6 +11,10 @@ updates:
       # 0.5 embeds Postgres 18. These tests stand in for production, which runs 17.
       - dependency-name: "@electric-sql/pglite"
         versions: [">=0.5.0"]
+    groups:
+      # react-dom needs the matching react, so a bump of one alone always fails.
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
   - package-ecosystem: pip
     directory: "/services/retrieval"
     schedule:
@@ -19,6 +23,11 @@ updates:
       # torch pins the exact CUDA packages, so they only move when torch does.
       - dependency-name: "cuda-*"
       - dependency-name: "nvidia-*"
+      # transformers 4 needs huggingface-hub below 1, and spacy 3.8 needs smart-open below 8.
+      - dependency-name: "huggingface-hub"
+        versions: [">=1.0"]
+      - dependency-name: "smart-open"
+        versions: [">=8.0"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
