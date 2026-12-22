@@ -4230,7 +4230,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 @media (max-width: 360px) {
   .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle { max-width: none; padding: 0 6px; }
-  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep { width: 36px; }
   .roomDevice .mhChipBar .coachTabs button { padding: 0 9px; }
   .roomDevice .mhChipBar .coachTabCount { display: none; }
 }
