@@ -141,7 +141,9 @@ function askedProblem(question: Asked): { problem: Problem; right: Answer } | nu
 }
 
 const RIGHT = ["Yes! That's it.", "Nailed it.", "You got it!", "That's the one!"];
-const WRONG = ["Ooh, almost.", "So close.", "Good try."];
+const WRONG = ["Good try.", "Not this time.", "That was a tricky one."];
+/** Only when the answer is one known slip away from the right one. */
+const ALMOST = ["Ooh, almost.", "So close."];
 
 /** Grades a math question with the engine. Null when it is not one, so the usual grader takes it. */
 export function gradeMathAnswer(question: Asked, response: string, selectedChoice: number | null): MathGrade | null {
@@ -174,7 +176,7 @@ export function gradeMathAnswer(question: Asked, response: string, selectedChoic
   if (!slip) return { isCorrect: false, score: 0, feedback: `${pick(WRONG, seed)} Here is how it goes.` };
   const diagnosis = { ...slip, match: "consistent" as const, expected: null };
   const name = KIND_NAMES[slip.kind];
-  return { isCorrect: false, score: 0, feedback: plain(`${pick(WRONG, seed)}${name ? ` That looks like ${name}.` : ""} ${QUIZ_WHY[slip.pattern] ?? slipWhy(diagnosis, "standard")}`) };
+  return { isCorrect: false, score: 0, feedback: plain(`${pick(ALMOST, seed)}${name ? ` That looks like ${name}.` : ""} ${QUIZ_WHY[slip.pattern] ?? slipWhy(diagnosis, "standard")}`) };
 }
 
 /** The problem in one of our questions, in the engine's own spelling. */

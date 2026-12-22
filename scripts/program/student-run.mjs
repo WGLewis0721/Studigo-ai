@@ -38,6 +38,14 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
     assert.ok(response.ok, `${path}: ${response.status} ${await response.clone().text()}`);
     return response.json();
   }
+  /** Edits rows in the local database, for things a test cannot wait for, such as a day going by. */
+  async function change(path, values) {
+    const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${path}`, {
+      method: 'PATCH', body: JSON.stringify(values),
+      headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }
+    });
+    assert.ok(response.ok, `${path}: ${response.status} ${await response.text()}`);
+  }
   const wordCalls = async () => (await (await fetch(`${standin}/calls`)).json()).filter((call) => call.kind === 'response').length;
 
   const browser = await chromium.launch();
@@ -54,10 +62,12 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   const composerReady = () => field().waitFor();
   const lastReply = () => page.locator('.answerBubble').last();
 
-  async function shots(name, widths = WIDTHS) {
+  /** `here` resizes the student's own page, for a screen that a fresh tab would not show, such as a quiz under way. */
+  async function shots(name, widths = WIDTHS, { here = false } = {}) {
     for (const [width, height] of widths) {
       // The student works at 390. Every other width opens the same saved chat fresh, scrolled by the app itself.
-      const view = width === 390 ? page : await context.newPage();
+      const view = width === 390 || here ? page : await context.newPage();
+      if (here) await page.setViewportSize({ width, height });
       if (view !== page) {
         await view.setViewportSize({ width, height });
         await view.goto(page.url(), { waitUntil: 'networkidle' });
@@ -94,6 +104,15 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
           cardReach: first ? first.contains(document.elementFromPoint((spot.left + spot.right) / 2, (spot.top + spot.bottom) / 2)) : null,
           cardCut: card ? [...card.querySelectorAll('button')].filter(cutOff).map((button) => button.innerText) : [],
           chat: (({ scrollTop, clientHeight, scrollHeight }, room) => ({ scrollTop, clientHeight, scrollHeight, fromEnd: scrollHeight - clientHeight - scrollTop, room }))(document.querySelector('.chatThread') ?? {}, document.querySelector('.roomWorkspace')?.style.getPropertyValue('--dock-thread')),
+          quiz: ((question) => {
+            if (!question) return null;
+            const parts = [question, ...document.querySelectorAll('.choiceItem, .blankInput, .confidenceButton, .quizActions button, .comebackNote, .testChoice')];
+            const hit = (node) => { const at = box(node); return node.contains(document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2)); };
+            const onScreen = (node) => { const at = box(node); const middle = (at.top + at.bottom) / 2; return at.width > 0 && middle > 0 && middle < innerHeight; };
+            const winBox = studigo ?? { left: 0, right: 0, top: 0, bottom: 0 };
+            const under = (node) => { const at = box(node); return Math.min(at.right, winBox.right) - Math.max(at.left, winBox.left) > 1 && Math.min(at.bottom, winBox.bottom) - Math.max(at.top, winBox.top) > 1; };
+            return { shown: hit(question), answered: Boolean(document.querySelector('.quizFeedback')), hidden: parts.filter((node) => onScreen(node) && under(node)).map((node) => node.innerText?.trim().slice(0, 40) || node.className) };
+          })(document.querySelector('.quizPrompt, .testQuestion .testQuestionPrompt')),
           wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
         };
       });
@@ -102,6 +121,8 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
       if (seenNow.reach !== null) check(`${name}: the main button can be tapped at ${width}px`, () => assert.ok(seenNow.reach));
       if (seenNow.cardReach !== null) check(`${name}: the next step is on screen at ${width}px`, () => assert.ok(seenNow.cardReach));
       if (seenNow.cardReach !== null) check(`${name}: every button can be reached at ${width}px`, () => assert.deepEqual(seenNow.cardCut, []));
+      if (seenNow.quiz && !seenNow.quiz.answered) check(`${name}: the question is on screen at ${width}px`, () => assert.ok(seenNow.quiz.shown));
+      if (seenNow.quiz) check(`${name}: Studigo does not cover the question or its answers at ${width}px`, () => assert.deepEqual(seenNow.quiz.hidden, []));
       if (seenNow.wrongShown !== null) check(`${name}: the line to fix is on screen at ${width}px`, () => assert.ok(seenNow.wrongShown));
       const file = `${name}-${width}.png`;
       await view.screenshot({ path: output + file });
@@ -228,7 +249,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   const modelCalls = async () => (await fetch(`${standin}/calls`)).json();
 
   try {
-    await scenario({ browser, page, seen, logIn, openMaterials, composerReady, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
+    await scenario({ browser, page, seen, logIn, openMaterials, composerReady, report, check, service, change, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
   } catch (error) {
     report.stopped = error.stack;
     report.checks.push({ name: 'The run finished', ok: false, message: error.message });

@@ -1,0 +1,27 @@
+{
+  "note": "Written by hand for evidence runs without a model: the topic list and the questions about ideas. One question has a wrong answer key on purpose, the kind of slip a language model can make. They show what Studigo does with a model's answer. They say nothing about how well a real model writes one.",
+  "topics": [
+    { "title": "Solving linear equations", "objective": "Solve an equation for x and show each step.", "key_terms": ["equation", "variable"], "priority": 80 },
+    { "title": "Adding fractions", "objective": "Add fractions with different denominators.", "key_terms": ["fraction", "denominator"], "priority": 70 }
+  ],
+  "quizzes": {
+    "Solving linear equations": {
+      "from": "Do the same thing to both sides, so the equation stays balanced.",
+      "questions": [
+        { "kind": "multiple_choice", "prompt": "How do you keep an equation balanced?", "choices": ["Change only the left side", "Do the same thing to both sides", "Move x to the right side first", "Add the two sides together"], "correct_choice": 1, "expected_answer": null, "accepted_answers": [], "explanation": "The guide says to do the same thing to both sides, so the equation stays balanced.", "difficulty": "core" },
+        { "kind": "fill_blank", "prompt": "Do the same thing to both sides, so the equation stays ____.", "choices": [], "correct_choice": null, "expected_answer": "balanced", "accepted_answers": ["balanced"], "explanation": "The guide says the equation stays balanced.", "difficulty": "recall" },
+        { "kind": "true_false", "prompt": "The goal is to get x alone on one side of the equals sign.", "choices": ["True", "False"], "correct_choice": 0, "expected_answer": null, "accepted_answers": [], "explanation": "The guide names this as the goal.", "difficulty": "recall" },
+        { "kind": "multiple_choice", "prompt": "When should you combine like terms?", "choices": ["Before you move terms", "After you find x", "Only when x is negative", "Never"], "correct_choice": 0, "expected_answer": null, "accepted_answers": [], "explanation": "The guide says to combine like terms before you move terms.", "difficulty": "core" }
+      ]
+    },
+    "Adding fractions": {
+      "from": "Fractions need the same denominator before you add them.",
+      "questions": [
+        { "kind": "multiple_choice", "prompt": "What is 1/2 + 1/3?", "choices": ["2/5", "5/6", "1/6", "3/5"], "correct_choice": 0, "expected_answer": null, "accepted_answers": [], "explanation": "Add the top numbers, then add the bottom numbers.", "difficulty": "core" },
+        { "kind": "fill_blank", "prompt": "Fractions need the same ____ before you add them.", "choices": [], "correct_choice": null, "expected_answer": "denominator", "accepted_answers": ["denominator", "denominators"], "explanation": "The guide says fractions need the same denominator before you add them.", "difficulty": "recall" },
+        { "kind": "true_false", "prompt": "You can add two fractions before their denominators match.", "choices": ["True", "False"], "correct_choice": 1, "expected_answer": null, "accepted_answers": [], "explanation": "The guide says fractions need the same denominator first.", "difficulty": "core" },
+        { "kind": "multiple_choice", "prompt": "What do two fractions need before you add them?", "choices": ["The same numerator", "The same denominator", "A whole number", "A decimal point"], "correct_choice": 1, "expected_answer": null, "accepted_answers": [], "explanation": "The guide says they need the same denominator.", "difficulty": "core" }
+      ]
+    }
+  }
+}

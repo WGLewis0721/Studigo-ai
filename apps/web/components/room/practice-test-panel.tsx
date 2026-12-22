@@ -2,6 +2,7 @@
 import { AnswerChoices } from "./answer-choices";
 import { TestQuestionPrompt } from "./test-question-prompt";
 import { readMathAsk } from "@/lib/math-question";
+import { useTopOfPage } from "./use-top-of-page";
 import { PracticeTestResults, type PracticeTestResult } from "./practice-test-results";
 import { AssessmentModePicker } from "./assessment-mode-picker";
 import { ReadAloudControl } from "./read-aloud-control";
@@ -64,11 +65,13 @@ export function PracticeTestPanel({roomId,topicCount,topics=[],onGraded,onReview
   }
   const answered=(q:Question)=>usesChoices(q.kind)?Number.isInteger(answers[q.id]?.selectedChoice):Boolean(answers[q.id]?.response.trim());
   const completed=questions.filter(answered).length;const current=questions[index];
+  const headingRef=useRef<HTMLHeadingElement>(null);
+  useTopOfPage(headingRef,active&&!active.result?current?.id??null:null);
   const currentMath=Boolean(current&&readMathAsk(current.prompt));
   if(active?.result) return <PracticeTestResults key={active.id} result={active.result} createdAt={active.created_at}
     onReviewTopic={onReviewTopic} onBack={()=>{setActive(null);setQuestions([]);}} />;
   if(active&&current) return <section className="testSession roomStudioTest">
-    <div className="testSessionTop"><div><span className="tinyLabel">INDEPENDENT REHEARSAL / ANSWERS AFTER SUBMISSION</span><h2>Question {index+1} of {questions.length}</h2></div><span role="status">{completed}/{questions.length} answered · {saveState}</span></div>
+    <div className="testSessionTop"><div><span className="tinyLabel">INDEPENDENT REHEARSAL / ANSWERS AFTER SUBMISSION</span><h2 ref={headingRef} tabIndex={-1}>Question {index+1} of {questions.length}</h2></div><span role="status">{completed}/{questions.length} answered · {saveState}</span></div>
     <ActivityProgress current={index+1} total={questions.length} completed={completed} label="Question"/>
     <nav className="testQuestionNav" aria-label="Test questions">{questions.map((q,i)=><button key={q.id} disabled={busy} aria-current={i===index?'step':undefined} className={answered(q)?'answered':''} aria-label={`Question ${i+1}${answered(q)?', answered':', unanswered'}`} onClick={()=>setIndex(i)}>{i+1}</button>)}</nav>
     <div className="testQuestion"><span className="tinyLabel">{current.kind==='short_answer'?'SHORT RESPONSE':current.kind==='fill_blank'?'FILL IN THE BLANK':current.kind==='true_false'?'TRUE OR FALSE':'MULTIPLE CHOICE'}</span><TestQuestionPrompt prompt={current.prompt} kind={current.kind} />

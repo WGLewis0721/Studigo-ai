@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { readMathAsk } from "@/lib/math-question";
 import { comebackIntro, comebackResult, comebacksWaiting, type ComebackNote } from "@/lib/practice-comeback";
 import { MathAnswer, MathPrompt, WorkedAnswer } from "./math-question";
+import { useTopOfPage } from "./use-top-of-page";
 import type { Topic } from "@/lib/rooms";
 import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { CitationChips, type Citation } from "./citations";
@@ -124,6 +125,8 @@ export function QuizPanel({
 
   const current = questions[index];
   const finished = questions.length > 0 && index >= questions.length;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useTopOfPage(headingRef, finished ? "finished" : current?.id ?? null);
   const usesChoices = current?.kind === "multiple_choice" || current?.kind === "true_false";
   const math = current ? readMathAsk(current.prompt) : null;
   const waiting = comebacksWaiting(topicIds.reduce((sum, id) => sum + (ready[id] ?? 0), 0));
@@ -245,7 +248,7 @@ export function QuizPanel({
           <div className="quizScoreCard">
             <StudigoFigure pose="celebrate" label="Studigo celebrating" />
             <span className="tinyLabel">SET COMPLETE</span>
-            <strong>{average}%</strong>
+            <strong ref={headingRef} tabIndex={-1}>{average}%</strong>
             <small>
               {answered.filter((item) => item.isCorrect).length} of {answered.length} right · your
               mastery has been updated
@@ -312,7 +315,7 @@ export function QuizPanel({
       <span className="tinyLabel">{KIND_LABELS[current.kind]}</span>
 
       {current.comeback && !result && <p className="comebackNote"><RematchIcon />{comebackIntro(current.comeback, new Date())}</p>}
-      <h2 className="quizPrompt">
+      <h2 className="quizPrompt" ref={headingRef} tabIndex={-1}>
         {math ? <MathPrompt ask={math} typed={written.trim()} /> : current.kind === "fill_blank" ? (
           <BlankPrompt prompt={current.prompt} filled={written.trim()} />
         ) : (
