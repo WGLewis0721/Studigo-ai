@@ -81,8 +81,8 @@ const mathRow = (question: MathQuestion, topicId: string, citations: Citation[],
 export type QuestionWriter = {
   /** Does this topic have printed math the engine can work with? */
   hasMath(topic: Topic): boolean;
-  /** `count` new questions for a topic, or a clear error. `kinds` null means any mix. */
-  write(args: { topic: Topic; count: number; kinds: QuestionKind[] | null; needsSource?: boolean }): Promise<QuestionRow[]>;
+  /** `count` new questions for a topic, or a clear error. `kinds` null means any mix. `already` is what this set asks so far. */
+  write(args: { topic: Topic; count: number; kinds: QuestionKind[] | null; needsSource?: boolean; already?: QuestionRow[] }): Promise<QuestionRow[]>;
 };
 
 export async function questionWriter(args: {
@@ -110,7 +110,8 @@ export async function questionWriter(args: {
 
   return {
     hasMath: (topic) => byTopic.has(topic.id),
-    async write({ topic, count, kinds, needsSource }) {
+    async write({ topic, count, kinds, needsSource, already = [] }) {
+      seen.push(...already.flatMap((row) => problemAsked(row.prompt)?.text ?? []));
       const mathKinds = MATH_KINDS.filter((kind) => !kinds || kinds.includes(kind));
       const canCalculate = byTopic.has(topic.id) && mathKinds.length > 0;
       // Mostly working problems out, with some questions about the ideas behind them.
@@ -118,7 +119,7 @@ export async function questionWriter(args: {
       let failure: unknown = null;
       if (rows.length < count) {
         try {
-          rows.push(...await ideas(topic, count - rows.length, kinds, needsSource ?? false));
+          rows.push(...await ideas(topic, count - rows.length, kinds, needsSource ?? false, already.map((row) => row.prompt)));
         } catch (error) {
           failure = error;
         }
@@ -130,11 +131,11 @@ export async function questionWriter(args: {
     }
   };
 
-  async function ideas(topic: Topic, count: number, kinds: QuestionKind[] | null, needsSource: boolean): Promise<QuestionRow[]> {
+  async function ideas(topic: Topic, count: number, kinds: QuestionKind[] | null, needsSource: boolean, already: string[]): Promise<QuestionRow[]> {
     const chunks = await args.retrieve(topic, count);
     if (!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before quizzing it.`);
     const accept = (question: GeneratedQuestion): boolean =>
-      (!needsSource || question.sourceMarkers.length > 0) && ["none", "agrees"].includes(modelMathVerdict(question, byTopic.has(topic.id)));
+      (!needsSource || question.sourceMarkers.length > 0) && !already.includes(question.prompt) && ["none", "agrees"].includes(modelMathVerdict(question, byTopic.has(topic.id)));
     const written = await buildPracticeQuestionSet({
       chunks, topicTitle: topic.title, objective: topic.objective ?? undefined, count, accept, allowRepeats: true,
       priorPrompts: args.history.prompts.filter((entry) => entry.topicId === topic.id).slice(0, 40).reverse().map((entry) => entry.prompt),
@@ -206,14 +207,16 @@ export async function buildSmartQuiz(args: {
     topics: args.topics, count: args.count, evidence: args.history.evidence, now: args.now,
     comebacks: candidates.filter((comeback) => again.has(comeback.questionId))
   });
+  const returning = plan.comebacks.map((comeback) => again.get(comeback.questionId)!);
+  const already = returning.map(({ row }) => row);
   const written: QuestionRow[][] = [];
   // Two at a time keeps the pressure on the model low.
   for (let at = 0; at < plan.fresh.length; at += 2) {
-    written.push(...await Promise.all(plan.fresh.slice(at, at + 2).map(({ topic, count }) => args.writer.write({ topic, count, kinds: args.kinds }))));
+    written.push(...await Promise.all(plan.fresh.slice(at, at + 2).map(({ topic, count }) => args.writer.write({ topic, count, kinds: args.kinds, already }))));
   }
   return interleave<SmartQuiz[number]>(
     takeTurns(written).map((row) => ({ row, comeback: null })),
-    plan.comebacks.map((comeback) => ({ row: again.get(comeback.questionId)!.row, comeback: again.get(comeback.questionId)!.note }))
+    returning.map(({ row, note }) => ({ row, comeback: note }))
   );
 }
 

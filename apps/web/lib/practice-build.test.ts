@@ -154,3 +154,35 @@ test("Topics take turns, and comebacks are counted by topic", () => {
   const history = { ...none, asked: [asked(), asked({ questionId: "q2", prompt: "Who can veto a bill?" }), asked({ questionId: "q3", topicId: "eq", answeredAt: at(0.1) })] };
   assert.deepEqual(comebacksReady(history, now), { gov: 2 });
 });
+
+test("A comeback and a new question in one quiz never ask the same problem", async () => {
+  const fractions = topic("fr", "Adding fractions");
+  const missed: QuestionRow & { id: string } = {
+    id: "missed", topic_id: "fr", kind: "fill_blank", prompt: "Work out: 3/4 + 2/3 = ____", choices: [], correct_choice: null, expected_answer: "17/12",
+    accepted_answers: ["17/12"], explanation: null, difficulty: "core", citations: [{ documentId: "doc", documentName: "worksheet.pdf", pageNumber: 2 } as QuestionRow["citations"][number]]
+  };
+  const history: PracticeHistory = {
+    asked: [{ questionId: "missed", topicId: "fr", kind: "fill_blank", prompt: missed.prompt, isCorrect: false, confidence: 2, answeredAt: at(1) }],
+    evidence: [], prompts: [{ topicId: "fr", prompt: missed.prompt }]
+  };
+  for (let seed = 0; seed < 60; seed += 1) {
+    const quiz = await buildSmartQuiz({
+      topics: [fractions], count: 5, kinds: ["fill_blank"], history, seed: `s${seed}`, now, loadRows: async () => [missed],
+      writer: await writer({ topics: [fractions], history, seed: `s${seed}`, reader: page(["1/2 + 1/3 ="]) })
+    });
+    const prompts = quiz.map(({ row }) => row.prompt);
+    assert.equal(new Set(prompts).size, prompts.length, prompts.join(" | "));
+  }
+});
+
+test("When the pages have run out of new questions, a comeback is still asked only once", async () => {
+  const history: PracticeHistory = {
+    asked: [asked()], evidence: [],
+    prompts: [{ topicId: "gov", prompt: "Which branch makes the laws?" }, { topicId: "gov", prompt: "Who signs a bill?" }]
+  };
+  const { generate } = model([written("Which branch makes the laws?"), written("Who signs a bill?")]);
+  const quiz = await buildSmartQuiz({
+    topics: [branches], count: 2, kinds: null, history, seed: "s", now, loadRows: async () => [missedRow()], writer: await writer({ history, generate })
+  });
+  assert.deepEqual(quiz.map(({ row }) => row.prompt), ["Who signs a bill?", "Which branch makes the laws?"]);
+});

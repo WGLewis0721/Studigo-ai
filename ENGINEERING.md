@@ -111,6 +111,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Math correctness | `packages/math/` | The only authority on whether a math answer or step is right |
 | Math in Coach | `apps/web/lib/math-coach.ts` (rules), `math-coach-turn.ts` (one turn), `math-coach-words.ts` (what Studigo says), `math-material.ts` (finding the problem on the student's pages) | Runs before the general Coach router. Confirms the reading, checks each line with `packages/math`, and records evidence through the same learning events. Makes no model call. Off in production until `STUDIGO_MATH_COACH=1` |
 | Guided Learn | `apps/web/lib/learn-tap.ts` (questions from one passage), `learn-journey.ts` (order, passage choice, saved place), `learn-journey-store.ts`, `apps/web/app/api/learn/mission/route.ts` | A lesson moves through `learn_mission_cursors` by a database function. Finished topics and the exact question are read from its receipts. Code picks the passage and writes the questions. It never writes mastery. The journey is off in production until `STUDIGO_GUIDED_JOURNEY=1` |
+| Quizzes and practice tests | `apps/web/lib/practice-plan.ts` (what comes back, and which topics need questions), `practice-build.ts` (builds the set), `math-practice.ts` (math questions, their answers and grading), `apps/web/app/api/quiz/route.ts`, `apps/web/app/api/practice-tests/route.ts` | Reads the attempts already in `quiz_attempts`; there is no second schedule. A question that comes back is a new row, because each row takes one attempt. `packages/math` writes and grades the math. Off in production until `STUDIGO_SMART_PRACTICE=1` |
 | Database/security | `supabase/migrations/` | Schema, RLS, pgvector, RPCs, transaction boundaries |
 | RAG evaluation | `evals/rag/` | Grounding, abstention, isolation, prompt-injection, latency/cost benchmark |
 | ML experiments | `evals/ml/` | Advisory BKT/calibration work |
@@ -127,6 +128,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Change question/grading logic | `packages/ai/src/study.ts` | grader/question tests + semantic eval |
 | Change Coach behavior | `packages/ai/src/coach.ts` | Coach state, interaction IDs, learning-event path |
 | Change what Coach says or does on a math problem | `apps/web/lib/math-coach*.ts` | `math-coach*.test.ts`, and the "Program evidence" workflow, which runs the scenario in the real app |
+| Change what a quiz asks or when a missed question returns | `apps/web/lib/practice-plan.ts`, `practice-build.ts` | `practice-*.test.ts`, and the "Program evidence" workflow |
 | Change progression/scaffolding | `packages/learning/` | replay/determinism tests |
 | Change what math is checked or how a mistake is diagnosed | `packages/math/` | its golden, adversarial and property tests |
 | Change file ingestion | `packages/documents/`, `apps/web/lib/ingest.ts` | upload security, provenance, stale-source tests, and `docs/program/SUPPORTED_FORMATS.md` |
