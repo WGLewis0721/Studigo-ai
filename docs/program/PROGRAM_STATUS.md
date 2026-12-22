@@ -6,17 +6,19 @@ Related: [baseline](BASELINE.md), [flags](FLAGS.md), [spend log](SPEND_LOG.md).
 
 ## Current slice
 
-Slice A: Coach teaches math from uploaded material. The engine is PR #274 (branch `feat/math-engine`). The Coach integration and its interface are on `feat/math-coach`, stacked on it, behind `STUDIGO_MATH_COACH`. Both merge once the acceptance scenario has passed in the running app.
+Slice A: Coach teaches math from uploaded material. The engine is merged (#274). The Coach integration and its interface are on `feat/math-coach` (#275), behind `STUDIGO_MATH_COACH`.
 
-Slice B: reading math out of a student's own files. It is on `feat/math-from-documents`, stacked on #275, behind `STUDIGO_DOCUMENT_MATH`. What Studigo can and cannot read is listed in [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
+Slice B: reading math out of a student's own files. It is on `feat/math-from-documents` (#285), stacked on #275, behind `STUDIGO_DOCUMENT_MATH`. What Studigo can and cannot read is listed in [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
 
 Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
 
-Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey`, stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs in it are not behind the flag, because the faults are live now: a lesson whose pages changed or are too short no longer locks a student out of every other topic (also on its own branch, `fix/guided-learn-lockouts`), and lesson questions no longer offer a page heading or a second true answer as an option.
+Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey` (#286), stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs that came out of it were live faults, so they went to `main` first (#287).
+
+Slice E, part 1: practice that remembers. It is on `feat/practice-memory`, stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
 
 ## Next slice
 
-Slice E: assessment, learner intelligence, customization and the ledger, the personalized companion, then the native client.
+The rest of slice E, in order: learner intelligence, customization and the ledger, the personalized companion, then the native client.
 
 ## North star
 
@@ -60,7 +62,10 @@ What that means for every slice:
 | #96 | `@supabase/supabase-js` 2.117.2 |
 | #276 | Long quizzes, 20-question practice sets and long study guides no longer stop at 1,200 tokens and fail. This was live in production |
 | #89, #90, #92 | Python and npm dependency updates |
-| #277 | `actions/checkout` 7 in every workflow, and Dependabot stops proposing versions this repo cannot use |
+| #277, #288 | `actions/checkout` 7 in every workflow, React and TypeScript updates that move together, and Dependabot stops proposing versions this repo cannot use |
+| #278, #280, #284 | pytest, markdown-it-py and mammoth updates |
+| #287 | Two live faults in Guided Learn: a changed or short page locked a student out of every other topic, and a question could offer a heading or a second true answer as an option |
+| #274 | `packages/math`, the deterministic math engine |
 
 ## Closed PRs
 
@@ -70,14 +75,15 @@ What that means for every slice:
 | #95 | `@types/node` 26 does not match the Node 22 engine |
 | #201, #202 | Superseded by the current `AGENTS.md` and `ENGINEERING.md` |
 | #86 | Replaced by #277 |
-| #87, #88, #91, #94 | Version bumps this repo cannot use yet, or already covered |
+| #87, #88, #91, #94, #279, #281, #282, #283 | Version bumps this repo cannot use yet, or already covered |
 | #145, #149, #151, #152, #196, #237 | Phase 3 work that later merges replaced. Each has a comment naming what replaced it |
 
 ## Open PRs from this run
 
-- #274: `packages/math`, the deterministic math engine.
-- #275: the math Coach, stacked on #274.
+- #275: the math Coach.
 - #285: reading math from a student's files, stacked on #275.
+- #286: Guided Learn through a whole guide, stacked on #285.
+- Practice that remembers, stacked on #286.
 - #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
@@ -96,11 +102,11 @@ What that means for every slice:
 
 | # | Outcome | Before the run | Now |
 |---|---|---|---|
-| 1 | Mathematics engine | Single-digit arithmetic pictures | Engine built and tested (`packages/math`). Coach uses it on `feat/math-coach` |
+| 1 | Mathematics engine | Single-digit arithmetic pictures | Merged (`packages/math`). Coach, uploads and practice use it (in review, off in production) |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (in review, off in production) |
 | 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (in review, off in production) |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (in review, off in production) |
-| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Unchanged |
+| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math. Math questions are written and graded by the engine (in review, off in production) |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | Unchanged |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |
 | 8 | Personalized companion | Per-user Coach preferences only | Unchanged |

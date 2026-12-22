@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { mathPieces, spokenMath } from "@/lib/math-view";
+import "./math-text.css";
 
 /** Letters are slanted so `x` never looks like a times sign. */
 function Run({ text }: { text: string }) {

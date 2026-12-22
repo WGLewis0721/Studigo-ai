@@ -1,8 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { guardAiRequest } from "@/lib/ai-admission";
 import { QUESTION_KINDS, generateQuizQuestions, type QuestionKind } from "@studigo/ai";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { requireApiUser } from "@/lib/auth";
-import { assertRoomAccess, markersToCitations, retrieveForRoom } from "@/lib/retrieval";
+import { assertRoomAccess, fetchChunksByIds, markersToCitations, retrieveForRoom } from "@/lib/retrieval";
+import { materialReader } from "@/lib/math-material";
+import { buildSmartQuiz, comebacksReady, loadPracticeHistory, loadQuestionRows, questionWriter, type SmartQuiz } from "@/lib/practice-build";
+import type { ComebackNote } from "@/lib/practice-comeback";
+import { programFlag } from "@/lib/program-flags";
 import { selectPracticeTopics } from "@/lib/practice-topic-selection";
 import { allocateTestQuestions } from "@/lib/study-planning";
 import { TOPIC_COLUMNS, type Topic } from "@/lib/rooms";
@@ -11,6 +16,21 @@ export const runtime = "nodejs";
 export const maxDuration = 180;
 
 const MAX_QUESTIONS = 10;
+
+/** How many questions are ready for another try, by topic. */
+export async function GET(request: Request) {
+  const { supabase, user, unauthorized } = await requireApiUser();
+  if (!user) return unauthorized;
+  const roomId = new URL(request.url).searchParams.get("roomId")?.trim();
+  if (!roomId) return Response.json({ error: "roomId is required" }, { status: 400 });
+  if (!programFlag("STUDIGO_SMART_PRACTICE")) return Response.json({ comebacks: {} });
+  if (!await assertRoomAccess(supabase, roomId)) return Response.json({ error: "Study Room not found" }, { status: 404 });
+  try {
+    return Response.json({ comebacks: comebacksReady(await loadPracticeHistory(supabase, roomId), Date.now()) });
+  } catch {
+    return Response.json({ error: "Could not load your earlier practice." }, { status: 500 });
+  }
+}
 
 /**
  * Builds a quiz from this room's materials. When a topic is given, the quiz
@@ -56,11 +76,40 @@ async function guardedPost(request: Request) {
     ? available.find((topic) => topic.id === body.topicId)
     : [...available].sort((a, b) => a.mastery_score - b.mastery_score || b.priority - a.priority)[0];
   if (body?.topicId && !legacy) return Response.json({ error: "That topic is no longer in this room." }, { status: 400 });
-  const allocation = allocateTestQuestions(selected ?? (legacy ? [legacy] : []), count);
+  const scope = selected ?? (legacy ? [legacy] : []);
+  const allocation = allocateTestQuestions(scope, count);
   if (!allocation.length) return Response.json({ error: "Add a study topic before building a quiz." }, { status: 400 });
 
+  const service = createServiceSupabaseClient();
   const questions: Array<Record<string, unknown>> = [];
-  try {
+  const comebacks = new Map<string, ComebackNote>();
+  if (programFlag("STUDIGO_SMART_PRACTICE")) {
+    let quiz: SmartQuiz;
+    try {
+      const history = await loadPracticeHistory(supabase, roomId);
+      const seed = randomUUID();
+      const writer = await questionWriter({
+        topics: available, history, seed,
+        reader: materialReader({ supabase, roomId, fetchChunks: fetchChunksByIds }),
+        retrieve: (topic, topicCount) => retrieveForRoom({
+          supabase, roomId,
+          query: [topic.title, topic.objective, topic.key_terms?.join(", ")].filter(Boolean).join(". "),
+          matchCount: Math.min(16, Math.max(6, topicCount * 3))
+        })
+      });
+      quiz = await buildSmartQuiz({
+        topics: scope, count, kinds: requestedKinds ?? null, history, writer, seed, now: Date.now(),
+        loadRows: (ids) => loadQuestionRows({ service, supabase, roomId, ownerId: user.id, ids })
+      });
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : "Could not build this quiz." }, { status: 422 });
+    }
+    for (const { row, comeback } of quiz) {
+      const id = randomUUID();
+      questions.push({ id, room_id: roomId, owner_id: user.id, ...row });
+      if (comeback) comebacks.set(id, comeback);
+    }
+  } else try {
     // Bound concurrent generation while covering each selected topic separately.
     for (let offset = 0; offset < allocation.length; offset += 2) {
       const batches = await Promise.all(allocation.slice(offset, offset + 2).map(async ({ topic, count: topicCount }) => {
@@ -91,7 +140,7 @@ async function guardedPost(request: Request) {
     return Response.json({ error: error instanceof Error ? error.message : "Could not build this quiz." }, { status: 422 });
   }
 
-  const { data: inserted, error } = await createServiceSupabaseClient()
+  const { data: inserted, error } = await service
     .from("quiz_questions")
     .insert(questions)
     .select("id, kind, prompt, choices, difficulty, topic_id");
@@ -100,10 +149,14 @@ async function guardedPost(request: Request) {
     return Response.json({ error: "Saving the quiz failed" }, { status: 500 });
   }
 
+  // A quiz opens with something new and mixes the comebacks in, so the order matters.
+  const order = new Map(questions.map((question, index) => [question.id, index]));
+  if (order.size === inserted.length) inserted.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+
   // The answer key stays server-side until the learner answers.
   return Response.json({
     topic: allocation.length === 1 ? { id: allocation[0].topic.id, title: allocation[0].topic.title } : null,
-    questions: inserted
+    questions: comebacks.size ? inserted.map((question) => ({ ...question, comeback: comebacks.get(question.id) ?? null })) : inserted
   });
 }
 

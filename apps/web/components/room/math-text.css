@@ -1,0 +1,6 @@
+/* Math drawn as math: slanted letters and stacked fractions, wherever it appears. */
+.mathText { font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.mathText i { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.08em; padding: 0 .03em; }
+.mathFrac { display: inline-grid; justify-items: center; vertical-align: middle; margin: 0 .14em; font-size: .82em; line-height: 1.12; }
+.mathFrac > span { padding: 0 .28em; }
+.mathFrac > span + span { justify-self: stretch; text-align: center; border-top: .1em solid currentColor; padding-top: .06em; }

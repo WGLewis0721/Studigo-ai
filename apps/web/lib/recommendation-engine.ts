@@ -1,4 +1,4 @@
-import type { Citation, GeneratedQuestion, RetrievedChunk } from "@studigo/ai";
+import type { Citation, GeneratedQuestion, QuestionKind, RetrievedChunk } from "@studigo/ai";
 import { asUntrustedMaterial, editDistance, generateQuizQuestions, repairCommandTypos, wordsMatch } from "@studigo/ai";
 import { rankWeakAreas, type PracticeEvidence } from "@/lib/study-planning";
 import type { Topic } from "@/lib/rooms";
@@ -524,6 +524,11 @@ export async function buildPracticeQuestionSet(args: {
   objective?: string;
   count: number;
   priorPrompts?: string[];
+  kinds?: QuestionKind[];
+  /** Turns down a question, for example one whose answer key is wrong. */
+  accept?: (question: GeneratedQuestion) => boolean;
+  /** When the material has run out of new questions, ask an old one again instead of coming up short. */
+  allowRepeats?: boolean;
   /** Injection point for tests; defaults to the real RAG + LLM call. */
   generate?: GenerateQuizQuestionsFn;
 }): Promise<GeneratedQuestion[]> {
@@ -532,6 +537,7 @@ export async function buildPracticeQuestionSet(args: {
   const generate = args.generate ?? generateQuizQuestions;
   const prior = [...(args.priorPrompts ?? [])];
   const result: GeneratedQuestion[] = [];
+  const repeats: GeneratedQuestion[] = [];
 
   for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS && result.length < args.count; attempt += 1) {
     const remaining = args.count - result.length;
@@ -540,19 +546,26 @@ export async function buildPracticeQuestionSet(args: {
     const requestCount = Math.min(MAX_QUESTIONS_PER_CALL, remaining + remaining * attempt + 2);
 
     // eslint-disable-next-line no-await-in-loop -- each attempt depends on how many unique items the previous one produced
-    const batch = await generate({
+    const written = await generate({
       chunks: args.chunks,
       topicTitle: args.topicTitle,
       objective: args.objective,
       count: requestCount,
+      ...(args.kinds ? { kinds: args.kinds } : {}),
       avoidPrompts: [...prior, ...result.map((question) => question.prompt)].slice(-40)
     });
+    const batch = args.accept ? written.filter(args.accept) : written;
 
     const unique = dedupeQuestions(batch, [...prior, ...result.map((question) => question.prompt)]);
     for (const question of unique) {
       if (result.length >= args.count) break;
       result.push(question);
     }
+    repeats.push(...batch.filter((question) => !unique.includes(question)));
+  }
+
+  if (args.allowRepeats && result.length < args.count) {
+    result.push(...dedupeQuestions(repeats, result.map((question) => question.prompt)));
   }
 
   return result.slice(0, args.count);

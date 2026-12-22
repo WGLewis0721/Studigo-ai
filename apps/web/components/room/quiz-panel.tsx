@@ -3,11 +3,15 @@
 import { AnswerChoices } from "./answer-choices";
 import { AssessmentModePicker } from "./assessment-mode-picker";
 import { ReadAloudControl } from "./read-aloud-control";
-import { ASSESSMENT_MODES, QUIZ_QUESTION_COUNTS, spokenQuestion, type AssessmentMode } from "@/lib/practice-assessment";
+import { ASSESSMENT_MODES, QUIZ_QUESTION_COUNTS, spokenExplanation, spokenQuestion, type AssessmentMode } from "@/lib/practice-assessment";
 import { ActivityProgress } from "./activity-progress";
 import { StudyRoomEmptyState } from "./study-room-empty-state";
 import { TopicReadout } from "./topic-readout";
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { readMathAsk } from "@/lib/math-question";
+import { comebackIntro, comebackResult, comebacksWaiting, type ComebackNote } from "@/lib/practice-comeback";
+import { MathAnswer, MathPrompt, WorkedAnswer } from "./math-question";
+import { useTopOfPage } from "./use-top-of-page";
 import type { Topic } from "@/lib/rooms";
 import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { CitationChips, type Citation } from "./citations";
@@ -28,6 +32,8 @@ type Question = {
   choices: string[];
   difficulty: string;
   topic_id: string | null;
+  /** Set when the student missed or guessed this one before. */
+  comeback?: ComebackNote | null;
 };
 
 type Result = {
@@ -41,7 +47,7 @@ type Result = {
   citations: Citation[];
 };
 
-type Answered = { score: number; confidence: number | null; isCorrect: boolean };
+type Answered = { score: number; confidence: number | null; isCorrect: boolean; comeback: boolean };
 
 /**
  * Confidence is collected alongside an answer. Phase 3 uses a separate submit
@@ -59,6 +65,14 @@ const KIND_LABELS: Record<QuestionKind, string> = {
   true_false: "True or false",
   fill_blank: "Fill in the blank"
 };
+
+function RematchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12a7 7 0 1 0 2.2-5.1L4.5 9.4" /><path d="M4.5 4.6v4.8h4.8" />
+    </svg>
+  );
+}
 
 /** Renders the stem with the blank shown as an inline slot. */
 function BlankPrompt({ prompt, filled }: { prompt: string; filled: string }) {
@@ -107,15 +121,30 @@ export function QuizPanel({
   const gestures = useRef(createGestureBook());
   const [, startTransition] = useTransition();
   const companion = useCompanion();
+  const [ready, setReady] = useState<Record<string, number>>({});
 
   const current = questions[index];
   const finished = questions.length > 0 && index >= questions.length;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useTopOfPage(headingRef, finished ? "finished" : current?.id ?? null);
   const usesChoices = current?.kind === "multiple_choice" || current?.kind === "true_false";
+  const math = current ? readMathAsk(current.prompt) : null;
+  const waiting = comebacksWaiting(topicIds.reduce((sum, id) => sum + (ready[id] ?? 0), 0));
   const hasAnswer = usesChoices ? selected !== null : written.trim().length > 0;
   const phase3 = phase3Ui ?? process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1";
   const topicSelector = (className: string) => <TopicReadout topics={topics} selectedIds={topicIds} heading="TOPICS AND PRACTICE" className={className} disabled={loading}
     onToggle={(id) => setSelectedTopicIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id])}
     onSelectAll={() => setSelectedTopicIds(topics.map((topic) => topic.id))} />;
+
+  const loadReady = useCallback(async () => {
+    if (roomId === "fixture") return;
+    try {
+      const response = await fetch(`/api/quiz?roomId=${encodeURIComponent(roomId)}`, { cache: "no-store" });
+      const payload = await response.json() as { comebacks?: Record<string, number> };
+      if (response.ok) setReady(payload.comebacks ?? {});
+    } catch { /* The reminder is a bonus. The quiz works without it. */ }
+  }, [roomId]);
+  useEffect(() => { if (!questions.length || finished) void loadReady(); }, [loadReady, questions.length, finished]);
 
   async function build() {
     if (!modes.length || !topicIds.length) return;
@@ -171,9 +200,9 @@ export function QuizPanel({
       setResult(payload as Result);
       setAnswered((previous) => [
         ...previous,
-        { score: payload.score as number, confidence, isCorrect: Boolean(payload.isCorrect) }
+        { score: payload.score as number, confidence, isCorrect: Boolean(payload.isCorrect), comeback: Boolean(current.comeback) }
       ]);
-      companion.event(payload.isCorrect ? "correct" : confidence === 3 ? "blindspot" : "wrong");
+      companion.event(payload.isCorrect ? current.comeback ? "comeback" : "correct" : confidence === 3 ? "blindspot" : "wrong");
       startTransition(onGraded);
     } catch (gradeError) {
       gestures.current.abort(`quiz-grade:${current.id}`);
@@ -209,6 +238,7 @@ export function QuizPanel({
       ? Math.round(answered.reduce((sum, item) => sum + item.score, 0) / answered.length)
       : null;
     const blindSpots = answered.filter((item) => item.confidence === 3 && !item.isCorrect).length;
+    const beaten = answered.filter((item) => item.comeback && item.isCorrect).length;
     const luckyGuesses = answered.filter((item) => item.confidence === 1 && item.isCorrect).length;
 
     return (
@@ -218,11 +248,16 @@ export function QuizPanel({
           <div className="quizScoreCard">
             <StudigoFigure pose="celebrate" label="Studigo celebrating" />
             <span className="tinyLabel">SET COMPLETE</span>
-            <strong>{average}%</strong>
+            <strong ref={headingRef} tabIndex={-1}>{average}%</strong>
             <small>
               {answered.filter((item) => item.isCorrect).length} of {answered.length} right · your
               mastery has been updated
             </small>
+            {beaten > 0 && (
+              <p className="calibrationNote">
+                You beat {beaten === 1 ? "a question" : `${beaten} questions`} that got you last time!
+              </p>
+            )}
             {blindSpots > 0 && (
               <p className="calibrationNote">
                 You were confident on {blindSpots} answer{blindSpots === 1 ? "" : "s"} you got
@@ -255,6 +290,7 @@ export function QuizPanel({
           <h3>{topicIds.length === 1 ? topics.find((topic) => topic.id === topicIds[0])?.title : `${topicIds.length} topics selected`}</h3>
         </div>
         <p className="setupLead">{finished ? "Go again with a new set." : `${count} questions from up to ${Math.min(count, topicIds.length)} selected topics. Your answers are checked only after you submit each one.`}</p>
+        {waiting && <p className="comebackWaiting"><RematchIcon />{waiting}</p>}
         {topicSelector("topicReadoutMobile")}
         <AssessmentModePicker value={modes} onChange={setModes} disabled={loading} />
 
@@ -278,8 +314,9 @@ export function QuizPanel({
       <ActivityProgress current={index + 1} total={questions.length} label="Question" />
       <span className="tinyLabel">{KIND_LABELS[current.kind]}</span>
 
-      <h2 className="quizPrompt">
-        {current.kind === "fill_blank" ? (
+      {current.comeback && !result && <p className="comebackNote"><RematchIcon />{comebackIntro(current.comeback, new Date())}</p>}
+      <h2 className="quizPrompt" ref={headingRef} tabIndex={-1}>
+        {math ? <MathPrompt ask={math} typed={written.trim()} /> : current.kind === "fill_blank" ? (
           <BlankPrompt prompt={current.prompt} filled={written.trim()} />
         ) : (
           current.prompt
@@ -289,17 +326,18 @@ export function QuizPanel({
       {phase3 && !result && <p className="roomStudioInstruction">{usesChoices ? "Choose one answer. You can change it until you submit." : "Write your answer, then choose how sure you feel before submitting."}</p>}
 
       {usesChoices && <AnswerChoices choices={current.choices} selected={selected} onSelect={setSelected}
-        disabled={Boolean(result) || grading} result={result} binary={current.kind === "true_false"} />}
+        disabled={Boolean(result) || grading} result={result} binary={current.kind === "true_false"} math={Boolean(math)} />}
 
       {current.kind === "fill_blank" && (
         <input
           className="blankInput"
           value={written}
           onChange={(event) => setWritten(event.target.value)}
-          placeholder="The missing word or phrase…"
-          aria-label="Fill in the blank"
+          placeholder={math ? "Type a number, like 5 or 2/3" : "The missing word or phrase…"}
+          aria-label={math ? "Your answer" : "Fill in the blank"}
           maxLength={120}
           autoComplete="off"
+          autoCapitalize="none"
           disabled={Boolean(result) || grading}
         />
       )}
@@ -324,10 +362,12 @@ export function QuizPanel({
 
       {result && (
         <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`} role="status">
+          <StudigoFigure pose={result.isCorrect ? "celebrate" : "read"} size={84} />
           <span className="answerKicker">
             {result.isCorrect ? "CORRECT" : "NOT QUITE"} · {result.score}%
           </span>
-          <ReadAloudControl key={`feedback-${current.id}`} text={[result.feedback, result.explanation].filter(Boolean).join(" ")} label="Read answer feedback aloud" />
+          <ReadAloudControl key={`feedback-${current.id}`} text={[result.feedback, spokenExplanation(result.explanation ?? "")].filter(Boolean).join(" ")} label="Read answer feedback aloud" />
+          {current.comeback && <p className="comebackWon">{comebackResult(current.comeback, result.isCorrect, new Date())}</p>}
           {result.confidence === 3 && !result.isCorrect && (
             <p className="blindSpotFlag">
               You were confident here. This is a blind spot worth a second look.
@@ -341,11 +381,11 @@ export function QuizPanel({
           <p>{result.feedback}</p>
           {result.expectedAnswer && !result.isCorrect && (
             <p className="expectedAnswer">
-              <strong>Model answer:</strong> {result.expectedAnswer}
+              <strong>{current.kind === "short_answer" ? "A good answer:" : "Answer:"}</strong> {math ? <MathAnswer text={result.expectedAnswer} /> : result.expectedAnswer}
             </p>
           )}
           {result.explanation && result.explanation !== result.feedback && (
-            <p className="answerText">{result.explanation}</p>
+            math ? <WorkedAnswer explanation={result.explanation} /> : <p className="answerText">{result.explanation}</p>
           )}
           <CitationChips citations={result.citations ?? []} />
         </div>

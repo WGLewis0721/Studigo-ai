@@ -1,4 +1,5 @@
 import { gradeBlankAnswer, gradeShortAnswer } from "@studigo/ai";
+import { gradeMathAnswer } from "./math-practice";
 
 /** The answer-key shape both the quiz and the practice test grade against. */
 export type GradableQuestion = {
@@ -24,8 +25,8 @@ export const UNANSWERED_FEEDBACK =
  * One grader for every question type, shared by single-question quizzes and
  * whole practice tests so the same answer is never scored two different ways.
  *
- * Only short answers cost a model call; the other three kinds are decided
- * locally, which keeps a 20-question test fast and cheap.
+ * Only short answers cost a model call. The math engine grades the math
+ * questions it wrote, and the other kinds are decided locally, which keeps a 20-question test fast and cheap.
  */
 export async function gradeAnswer(args: {
   question: GradableQuestion;
@@ -36,6 +37,13 @@ export async function gradeAnswer(args: {
 }): Promise<GradedAnswer> {
   const { question } = args;
   const response = args.response.trim();
+
+  const math = gradeMathAnswer(question, response, args.selectedChoice);
+  if (math && "unreadable" in math) {
+    if (args.allowUnanswered) return { score: 0, isCorrect: false, feedback: "That answer wasn't a number, so it couldn't count." };
+    throw new GradingError(math.unreadable);
+  }
+  if (math) return math;
 
   switch (question.kind) {
     case "multiple_choice":
