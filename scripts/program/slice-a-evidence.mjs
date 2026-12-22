@@ -14,7 +14,7 @@ await studentRun({
   folder: 'slice-a',
   provenance: 'Real app, local Supabase, synthetic worksheet, seeded test student. The language model is a small open model standing in for the production one, so its wording is not production wording.',
   facts: { model: process.env.STANDIN_OLLAMA_MODEL || 'none', atomicCoach: process.env.STUDIGO_ATOMIC_COACH === '1' }
-}, async ({ page, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, eventsSince, facts, modelCalls, pageErrors }) => {
+}, async ({ page, composerReady, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, eventsSince, facts, modelCalls, pageErrors }) => {
   const room = await signIn(afterUrl, { title: 'Linear equations test' });
   for (const [file, type] of [['synthetic-linear-equations-study-guide.pdf', 'study_guide'], ['synthetic-linear-equations-worksheet.pdf', 'worksheet']]) {
     const state = await upload(file, type);
@@ -64,7 +64,7 @@ await studentRun({
   const retry = await say('2x - 6 + 4 = 3x/2 - 1', 'coach');
   check('The retry is checked and accepted', () => assert.deepEqual(retry.lines.map((line) => line.mark), ['ok']));
   await page.reload({ waitUntil: 'networkidle' });
-  await seenField();
+  await composerReady();
   const solved = await say('2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2', 'coach');
   check('After a page reload the same problem carries on to its proven answer', () => {
     assert.equal(solved.stage, 'solved');

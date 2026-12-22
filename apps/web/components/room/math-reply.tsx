@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { MathLine, MathView } from "@/lib/math-view";
+import { choicePlace, type MathLine, type MathView } from "@/lib/math-view";
 import { MathSides, MathText } from "./math-text";
 import "./math-coach.css";
 
@@ -85,7 +85,7 @@ export function MathReply({ view, words, onSend, disabled, current }: {
         <div className="mathChoices">
           {view.chips.map((chip) => (
             <button key={chip.label} type="button" disabled={disabled} onClick={() => onSend(chip.send)}>
-              {view.stage === "choose" ? <><b>{chip.label.slice(0, 1)}</b><MathText source={chip.label.slice(3)} /></> : chip.label}
+              {view.stage === "choose" ? <><b>{chip.label.slice(0, 1)}</b><span>{choicePlace(words, chip.send) ? <small>{choicePlace(words, chip.send)}</small> : null}<MathText source={chip.label.slice(3)} /></span></> : chip.label}
             </button>
           ))}
         </div>

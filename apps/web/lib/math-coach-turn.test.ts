@@ -5,7 +5,7 @@ import type { CoachState, RetrievedChunk } from "@studigo/ai";
 import { runCoachTurn } from "./coach-router";
 import { nextChallenge, replayLearningEvents, type LearningEvent } from "./learning";
 import type { Level, MathMode } from "./math-coach-words";
-import { parseMathMessage } from "./math-view";
+import { choicePlace, parseMathMessage } from "./math-view";
 import type { Topic } from "./rooms";
 
 // The whole Coach turn with the real router, director policy and reducer. Only
@@ -234,6 +234,7 @@ test("the same number on two sheets asks which one", async () => {
   const w = world({ pages: [worksheet, { ...worksheet, id: "chunk-2", document_id: "doc-2", content: "1. x/4 = 3" }] });
   const reply = await w.say("problem 1");
   assert.equal(reply.view?.stage, "choose");
+  assert.deepEqual(["A", "B"].map((letter) => choicePlace(reply.words, letter)), ["worksheet.pdf, page 1", "guide.pdf, page 1"]);
   assert.equal((await w.say("B")).view?.problem, "x/4 = 3");
 });
 

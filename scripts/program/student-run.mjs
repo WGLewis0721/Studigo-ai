@@ -52,6 +52,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   // The room draws some controls twice, once for phones and once for wide screens.
   const seen = (locator) => locator.filter({ visible: true }).first();
   const field = () => seen(page.locator('.chatComposer').locator('input, textarea'));
+  const composerReady = () => field().waitFor();
   const lastReply = () => page.locator('.answerBubble').last();
 
   async function shots(name, widths = WIDTHS) {
@@ -202,7 +203,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   const modelCalls = async () => (await fetch(`${standin}/calls`)).json();
 
   try {
-    await scenario({ page, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
+    await scenario({ page, composerReady, report, check, service, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
   } catch (error) {
     report.stopped = error.stack;
     report.checks.push({ name: 'The run finished', ok: false, message: error.message });

@@ -6,11 +6,15 @@ on:
   pull_request:
     paths:
       - "packages/math/**"
+      - "packages/documents/**"
+      - "packages/ai/src/ocr.ts"
+      - "apps/web/lib/ingest.ts"
       - "apps/web/lib/math-*"
       - "apps/web/lib/coach-router.ts"
       - "apps/web/components/room/math-*"
       - "fixtures/math/**"
       - "scripts/program/**"
+      - ".github/actions/program-stack/**"
       - ".github/workflows/program-evidence.yml"
 
 permissions:
@@ -34,23 +38,7 @@ jobs:
       EVIDENCE_DIR: artifacts/slice-a
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.117.0
-      - name: Install packages
-        run: pnpm install --frozen-lockfile
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-      - name: Start local Supabase with seeded test students
-        run: |
-          supabase start -x "realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta" --ignore-health-check > /dev/null
-          node scripts/program/local-stack.mjs migrate
-          node scripts/program/local-stack.mjs env
-          node scripts/program/local-stack.mjs seed
+      - uses: ./.github/actions/program-stack
       - name: Start the model stand-in
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
@@ -83,5 +71,47 @@ jobs:
         with:
           name: slice-a-evidence-atomic-${{ matrix.atomic }}
           path: artifacts/slice-a
+          if-no-files-found: warn
+          retention-days: 30
+
+  slice-b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STUDIGO_MATH_COACH: "1"
+      EVIDENCE_DIR: artifacts/slice-b
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-stack
+      - name: Start the model stand-in with written answers and no language model
+        env:
+          STANDIN_SCRIPT: fixtures/math/scripted-answers.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build and start the app with the new document reading off (3000) and on (3001)
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web
+          STUDIGO_DOCUMENT_MATH=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_DOCUMENT_MATH=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
+          done
+      - name: Run the scenario
+        env:
+          BEFORE_URL: http://127.0.0.1:3000
+          AFTER_URL: http://127.0.0.1:3001
+        run: node scripts/program/slice-b-evidence.mjs
+      - name: App and stand-in logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: slice-b-evidence
+          path: artifacts/slice-b
           if-no-files-found: warn
           retention-days: 30
