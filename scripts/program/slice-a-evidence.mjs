@@ -57,7 +57,9 @@ const page = await context.newPage();
 const pageErrors = [];
 page.on('pageerror', (error) => pageErrors.push(error.message));
 
-const field = () => page.locator('.chatComposer').locator('input, textarea').first();
+// The room draws some controls twice, once for phones and once for wide screens.
+const seen = (locator) => locator.filter({ visible: true }).first();
+const field = () => seen(page.locator('.chatComposer').locator('input, textarea'));
 const lastReply = () => page.locator('.answerBubble').last();
 
 async function shots(name, widths = WIDTHS) {
@@ -89,7 +91,7 @@ async function say(text, scene) {
 async function tap(label, scene) {
   const replies = await page.locator('.answerBubble').count();
   const calls = await wordCalls();
-  await page.locator('.mathChoices button, .chatChips button').filter({ hasText: label }).first().click();
+  await seen(page.locator('.mathChoices button, .chatChips button').filter({ hasText: label })).click();
   return settled({ sent: `[tapped] ${label}`, scene, replies, calls });
 }
 
@@ -117,9 +119,9 @@ async function settled({ sent, scene, replies, calls }) {
 }
 
 async function setMode(name) {
-  await page.getByRole('button', { name: /^Coaching: / }).first().click();
+  await seen(page.getByRole('button', { name: /^Coaching: / })).click();
   const sheet = page.locator('#coach-personalization');
-  const option = sheet.getByRole('button', { name: new RegExp(`^${name}`) });
+  const option = seen(sheet.getByRole('button', { name: new RegExp(`^${name}`) }));
   if ((await option.getAttribute('aria-pressed')) !== 'true') {
     await option.click();
     await sheet.getByRole('button', { name: 'Apply Coach' }).click();
@@ -130,7 +132,7 @@ async function setMode(name) {
 
 async function freshChat(url, room) {
   await page.goto(`${url}/app/rooms/${room}?mode=coach`, { waitUntil: 'networkidle' });
-  const clear = page.getByRole('button', { name: 'Clear Coach chat' });
+  const clear = seen(page.getByRole('button', { name: 'Clear Coach chat' }));
   await clear.waitFor();
   if (await page.locator('.answerBubble').count()) {
     await clear.click();
@@ -139,7 +141,7 @@ async function freshChat(url, room) {
 }
 
 async function upload(file, type) {
-  await page.getByLabel('What kind of file is this?').selectOption(type);
+  await seen(page.getByLabel('What kind of file is this?')).selectOption(type);
   await page.locator('input[type="file"]').setInputFiles(fixtures + file);
   const row = page.locator('.documentRow').filter({ hasText: file });
   await row.waitFor({ timeout: 60_000 });
@@ -218,7 +220,7 @@ try {
   const retry = await say('2x - 6 + 4 = 3x/2 - 1', 'coach');
   check('The retry is checked and accepted', () => assert.deepEqual(retry.lines.map((line) => line.mark), ['ok']));
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('.mathEntry textarea').waitFor();
+  await field().waitFor();
   const solved = await say('2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2', 'coach');
   check('After a page reload the same problem carries on to its proven answer', () => {
     assert.equal(solved.stage, 'solved');
