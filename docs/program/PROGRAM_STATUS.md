@@ -16,7 +16,7 @@ Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-le
 
 Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296), stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
 
-Slice E, part 2: one learner profile. It is on `feat/learner-profile`, stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
+Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
 
 ## Next slice
 
@@ -86,7 +86,7 @@ What that means for every slice:
 - #285: reading math from a student's files, stacked on #275.
 - #286: Guided Learn through a whole guide, stacked on #285.
 - #296: practice that remembers, stacked on #286.
-- One learner profile, stacked on #296.
+- #299: one learner profile, stacked on #296.
 - #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
