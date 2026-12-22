@@ -3,6 +3,7 @@ import mammoth from "mammoth";
 import { PDFDocument } from "pdf-lib";
 import { mayStack, rebuildMath, type Rule, type TextItem } from "./math-layout";
 import { isMathLine } from "./math-lines";
+import { writePower, writeWordNumbers } from "./office-lists";
 import { replaceElements, writeOfficeMath } from "./office-math";
 import type { ExtractedPage, ExtractionResult } from "./types";
 
@@ -187,12 +188,15 @@ export async function extractDocx(buffer: ArrayBuffer): Promise<ExtractionResult
   };
 }
 
+/** The document with its equations and problem numbers written as text, which is all the reader keeps. */
 async function docxWithWrittenMath(buffer: ArrayBuffer): Promise<Buffer> {
-  const original = Buffer.from(buffer);
   const zip = await JSZip.loadAsync(buffer);
-  const xml = await zip.file("word/document.xml")?.async("string");
-  if (!xml?.includes("<m:oMath")) return original;
-  zip.file("word/document.xml", writeOfficeMath(xml, (text) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`));
+  const part = async (name: string) => (await zip.file(`word/${name}.xml`)?.async("string")) ?? "";
+  const xml = await part("document");
+  const numbering = await part("numbering");
+  const written = writeOfficeMath(numbering ? writeWordNumbers(xml, numbering, await part("styles")) : xml, (text) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`);
+  if (written === xml) return Buffer.from(buffer);
+  zip.file("word/document.xml", written);
   return zip.generateAsync({ type: "nodebuffer" });
 }
 
@@ -244,16 +248,20 @@ function xmlToText(xml: string) {
     return fallback !== undefined && /<[am]:t[\s>]/.test(choice!) ? choice! : block;
   });
   const written = writeOfficeMath(once, (text) => `<a:r><a:t>${text}</a:t></a:r>`);
-  const paragraphs = written.split(/<a:p[ >]/).slice(1);
-  return paragraphs
-    .map((paragraph) =>
-      [...paragraph.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)]
-        .map((match) => decodeXmlEntities(match[1]))
-        .join("")
-        .trim()
-    )
-    .filter(Boolean)
-    .join("\n");
+  // Numbers start over in each text box.
+  return written.split(/<p:txBody[ >]/).flatMap((box) => {
+    let number = 0;
+    return box.split(/<a:p[ >]/).slice(1).map((paragraph) => {
+      const text = [...paragraph.matchAll(/(?:<a:rPr\b([^>]*)>(?:(?!<a:t[ >])[\s\S])*?)?<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].reduce((line, [, look, words]) => {
+        const run = decodeXmlEntities(words!);
+        return line + (/\bbaseline="[1-9]/.test(look ?? "") ? writePower(line, run) : run);
+      }, "").trim();
+      const auto = paragraph.match(/<a:buAutoNum\b[^>]*type="arabic(?:Period|ParenR|ParenBoth|Plain)"[^>]*>/)?.[0];
+      if (!text) return "";
+      number = auto ? (number ? number + 1 : Number(auto.match(/startAt="(\d+)"/)?.[1] ?? 1)) : 0;
+      return auto ? `${number}. ${text}` : text;
+    });
+  }).filter(Boolean).join("\n");
 }
 
 function decodeXmlEntities(value: string) {
@@ -272,15 +280,20 @@ function htmlToStudyText(html: string) {
     .replace(/<\/h[1-6]>/g, "\n")
     .replace(/<li[^>]*>/g, "\n- ")
     .replace(/<\/li>/g, "")
+    .replace(/<\/[uo]l>/g, "\n")
     .replace(/<\/p>/g, "\n")
     .replace(/<br\s*\/?>/g, "\n")
     .replace(/<\/tr>/g, "\n")
     .replace(/<\/t[dh]>/g, " | ")
+    .replace(/([^<>]?)((?:<\/[a-z]+>)*)<sup>([^<]*)<\/sup>/g, (_match, before: string, tags: string, raised: string, at: number, whole: string) =>
+      before + tags + writePower(whole.slice(Math.max(0, at - 1), at).replace(/[<>]/g, "") + before, raised))
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+    .replace(/&gt;/g, ">")
+    // A bullet that only holds another list has no words of its own.
+    .replace(/\n-[ \t]*(?=\n)/g, "");
 }
 
 /**
