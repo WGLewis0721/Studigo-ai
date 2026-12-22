@@ -101,6 +101,10 @@ function raiseExponents(runs: Run[], bars: Rule[]): { runs: Run[]; changed: Run[
   return { runs: result.filter((run) => !used.has(run)), changed };
 }
 
+/** A small mark touching the end of a word belongs to that word. After a number it could be a loose piece of a fraction. */
+const isFootnote = (run: Run, word: Run) =>
+  /\p{L}{2,}$/u.test(word.text) && run.height < word.height * 0.85 && Math.abs(run.y - word.y) < word.height * 0.8 && Math.abs(run.x0 - word.x1) < word.height * 0.25;
+
 /** The line of a table cell looks like a fraction bar, except that upright lines meet it. */
 const inTable = (bar: Rule, rules: Rule[]) =>
   rules.some((rule) => rule.x1 - rule.x0 < 2 && rule.y1 - rule.y0 > 6 && rule.y0 - 2 <= bar.y0 && rule.y1 + 2 >= bar.y0 && (Math.abs(rule.x0 - bar.x0) < 2.5 || Math.abs(rule.x0 - bar.x1) < 2.5));
@@ -182,7 +186,8 @@ export function rebuildMath(items: TextItem[], rules: Rule[]): string | null {
   const done = new Set<Run>();
   for (const anchor of rebuilt) {
     if (done.has(anchor)) continue;
-    const line = runs.filter((run) => Math.abs(run.y - anchor.y) < Math.min(run.height, anchor.height) * 0.4);
+    const level = runs.filter((run) => Math.abs(run.y - anchor.y) < Math.min(run.height, anchor.height) * 0.4);
+    const line = [...level, ...runs.filter((run) => !level.includes(run) && level.some((word) => isFootnote(run, word)))];
     line.forEach((run) => done.add(run));
     const from = line.flatMap((run) => run.from);
     from.forEach((index) => replaced.add(index));

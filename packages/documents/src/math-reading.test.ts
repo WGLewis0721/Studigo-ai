@@ -30,6 +30,10 @@ test("a whole number before a fraction stays a mixed number", () => {
 test("a small raised number is an exponent, but not after a word", () => {
   assert.deepEqual(lines(rebuildMath([at("x", 0, 100), at("2", 6, 105, 8), at("= 9", 14, 100)], [])), ["x^2 = 9"]);
   assert.equal(rebuildMath([at("the note", 0, 100), at("1", 48, 105, 8)], []), null);
+  // The same footnote stays with its word when something else on the line is rebuilt.
+  assert.equal(rebuildMath([at("5 m", 0, 100), at("2", 18, 105, 8), at("the note", 30, 100), at("1", 78, 105, 8), at(".", 82, 100)], [])?.trim(), "5 m^2 the note1.");
+  // A raised number after a number is never glued on.
+  assert.doesNotMatch(rebuildMath([at("x", 0, 100), at("2", 6, 105, 8), at("= 12", 20, 100), at("1", 45, 111, 8), at("3", 45, 95, 8)], []) ?? "", /121/);
 });
 
 test("table lines, underlines and plain pages are left alone", () => {
