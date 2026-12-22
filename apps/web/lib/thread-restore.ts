@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isUuid } from "./ids";
 
 /** Recent context only. Callers must read newest-first, never the oldest page. */
@@ -126,6 +127,27 @@ export function savePointerDecision(input: {
   }
   if (!current) return { ok: false, status: 409, error: "That chat cannot be restored on this surface." };
   return { ok: true, conversationId: input.conversationId, cursorIndex: input.cursorIndex, topicIds };
+}
+
+/**
+ * Only the columns that are given change. Two saves can cross on the way here,
+ * so a save about topics must never carry an old chat id with it.
+ */
+export async function savePointer(
+  client: SupabaseClient,
+  key: { ownerId: string; roomId: string; surface: ThreadSurface },
+  change: { conversationId?: string | null; cursorIndex?: number; topicIds?: string[] }
+): Promise<boolean> {
+  const { error } = await client.from("chat_thread_pointers").upsert({
+    owner_id: key.ownerId,
+    room_id: key.roomId,
+    surface: key.surface,
+    ...(change.conversationId === undefined ? {} : { conversation_id: change.conversationId }),
+    ...(change.cursorIndex === undefined ? {} : { cursor_index: change.cursorIndex }),
+    ...(change.topicIds === undefined ? {} : { topic_ids: change.topicIds }),
+    updated_at: new Date().toISOString()
+  }, { onConflict: "owner_id,room_id,surface" });
+  return !error;
 }
 
 function blank(surface: ThreadSurface): RestoredThread {
