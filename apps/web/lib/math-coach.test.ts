@@ -206,6 +206,19 @@ test("numbered problems are found in printed text, one per line or several", () 
   ]);
 });
 
+test("a number inside a problem is not taken for the next problem", () => {
+  const read = (text: string) => numberedLines(text).map((line) => [line.number, line.text]);
+  assert.deepEqual(read("1. 2(x − 3) + 4 = 3x/2 − 1"), [[1, "2(x − 3) + 4 = 3x/2 − 1"]]);
+  assert.deepEqual(read("2. 5(x + 4) = 30   3. 2(x − 7) = 8"), [[2, "5(x + 4) = 30"], [3, "2(x − 7) = 8"]]);
+  assert.deepEqual(read("1) (8 − 2) + 5 =   2) 6 − 1 ="), [[1, "(8 − 2) + 5 ="], [2, "6 − 1 ="]]);
+  assert.deepEqual(read("1. x + 5 = 9. 2. 4x = 8"), [[1, "x + 5 = 9."], [2, "4x = 8"]]);
+  assert.deepEqual(read("1. 3x = 6   3. 4x = 8"), [[1, "3x = 6"], [3, "4x = 8"]]);
+});
+
+test("a problem number alone on its line belongs to the line under it", () => {
+  assert.deepEqual(numberedLines("6.\n(1/2)/3 =\n7.\n8. x + 1 = 2"), [{ number: 6, text: "(1/2)/3 =" }, { number: 8, text: "x + 1 = 2" }]);
+});
+
 test("dates, ranges and lone fractions are not math problems", () => {
   for (const prose of ["The war was from 1861-1865 in America", "Read pages 12-15", "9/11 changed travel", "A 3/4 majority is needed", "1914–1918"]) {
     assert.equal(looksLikeProblem(prose), false, prose);
