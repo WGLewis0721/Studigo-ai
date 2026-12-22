@@ -71,11 +71,12 @@ jobs:
           done
       - name: Run the scenario
         env:
-          BEFORE_URL: ${{ matrix.atomic == '1' && 'http://127.0.0.1:3000' || '' }}
+          # Atomic saving refuses a question whose sources the model did not copy exactly, and the small stand-in never does. So the old Coach only answers here without it.
+          BEFORE_URL: ${{ matrix.atomic == '0' && 'http://127.0.0.1:3000' || '' }}
           AFTER_URL: http://127.0.0.1:3001
         run: node scripts/program/slice-a-evidence.mjs
       - name: App and stand-in logs
-        if: failure()
+        if: always()
         run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
       - name: Keep the evidence even when a check fails
         if: always()
