@@ -47,10 +47,15 @@ function uniqueWords(words: string[]): string[] {
   return kept;
 }
 
+const POINTS_BACK = /^(?:this|that|these|those|it|its|they|their|he|she|his|her|such|both|also|then|however|there|here)\b/i;
+
 /** Each check gets its own source fact. A longer reading earns more checks, up to ten. */
 function factOrder(sentences: string[], target: number): number[] {
-  const first = sentences[target] ? target : 0;
-  const rest = sentences.map((_, index) => index).filter((index) => index !== first);
+  // "Those words mean..." makes no sense as a question on its own, so it is only read, not asked about.
+  const askable = sentences.map((_, index) => index).filter((index) => !POINTS_BACK.test(sentences[index]));
+  const pool = askable.length >= 2 ? askable : sentences.map((_, index) => index);
+  const first = pool.includes(target) ? target : pool[0];
+  const rest = pool.filter((index) => index !== first);
   // Spread the first three checks across the passage before filling the gaps.
   const middle = rest[Math.floor((rest.length - 1) / 3)];
   const last = rest[Math.floor((rest.length - 1) * 2 / 3)];
@@ -58,71 +63,115 @@ function factOrder(sentences: string[], target: number): number[] {
     index !== undefined && order.indexOf(index) === position);
 }
 
-function clue(sentence: string): string {
-  const definition = sentence.match(/^([A-Za-z][A-Za-z\s-]{2,55})\s*[—–:]\s+.{12,}$/)?.[1]?.trim();
-  if (definition) return definition;
-  const condition = sentence.match(/^(?:When|If)\s+([^,]{5,70}),/i)?.[1]?.trim();
-  if (condition) return condition;
-  const subject = sentence.match(/^(.{4,65}?)\s+(?:is|are|was|were|can|will|must|may|should|makes?|causes?|helps?|has|have|means?|describes?|represents?|interprets?|explains?|changes?|comes?|uses?|allows?|elects?|votes?|cast)\b/i)?.[1]?.trim();
-  if (subject) return subject;
-  return sentence.split(/\s+/).slice(0, 5).join(" ").replace(/[.,;:!?]+$/, "");
-}
+const listed = (text: string) => new Set(text.split(" "));
+const BE = listed("is are was were");
+const HELPERS = listed("has have had must may might should cannot");
+const PAST = listed("became began broke brought built came changed chose created decided discovered did elected ended explored fought found formed gave grew had held helped invented joined kept led left lost made moved passed ran sent settled signed started taught took turned used voted went won worked wrote");
+const PRESENT = listed("allow become begin belong break bring build carry cause change choose come connect contain control cover create decide depend describe eat elect end explain form get give grow happen help hold include interpret keep lead let list live make mean measure move need protect pass produce provide pull push react register represent respond rule run send serve show start stay take teach tell travel turn use vote work write");
+const OPENERS = listed("the a an some other many most each every all any no our your their its his her my one two three few several of in on at to for by with from and or who that which not");
 
-function questionFor(sentence: string, boxes: boolean): string {
-  const definition = sentence.match(/^([A-Za-z][A-Za-z\s-]{2,55})\s*[—–:]\s+.{12,}$/)?.[1]?.trim();
-  if (definition) return `What does "${definition}" mean according to your guide?`;
-  const condition = sentence.match(/^(?:When|If)\s+([^,]{5,70}),/i)?.[1]?.trim();
-  if (condition) return `What happens when ${condition} according to your guide?`;
-  const subject = sentence.match(/^(.{4,65}?)\s+(is|are|was|were|can|will|makes?|causes?|helps?|means?|describes?|represents?|interprets?|changes?|elects?|votes?)\b/i);
-  if (subject) {
-    const name = subject[1].replace(/^(The|A|An|Some|Other|Many|Most|Each|Every)\b/, (word) => word.toLowerCase());
-    if (/^(is|are|was|were)$/i.test(subject[2])) return `How does your guide describe ${name}?`;
-    if (/^can$/i.test(subject[2])) return `What can ${name} do according to your guide?`;
-    return `What does your guide say ${name} does?`;
+/** Who or what a sentence is about, and the verb that follows. Null when it is not that plain. */
+function plainSubject(sentence: string): { name: string; verb: string; when: "be" | "can" | "helper" | "past" | "one" | "many" } | null {
+  const tokens = sentence.split(/\s+/);
+  for (let index = 1; index < Math.min(tokens.length - 1, 12); index += 1) {
+    const verb = tokens[index].toLowerCase();
+    if (OPENERS.has(tokens[index - 1].toLowerCase())) continue;
+    const base = verb.endsWith("ies") ? verb.slice(0, -3) + "y" : verb.replace(/(?<=ch|sh|ss)es$|s$/, "");
+    const when = BE.has(verb) ? "be" : verb === "can" || verb === "will" ? "can" : HELPERS.has(verb) ? "helper"
+      : PAST.has(verb) ? "past" : PRESENT.has(verb) ? "many" : PRESENT.has(base) ? "one" : null;
+    if (!when) { if (/[,;:.!?]$/.test(verb)) return null; continue; }
+    const name = tokens.slice(0, index).join(" ").replace(/,$/, "");
+    return name.length <= 65 && !/[,;:]/.test(name) ? { name, verb, when } : null;
   }
-  return boxes ? `Which source detail describes ${clue(sentence)}?`
-    : `What does your guide say about ${clue(sentence)}?`;
+  return null;
 }
 
-function alternatives(sentences: string[], index: number, level: ExplainDelivery): string[] {
-  const key = clue(sentences[index]).toLowerCase();
+const definedTerm = (sentence: string) => sentence.match(/^([A-Za-z][A-Za-z\s-]{2,55})\s*[—–:]\s+.{12,}$/)?.[1]?.trim();
+const condition = (sentence: string) => sentence.match(/^(?:When|If)\s+([^,]{5,70}),/i)?.[1]?.trim();
+
+/** What a sentence is about, without a leading "the", for telling two facts about the same thing apart. */
+function about(sentence: string): string | null {
+  return (definedTerm(sentence) ?? condition(sentence) ?? plainSubject(sentence)?.name ?? null)
+    ?.toLowerCase().replace(/^(?:the|a|an|some|other|many|most|each|every)\s+/, "") ?? null;
+}
+
+/** A sentence starts with a capital; a name keeps it. The rest of the passage shows which one this is. */
+function insideSentence(name: string, plural: boolean, passage: string[]): string {
+  const first = name.split(" ")[0];
+  const lower = first.toLowerCase();
+  const plain = OPENERS.has(lower) || passage.some((line) => line.split(/[^A-Za-z']+/).includes(lower))
+    || (plural && !/(?:ans|ese|ish)$/.test(lower) && !/^[A-Z]/.test(name.split(" ")[1] ?? ""));
+  return plain ? lower + name.slice(first.length) : name;
+}
+
+/** A question whose answer is this one sentence, or null when none can be asked in plain words. */
+function questionFor(sentence: string, passage: string[]): string | null {
+  const term = definedTerm(sentence);
+  if (term) return `What does "${term}" mean according to your guide?`;
+  const when = condition(sentence);
+  if (when) return `What happens when ${when} according to your guide?`;
+  const subject = plainSubject(sentence);
+  if (!subject) return null;
+  const name = insideSentence(subject.name, subject.when === "many" || subject.verb === "are" || subject.verb === "were", passage);
+  switch (subject.when) {
+    case "be": return `How does your guide describe ${name}?`;
+    case "can": return `What ${subject.verb} ${name} do according to your guide?`;
+    case "past": return `What does your guide say ${name} did?`;
+    case "one": return `What does your guide say ${name} does?`;
+    case "many": return `What does your guide say ${name} do?`;
+    default: return `What does your guide say about ${name}?`;
+  }
+}
+
+/** Wrong answers for a question. Another true fact about the same thing would be a second right answer. */
+function otherFacts(sentences: string[], index: number, level: ExplainDelivery): string[] {
+  const key = about(sentences[index]);
   const other = sentences.filter((sentence, position) => position !== index && sentence !== sentences[index]);
-  return [...other.filter((sentence) => !sentence.toLowerCase().includes(key)),
-    ...other.filter((sentence) => sentence.toLowerCase().includes(key))]
-    .slice(0, level === "simpler" ? 2 : 3);
+  if (!key) return other.slice(0, level === "simpler" ? 2 : 3);
+  const apart = other.filter((sentence) => !sentence.toLowerCase().includes(key));
+  const mentions = other.filter((sentence) => sentence.toLowerCase().includes(key) && !(about(sentence) ?? key).includes(key));
+  return [...apart, ...mentions.slice(0, Math.max(0, 2 - apart.length))].slice(0, level === "simpler" ? 2 : 3);
 }
 
 function choiceBeat(sentences: string[], index: number, level: ExplainDelivery, boxes = false): MissionBeat {
   const answer = sentences[index];
-  const prompt = questionFor(answer, boxes);
-  const options = alternatives(sentences, index, level);
+  const prompt = questionFor(answer, sentences);
+  const options = otherFacts(sentences, index, level);
+  if (!prompt || !options.length) {
+    const blank = blankBeat(sentences, index, level);
+    if (blank) return blank;
+  }
   const slot = index % (options.length + 1);
   options.splice(slot, 0, answer);
+  const ask = prompt ?? "Which line did you read in your guide?";
   return boxes
-    ? { kind: "boxes", prompt, options, answers: [slot] }
-    : { kind: "choice", prompt, options, answer: slot };
+    ? { kind: "boxes", prompt: ask, options, answers: [slot] }
+    : { kind: "choice", prompt: ask, options, answer: slot };
 }
 
-function blankBeat(sentences: string[], index: number, level: ExplainDelivery): MissionBeat {
+function blankBeat(sentences: string[], index: number, level: ExplainDelivery): MissionBeat | null {
   const answer = sentences[index];
-  const subject = clue(answer).toLowerCase();
+  const subject = about(answer) ?? "";
   const candidateWords = contentWords(answer).filter((word) => !subject.includes(word.toLowerCase()));
   const words = candidateWords.length ? candidateWords : contentWords(answer);
   const hole = (level === "deeper"
     ? [...words].sort((a, b) => b.length - a.length)[0]
     : level === "simpler" ? [...words].sort((a, b) => a.length - b.length)[0]
       : words[Math.floor(words.length / 2)]) ?? "";
-  const at = hole ? answer.toLowerCase().indexOf(hole.toLowerCase()) : -1;
-  const extras = uniqueWords(alternatives(sentences, index, level).flatMap(contentWords))
-    .filter((word) => word.toLowerCase() !== hole.toLowerCase()).slice(0, level === "simpler" ? 1 : 2);
-  if (at < 0 || !extras.length) return choiceBeat(sentences, index, level);
+  const at = hole ? answer.search(new RegExp(`\\b${hole}\\b`)) : -1;
+  const inAnswer = new Set(contentWords(answer).map((word) => word.toLowerCase()));
+  const others = uniqueWords(sentences.filter((_, position) => position !== index).flatMap(contentWords))
+    .filter((word) => word.toLowerCase() !== hole.toLowerCase());
+  const extras = [...others.filter((word) => !inAnswer.has(word.toLowerCase())), ...others.filter((word) => inAnswer.has(word.toLowerCase()))]
+    .slice(0, level === "simpler" ? 1 : 2);
+  if (at < 0 || !extras.length) return null;
   const options = [...extras];
   const wordSlot = index % (options.length + 1);
-  options.splice(wordSlot, 0, answer.slice(at, at + hole.length));
+  options.splice(wordSlot, 0, hole);
   return {
-    kind: "blank", prompt: `Complete your guide's idea about ${clue(answer)}.`,
+    kind: "blank", prompt: "Which word is missing?",
     before: answer.slice(0, at), after: answer.slice(at + hole.length),
-    answer: answer.slice(at, at + hole.length), options
+    answer: hole, options
   };
 }
 
@@ -133,7 +182,7 @@ export function missionBeats(_objective: string, sentences: string[], target: nu
   const beats: MissionBeat[] = [{ kind: "read", title: lead, body: sentences[order[0]] ?? "" }];
   if (order.length < 2) return beats;
   beats.push(choiceBeat(sentences, order[0], level));
-  beats.push(blankBeat(sentences, order[1], level));
+  beats.push(blankBeat(sentences, order[1], level) ?? choiceBeat(sentences, order[1], level));
   beats.push(order.length >= 3 ? choiceBeat(sentences, order[2], level, true)
     : { kind: "read", title: "You have covered the distinct ideas in this passage.", body: "Continue when you're ready to practice independently." });
   return beats;
@@ -147,7 +196,13 @@ export function supplementalMissionBeats(_objective: string, sentences: string[]
   const desiredQuestions = Math.min(10, Math.max(baseQuestions, Math.ceil(wordCount / 30)));
   return order.slice(3, 3 + Math.max(0, desiredQuestions - baseQuestions))
     .map((index, position) => position % 2 === 0
-      ? choiceBeat(sentences, index, level) : blankBeat(sentences, index, level));
+      ? choiceBeat(sentences, index, level) : blankBeat(sentences, index, level) ?? choiceBeat(sentences, index, level));
+}
+
+/** "The Three Branches of Government" names a page. It does not say anything about it. */
+function isHeading(line: string): boolean {
+  return !/[.!?]$/.test(line) && !/[?—–:]/.test(line)
+    && line.split(/\s+/).every((word) => word.length < 4 || /^(?:from|with|into|over)$/.test(word) || !/^[a-z]/.test(word));
 }
 
 function words(value: string): string[] {
@@ -164,6 +219,7 @@ export function tapCheck(objective: string, excerpt: string): { sentences: strin
   const eligible = sentences.map((sentence, index) => ({ sentence, index }))
     .filter(({ sentence }) => sentence.length >= 27 &&
       sentence.split(/\s+/).length >= 5 &&
+      !isHeading(sentence) &&
       !/^(page\s*\d+|government\s*\/|study materials)/i.test(sentence));
   if (eligible.length < 2) return null;
   const candidates = eligible.filter(({ sentence }, position) => {
