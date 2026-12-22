@@ -71,7 +71,10 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
       if (view !== page) {
         await view.setViewportSize({ width, height });
         await view.goto(page.url(), { waitUntil: 'networkidle' });
-        if (await page.locator('.answerBubble').count()) await view.locator('.answerBubble').last().waitFor({ timeout: 60_000 });
+        if (await page.locator('.answerBubble').count()) await view.locator('.answerBubble').last().waitFor({ timeout: 60_000 }).catch(async (error) => {
+          await view.screenshot({ path: output + `${name}-${width}-no-chat.png` });
+          throw error;
+        });
       }
       await view.evaluate(() => document.fonts.ready);
       await view.waitForTimeout(1200);

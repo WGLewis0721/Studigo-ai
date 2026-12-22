@@ -40,14 +40,28 @@ await studentRun({
   await freshChat(afterUrl, room);
   await setMode('Coach me');
   let since = new Date().toISOString();
+  // The browser's own save of this chat is held back, so only the server's save can bring it back.
+  let letSavesGo;
+  const held = new Promise((resolve) => { letSavesGo = resolve; });
+  await page.route('**/api/chat/thread', async (route) => {
+    if (route.request().method() === 'POST') await held;
+    await route.continue();
+  });
   const opened = await say('Can you help me with problem 3?', 'coach');
   check('Coach finds problem 3 and asks if it read it right', () => {
     assert.equal(opened.stage, 'confirm');
     assert.match(opened.words, /Did I read it right\?/);
     assert.deepEqual(opened.sources, ['synthetic-linear-equations-worksheet.pdf']);
   });
+  const reloaded = await page.context().newPage();
+  await reloaded.goto(page.url(), { waitUntil: 'networkidle' });
+  const shown = await reloaded.locator('.answerBubble').last().innerText({ timeout: 30_000 }).catch(() => '');
+  check('Reloading right after the first reply still shows the chat', () => assert.match(shown, /Did I read it right\?/));
+  await reloaded.close();
+  letSavesGo();
+  await page.unroute('**/api/chat/thread', { behavior: 'wait' });
   await shots('coach-1-confirm');
-  await tap('Yes', 'coach');
+  const ready = await tap('Yes', 'coach');
   await shots('coach-2-ready', [[390, 844]]);
   const slip = await say('2x − 3 + 4 = 3x/2 − 1', 'coach');
   check('Coach names the first wrong line, the kind of slip and one next action', () => {
@@ -74,7 +88,12 @@ await studentRun({
   await shots('coach-4-solved');
   const coachEvents = await eventsSince(room, since);
   report.coachEvents = coachEvents;
-  check('Saved evidence: a miss, some help, then right with help', () => assert.deepEqual(facts(coachEvents), ['incorrect:0', 'help:2', 'correct:2']));
+  // The student already missed this with the old Coach, so this one opens with a hint. A hint is help, and it is saved as help.
+  if (beforeUrl) check('Saved evidence after an earlier miss: an opening hint, a miss, more help, then right with help', () => {
+    assert.match(ready.words, /Start with the parentheses/);
+    assert.deepEqual(facts(coachEvents), ['help:1', 'incorrect:1', 'help:2', 'correct:2']);
+  });
+  else check('Saved evidence: a miss, some help, then right with help', () => assert.deepEqual(facts(coachEvents), ['incorrect:0', 'help:2', 'correct:2']));
   const related = await tap('One more like it', 'coach');
   check('Coach offers a related problem and says it is not from the pages', () => {
     assert.equal(related.stage, 'work');

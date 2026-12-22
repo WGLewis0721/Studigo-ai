@@ -13,6 +13,7 @@ import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutc
 import { isUuid } from "@/lib/ids";
 import { parseMathMessage } from "@/lib/math-view";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
+import { savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
 import { loadTopicProfiles } from "@/lib/learner-profile";
@@ -148,6 +149,9 @@ async function guardedPost(request: Request) {
     }
     conversationId = created.id as string;
   }
+  // Saved before the first word goes out, so a reload never loses a chat the
+  // student has already seen. A failed save costs the reload, not the answer.
+  if (surface !== "ask") await savePointer(service, { ownerId: user.id, roomId, surface }, { conversationId });
 
   const { data: priorMessages } = await supabase
     .from("messages")
