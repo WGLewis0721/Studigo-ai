@@ -50,6 +50,8 @@ export type ExtractedPage = {
   rawText?: string;
   /** True when the text came from OCR rather than an embedded text layer. */
   ocr?: boolean;
+  /** True when printed fractions or exponents were rebuilt from the page layout. `rawText` keeps the order as stored. */
+  rebuiltMath?: boolean;
 };
 
 export type ExtractionResult = {

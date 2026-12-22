@@ -1,6 +1,8 @@
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import { PDFDocument } from "pdf-lib";
+import { rebuildMath, type Rule, type TextItem } from "./math-layout";
+import { replaceElements, writeOfficeMath } from "./office-math";
 import type { ExtractedPage, ExtractionResult } from "./types";
 
 /**
@@ -12,6 +14,8 @@ export const OCR_TEXT_THRESHOLD = 90;
 export function normalizeText(input: string) {
   return input
     .replace(/\r\n?/g, "\n")
+    // Equation fonts use their own letters and digits: "𝑥" is an x.
+    .replace(/[\u{1D400}-\u{1D7FF}]/gu, (letter) => letter.normalize("NFKC"))
     .replace(/ /g, " ")
     // Words split across a line break by hyphenation.
     .replace(/([A-Za-z])-\n([a-z])/g, "$1$2")
@@ -22,16 +26,22 @@ export function normalizeText(input: string) {
 }
 
 export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult> {
-  const { extractText, getDocumentProxy } = await import("unpdf");
+  const { extractText, getDocumentProxy, getResolvedPDFJS } = await import("unpdf");
   // unpdf/PDF.js may transfer its input to a worker, detaching that ArrayBuffer.
   // OCR must retain the original bytes to isolate scanned pages afterward.
   const pdf = await getDocumentProxy(new Uint8Array(buffer.slice(0)));
   const { totalPages, text } = await extractText(pdf, { mergePages: false });
-  const pages: ExtractedPage[] = (text as string[]).map((raw, index) => ({
-    pageNumber: index + 1,
-    text: normalizeText(raw ?? ""),
-    rawText: raw ?? ""
-  }));
+  const { OPS } = await getResolvedPDFJS();
+  const pages: ExtractedPage[] = [];
+  for (const [index, raw] of (text as string[]).entries()) {
+    const rebuilt = await pageWithMath(await pdf.getPage(index + 1), OPS).catch(() => null);
+    pages.push({
+      pageNumber: index + 1,
+      text: normalizeText(rebuilt ?? raw ?? ""),
+      rawText: raw ?? "",
+      ...(rebuilt ? { rebuiltMath: true } : {})
+    });
+  }
 
   return {
     pages,
@@ -39,6 +49,45 @@ export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult>
     pageLabel: "page",
     ocrPageCount: 0
   };
+}
+
+type PdfPage = {
+  getTextContent(): Promise<{ items: unknown[] }>;
+  getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[] }>;
+};
+
+/** The page's text with its fractions and exponents put back together. Null when it has none. */
+async function pageWithMath(page: PdfPage, OPS: Record<string, number>): Promise<string | null> {
+  const items = ((await page.getTextContent()).items as Array<{ str?: string; transform: number[]; width: number; height: number; hasEOL: boolean }>)
+    .filter((item) => typeof item.str === "string")
+    .map((item): TextItem => ({ str: item.str!, x: item.transform[4]!, y: item.transform[5]!, width: item.width, height: item.height, hasEOL: item.hasEOL }));
+  if (!/\d/.test(items.map((item) => item.str).join(""))) return null;
+  return rebuildMath(items, thinRules(await page.getOperatorList(), OPS));
+}
+
+/** The thin straight strokes on a page: fraction bars, underlines and table lines. */
+function thinRules(list: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>): Rule[] {
+  const rules: Rule[] = [];
+  const stack: number[][] = [];
+  let matrix = [1, 0, 0, 1, 0, 0];
+  list.fnArray.forEach((operation, index) => {
+    const args = list.argsArray[index] as unknown[] | null;
+    if (operation === OPS.save) stack.push(matrix);
+    else if (operation === OPS.restore) matrix = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+    else if (operation === OPS.transform && args) {
+      const [a, b, c, d, e, f] = matrix as [number, number, number, number, number, number];
+      const [g, h, i, j, k, l] = args as [number, number, number, number, number, number];
+      matrix = [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
+    } else if (operation === OPS.constructPath && args?.[2]) {
+      const [a, b, c, d, e, f] = matrix as [number, number, number, number, number, number];
+      const [left, bottom, right, top] = Array.from(args[2] as ArrayLike<number>) as [number, number, number, number];
+      const xs = [a * left + c * bottom + e, a * right + c * top + e];
+      const ys = [b * left + d * bottom + f, b * right + d * top + f];
+      const rule = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      if (rule.y1 - rule.y0 < 2.5 || rule.x1 - rule.x0 < 2.5) rules.push(rule);
+    }
+  });
+  return rules;
 }
 
 export type PdfPageQualityIssue = "missing_text" | "replacement_glyphs" | "low_character_density" | "fused_words" | "spaced_letters";
@@ -91,7 +140,7 @@ export async function extractSinglePagePdf(
 }
 
 export async function extractDocx(buffer: ArrayBuffer): Promise<ExtractionResult> {
-  const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(buffer) });
+  const { value } = await mammoth.convertToHtml({ buffer: await docxWithWrittenMath(buffer) });
   const text = normalizeText(htmlToStudyText(value));
   const pages = splitIntoSections(text).map((section, index) => ({
     pageNumber: index + 1,
@@ -104,6 +153,15 @@ export async function extractDocx(buffer: ArrayBuffer): Promise<ExtractionResult
     pageLabel: "section",
     ocrPageCount: 0
   };
+}
+
+async function docxWithWrittenMath(buffer: ArrayBuffer): Promise<Buffer> {
+  const original = Buffer.from(buffer);
+  const zip = await JSZip.loadAsync(buffer);
+  const xml = await zip.file("word/document.xml")?.async("string");
+  if (!xml?.includes("<m:oMath")) return original;
+  zip.file("word/document.xml", writeOfficeMath(xml, (text) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`));
+  return zip.generateAsync({ type: "nodebuffer" });
 }
 
 export async function extractPptx(buffer: ArrayBuffer): Promise<ExtractionResult> {
@@ -148,7 +206,13 @@ function slideNumber(name: string) {
 
 /** Pulls the run text out of an OOXML part without a full XML parser. */
 function xmlToText(xml: string) {
-  const paragraphs = xml.split(/<a:p[ >]/).slice(1);
+  // Slides keep a second copy of each equation for older versions of PowerPoint.
+  const once = replaceElements(xml, "mc:AlternateContent", (block) => {
+    const [choice, fallback] = block.split("<mc:Fallback");
+    return fallback !== undefined && /<[am]:t[\s>]/.test(choice!) ? choice! : block;
+  });
+  const written = writeOfficeMath(once, (text) => `<a:r><a:t>${text}</a:t></a:r>`);
+  const paragraphs = written.split(/<a:p[ >]/).slice(1);
   return paragraphs
     .map((paragraph) =>
       [...paragraph.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)]
