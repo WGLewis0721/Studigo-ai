@@ -35,17 +35,18 @@ function Words({ text }: { text: string }) {
   ));
 }
 
-/** One math reply: the problem, the work so far with the first wrong line marked, and what to do next. */
-/** A reply taller than the chat opens at the problem, not at its last words, and always shows the newest line of work. */
-export function showMathFromTop(thread: HTMLElement) {
+/** A reply taller than the chat opens at the problem, not at its last words, and always shows the newest line of work. True when it did. */
+export function showMathFromTop(thread: HTMLElement): boolean {
   const reply = [...thread.querySelectorAll<HTMLElement>(".answerBubble")].at(-1);
-  if (!reply?.querySelector(".mathReply") || reply.offsetHeight <= thread.clientHeight) return;
+  if (!reply?.querySelector(".mathReply") || reply.offsetHeight <= thread.clientHeight) return false;
   const view = thread.getBoundingClientRect();
   const newest = [...reply.querySelectorAll(".mathLines li")].at(-1)?.getBoundingClientRect().bottom ?? 0;
   const toReply = reply.getBoundingClientRect().top - view.top;
   thread.scrollTop += Math.max(toReply - 8, newest - view.bottom + 8);
+  return true;
 }
 
+/** One math reply: the problem, the work so far with the first wrong line marked, and what to do next. */
 export function MathReply({ view, words, onSend, disabled, current }: {
   view: MathView;
   words: string;

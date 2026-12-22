@@ -221,7 +221,8 @@
 .roomWorkspace .chatChips::before { content: ""; flex: 0 0 var(--dock-l, 0px); margin-right: -7px; }
 .roomWorkspace .chatChips::after { content: ""; flex: 0 0 var(--dock-r, 0px); margin-left: -7px; }
 .roomWorkspace .chatError { margin-right: calc(12px + var(--dock-r, 0px)); margin-left: calc(12px + var(--dock-l, 0px)); transition: margin .3s var(--ease-out); }
-.roomWorkspace .chatThread::after { content: ""; display: block; flex: none; height: var(--dock-thread, 0px); }
+/* Padding, not an extra box, so the chat sees its own size change and stays at its newest message (use-follow-end.ts). */
+.roomWorkspace .chatThread { padding-bottom: calc(14px + var(--dock-thread, 0px)); }
 .roomWorkspace .modeSurface:not(.modeSurfaceFramed)::after { content: ""; display: block; flex: none; height: var(--dock-page, 0px); }
 
 /* His seat: the header avatar. Empty while he is out in his window. */
