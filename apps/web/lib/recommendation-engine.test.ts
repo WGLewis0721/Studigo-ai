@@ -286,9 +286,10 @@ test("buildPracticeQuestionSet never asks for more than the bounded retry budget
     requestedCounts.push(count);
     return [];
   };
-  await buildPracticeQuestionSet({ chunks: [CHUNK], count: 5, generate: generate as never });
-  assert.equal(requestedCounts.length, 5, "gives up after a bounded number of attempts rather than looping forever");
-  for (const count of requestedCounts) assert.ok(count <= MAX_PRACTICE_COUNT * 2);
+  await buildPracticeQuestionSet({ chunks: [CHUNK], count: MAX_PRACTICE_COUNT, generate: generate as never });
+  assert.equal(requestedCounts.length, 3, "gives up after a bounded number of attempts rather than looping forever");
+  // About 126 tokens a question, with a third spare, against the 4,096 one answer may use.
+  for (const count of requestedCounts) assert.ok(count * 126 * 1.33 <= 4096, `asked for ${count}`);
 });
 
 test("buildPracticeQuestionSet returns nothing when there are no chunks to ground on", async () => {

@@ -4161,6 +4161,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .coachChat .sourceChipPage {
   white-space: normal; overflow: visible; text-overflow: unset; overflow-wrap: anywhere;
 }
+.lessonCitations .sourceChipPage,
+.coachChat .sourceChipPage { flex: none; max-width: 45%; overflow-wrap: normal; }
 .modeHead .chatModes button { min-height: 44px; }
 .roomDevice:has(.coachChat) .lessonPosition,
 .roomDevice:has(.coachChat) .lessonActions,
@@ -4219,6 +4221,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   /* Previous / Next moved into the accessory rail; avoid duplicates in
      the scaled reading region. Clear stays next to the composer. */
   .roomDevice:has(.coachChat) .coachChat .lessonActions { display: none; }
+}
+/* Both words do not fit on a small phone. The style's name is the useful one, and the button's label keeps both. */
+@media (max-width: 430px) {
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle { padding: 0 9px; }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle span { display: none; }
 }
 .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep:focus-visible {
   outline: 2px solid var(--th-ink, var(--ink)); outline-offset: 2px;
