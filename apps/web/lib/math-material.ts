@@ -122,13 +122,15 @@ export function materialReader(args: { supabase: SupabaseClient; roomId: string;
   };
 
   const problemsIn = (chunks: PageChunk[]): MaterialProblem[] =>
-    chunks.flatMap(({ chunk, picture }) =>
-      numberedLines(chunk.content)
-        .map((line) => ({ ...line, doubts: [], ...(picture ? takeDoubts(line.text) : {}) }))
-        .filter((line) => looksLikeProblem(line.text))
+    chunks.flatMap(({ chunk, picture }) => {
+      const lines = numberedLines(chunk.content).map((line) => ({ ...line, doubts: [], ...(picture ? takeDoubts(line.text) : {}) }));
+      const mathPage = lines.some((line) => looksLikeProblem(line.text));
+      return lines
+        // On a page of math, a numbered line nobody could read is a problem too. The student can type it.
+        .filter((line) => looksLikeProblem(line.text) || (picture && mathPage && /^\[illegible\]$/i.test(line.text)))
         .map((line) => ({ ...line, picture, read: readPrinted(line.text), chunk }))
-        .filter((problem) => !isAnswer(problem.read))
-    );
+        .filter((problem) => !isAnswer(problem.read));
+    });
 
   return {
     async byNumber(number) {

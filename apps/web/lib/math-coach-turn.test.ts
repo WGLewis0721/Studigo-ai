@@ -302,6 +302,16 @@ test("part of a problem that nobody can read is never filled in", async () => {
   }
 });
 
+test("a problem nobody could read at all is still found, and the student is asked to type it", async () => {
+  const w = world({ pages: [photo("1. 4x + 7 = 31\n2. 3x - 5 = 16\n3. [illegible]"), guide] });
+  const reply = await w.say("help with problem 3");
+  assert.equal(reply.view?.stage, "fix");
+  assert.match(reply.words, /problem 3 .*I can't read it clearly/);
+  assert.equal(w.modelCalls(), 0);
+  const other = world({ pages: [photo("1. Name the first president.\n2. Name a branch.\n3. [illegible]"), guide] });
+  await assert.rejects(() => other.say("help with problem 3"), /A model was called/, "a page without math goes to the general Coach");
+});
+
 test("choosing the photo over the worksheet still checks the reading", async () => {
   const w = world({ pages: [worksheet, photo("3. 4x − 1[?] = 11")] });
   const choice = await w.say("help with problem 3");
