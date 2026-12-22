@@ -73,12 +73,26 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
         const studigo = box(document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin'));
         const main = document.querySelector('.learnReading .learnGo');
         const go = box(main);
+        const card = document.querySelector('.learnReading > .learnInvitation');
+        const first = card?.querySelector('.buttonPrimary');
+        const spot = box(first);
+        // A button cut off by a box that cannot scroll is a button nobody can press.
+        const cutOff = (node) => {
+          for (let around = node.parentElement; around; around = around.parentElement) {
+            const flow = getComputedStyle(around).overflowY;
+            if (['auto', 'scroll'].includes(flow) && around.scrollHeight > around.clientHeight) return false;
+            if (['hidden', 'clip'].includes(flow) && box(node).bottom > box(around).bottom + 1) return true;
+          }
+          return false;
+        };
         const wrong = box(reply?.querySelector('.mathLines [data-mark="wrong"]'));
         return {
           wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           math: Boolean(math),
           covered: math && studigo ? Math.max(0, Math.min(studigo.right, math.right) - Math.max(studigo.left, math.left)) * Math.max(0, Math.min(studigo.bottom, math.bottom, thread.bottom) - Math.max(studigo.top, math.top, thread.top)) : 0,
           reach: main ? main.contains(document.elementFromPoint((go.left + go.right) / 2, (go.top + go.bottom) / 2)) : null,
+          cardReach: first ? first.contains(document.elementFromPoint((spot.left + spot.right) / 2, (spot.top + spot.bottom) / 2)) : null,
+          cardCut: card ? [...card.querySelectorAll('button')].filter(cutOff).map((button) => button.innerText) : [],
           chat: (({ scrollTop, clientHeight, scrollHeight }, room) => ({ scrollTop, clientHeight, scrollHeight, fromEnd: scrollHeight - clientHeight - scrollTop, room }))(document.querySelector('.chatThread') ?? {}, document.querySelector('.roomWorkspace')?.style.getPropertyValue('--dock-thread')),
           wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
         };
@@ -86,6 +100,8 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
       check(`${name}: nothing spills sideways at ${width}px`, () => assert.ok(seenNow.wide <= 0, `${seenNow.wide}px too wide`));
       if (seenNow.math) check(`${name}: Studigo does not cover the math at ${width}px`, () => assert.equal(Math.round(seenNow.covered), 0, `${Math.round(seenNow.covered)} square px covered. Chat: ${JSON.stringify(seenNow.chat)}`));
       if (seenNow.reach !== null) check(`${name}: the main button can be tapped at ${width}px`, () => assert.ok(seenNow.reach));
+      if (seenNow.cardReach !== null) check(`${name}: the next step is on screen at ${width}px`, () => assert.ok(seenNow.cardReach));
+      if (seenNow.cardReach !== null) check(`${name}: every button can be reached at ${width}px`, () => assert.deepEqual(seenNow.cardCut, []));
       if (seenNow.wrongShown !== null) check(`${name}: the line to fix is on screen at ${width}px`, () => assert.ok(seenNow.wrongShown));
       const file = `${name}-${width}.png`;
       await view.screenshot({ path: output + file });

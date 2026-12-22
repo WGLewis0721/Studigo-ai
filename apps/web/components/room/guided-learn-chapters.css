@@ -130,6 +130,8 @@
   .chatRow .voiceAnswerReview { right:-50px; }
 }
 
+/* A lesson fits the screen and scrolls inside itself. A card with choices has to scroll here, or its last buttons cannot be reached. */
+.roomDevice:has(.learnReading) .learnReading:has(> .learnInvitation) { overflow-y:auto; overscroll-behavior:contain; }
 .learnHandoff { gap:14px; }
 .learnHandoffActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .learnHandoffActions .buttonPrimary, .learnHandoffActions .ghostButton {
@@ -139,6 +141,9 @@
 @media (max-width:700px) {
   .learnHandoffActions { display:grid; grid-template-columns:minmax(0,1fr); }
   .learnHandoffActions button { width:100%; }
+  .learnHandoff { gap:12px; padding:14px 18px 18px; }
+  .learnHandoff .studigoFigure { width:76px; height:76px; }
+  .roomDevice:has(.learnReading) .learnReading:has(> .learnInvitation):not(:has(.learnActionDock)) { padding-bottom:28px; }
 }
 
 /* Fix original mission preview's desktop flex collapse: interactive choices

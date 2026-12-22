@@ -232,6 +232,7 @@ await studentRun({
   await answer;
   await go().waitFor();
   await openMaterials(afterUrl, swap);
+  await page.getByLabel(`More actions for ${GUIDE}`).click();
   await page.getByRole('button', { name: `Remove original file ${GUIDE}` }).click();
   await page.waitForFunction(() => !document.querySelector('.documentRow'), null, { timeout: 60_000 });
   await upload(GUIDE, 'study_guide');
