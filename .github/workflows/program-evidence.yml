@@ -18,6 +18,11 @@ on:
       - "apps/web/components/room/learn-mission.tsx"
       - "apps/web/components/room/explore-journal.tsx"
       - "apps/web/lib/practice-*"
+      - "packages/learning/**"
+      - "apps/web/lib/learner-profile*"
+      - "apps/web/lib/progress-view*"
+      - "apps/web/lib/study-planning*"
+      - "apps/web/components/room/progress-panel.*"
       - "apps/web/lib/grading.ts"
       - "apps/web/app/api/quiz/**"
       - "apps/web/app/api/practice-tests/**"
@@ -212,5 +217,48 @@ jobs:
         with:
           name: slice-e-practice-evidence
           path: artifacts/slice-e-practice
+          if-no-files-found: warn
+          retention-days: 30
+
+  slice-e-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The stand-in's word-count vectors score lower than real ones, so its search needs a lower bar.
+      STUDIGO_MIN_SIMILARITY: "0.2"
+      EVIDENCE_DIR: artifacts/slice-e-profile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-stack
+      - name: Start the model stand-in with written answers and no language model
+        env:
+          STANDIN_SCRIPT: fixtures/math/scripted-practice.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build and start the app with the learner profile off (3000) and on (3001), on one database
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web
+          STUDIGO_LEARNER_PROFILE=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_LEARNER_PROFILE=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
+          done
+      - name: Run the scenario
+        env:
+          BEFORE_URL: http://127.0.0.1:3000
+          AFTER_URL: http://127.0.0.1:3001
+        run: node scripts/program/slice-e-profile-evidence.mjs
+      - name: App and stand-in logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: slice-e-profile-evidence
+          path: artifacts/slice-e-profile
           if-no-files-found: warn
           retention-days: 30

@@ -111,3 +111,23 @@ test('A repeated delivery of the same answer changes nothing, in any order', () 
   const events = [event(0), event(20), event(80, { result: 'incorrect' })];
   assert.deepEqual(learnerProfile(key, [events[2]!, events[0]!, events[1]!, events[0]!]), learnerProfile(key, events));
 });
+
+const picked = (hour: number, overrides: Partial<LearningEvent> = {}) => event(hour, { challengeKind: 'recognize', ...overrides });
+const kept = (...events: LearningEvent[]) => { const { retained, needsCheck } = learnerProfile(key, events); return [retained.earned, needsCheck]; };
+
+test('A whole sitting after a night away counts, not just its first question', () => {
+  assert.deepEqual(kept(event(0), picked(24)), [false, false], 'One pick can be luck.');
+  assert.deepEqual(kept(event(0), picked(24), picked(24.02)), [true, false]);
+  assert.deepEqual(kept(event(0), picked(24), picked(24.02), event(24.04, { result: 'incorrect' })), [true, false], 'A later miss does not undo it.');
+  assert.deepEqual(kept(event(0), picked(24), event(24.02, { result: 'incorrect' }), picked(24.04)), [false, false], 'After a miss they have been shown the answer.');
+  assert.deepEqual(kept(event(0), event(24, { result: 'incorrect' }), event(24.02), event(24.04)), [false, false]);
+  assert.deepEqual(kept(event(0), picked(24), picked(27)), [false, false], 'Hours later is a new sitting, and this one had no night before it.');
+  assert.deepEqual(learnerProfile(key, [event(0), picked(24), picked(24.05)], [at(24.02)]).retained.earned, false, 'So is one with the lesson in between.');
+});
+
+test('One good sitting moves the next check on by one step, however many questions it had', () => {
+  const daysToCheck = (...events: LearningEvent[]) => { const profile = learnerProfile(key, events); return Math.round((Date.parse(profile.checkAt!) - Date.parse(profile.independent.lastAt!)) / (24 * HOUR)); };
+  assert.equal(daysToCheck(event(0)), 1);
+  assert.equal(daysToCheck(event(0), event(24), event(24.01), event(24.02), event(24.03)), 3);
+  assert.equal(daysToCheck(event(0), event(24), event(24.01), event(96), event(96.01)), 7);
+});
