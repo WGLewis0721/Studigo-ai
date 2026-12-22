@@ -99,6 +99,18 @@ test("Show me goes first and gives the corrected line; Challenge me gives neithe
   assert.equal(slip.quote, undefined);
 });
 
+test("a corrected line explains why it is right, never what the old wrong line did", () => {
+  const show: MathContext = { mode: "show", level: "standard" };
+  const fixed = say(talk(["yes"], show), "2x - 2 = 3x/2 + 1", show);
+  assert.match(fixed.words, /switched its sign/);
+  const answer = say(fixed, "Show me the answer", show);
+  assert.equal(answer.view.stage, "solved");
+  const line = answer.view.lines.find((entry) => entry.text === "2x - 2 = 3x/2 - 1");
+  assert.equal(line?.mark, "shown");
+  assert.match(line?.note ?? "", /join each other/);
+  for (const entry of answer.view.lines) assert.doesNotMatch(entry.note ?? "", /switched|slip|these two lines/);
+});
+
 test("hints climb one rung at a time, and asking for the answer counts as revealed", () => {
   const one = talk(["yes", "Give me a hint"]);
   const two = say(one, "Give me a hint");

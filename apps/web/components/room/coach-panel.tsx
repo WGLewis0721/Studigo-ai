@@ -1029,7 +1029,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
               {activeMath?.stage === "work" && <div className="chatChips" aria-label="Help with this problem">{[...activeMath.chips, MAKE_SIMPLER].map((chip) => <button key={chip.label} type="button" disabled={busy} onClick={() => void coach(chip.send)}>{chip.label}</button>)}</div>}
               {chatMode === "coach" && messages.length > 0 && !activeMath && <div className="chatChips" aria-label="Coach controls">{COACH_CONTROL_COMMANDS.map((command) => <button key={command.label} type="button" disabled={busy} onClick={() => void coach(command.text)}>{command.label}</button>)}</div>}
               {error && <p className="formError chatError" role="alert">{error}</p>}
-              {chatMode === "coach" && turns.coach === "pending" && <p className="coachPreferenceStatus" role="status">Coach is waiting for your answer. Reloading did not grade it.</p>}
+              {chatMode === "coach" && turns.coach === "pending" && <p className="coachPreferenceStatus" role="status">Your turn. I saved your spot.</p>}
               {turns[chatMode] === "interrupted" && <p className="coachPreferenceStatus" role="status">{chatMode === "coach" ? "This Coach reply was interrupted. It was not sent again or graded." : "This Learn reply was interrupted. It was not sent again."}</p>}
               {chatMode === "coach" && turns.coach === "interrupted" && retryIds.coach && <button className="ghostButton" type="button" disabled={busy || restoring} onClick={() => void retryInterrupted()}>Retry this submission</button>}
             </>

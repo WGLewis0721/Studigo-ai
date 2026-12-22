@@ -55,6 +55,8 @@ What that means for every slice:
 | #265, #267 | GitHub Actions `upload-artifact` 7 and `pnpm/action-setup` 5 |
 | #96 | `@supabase/supabase-js` 2.117.2 |
 | #276 | Long quizzes, 20-question practice sets and long study guides no longer stop at 1,200 tokens and fail. This was live in production |
+| #89, #90, #92 | Python and npm dependency updates |
+| #277 | `actions/checkout` 7 in every workflow, and Dependabot stops proposing versions this repo cannot use |
 
 ## Closed PRs
 
@@ -63,11 +65,15 @@ What that means for every slice:
 | #60, #61, #62 | Already in `main`: 0 commits ahead |
 | #95 | `@types/node` 26 does not match the Node 22 engine |
 | #201, #202 | Superseded by the current `AGENTS.md` and `ENGINEERING.md` |
+| #86 | Replaced by #277 |
+| #87, #88, #91, #94 | Version bumps this repo cannot use yet, or already covered |
+| #145, #149, #151, #152, #196, #237 | Phase 3 work that later merges replaced. Each has a comment naming what replaced it |
 
 ## Open PRs from this run
 
 - #274: `packages/math`, the deterministic math engine.
-- The math Coach on `feat/math-coach`, stacked on #274.
+- #275: the math Coach, stacked on #274.
+- #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
 

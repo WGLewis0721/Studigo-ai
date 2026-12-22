@@ -218,7 +218,8 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       return;
     }
     const size = { w: W, h: H };
-    const safeRoom = ws.closest('.roomDevice[data-ui="phase3"]') !== null && !a.inRow;
+    // Math in the chat is what the student is reading and fixing, so he keeps off it in every version of the room.
+    const safeRoom = !a.inRow && (ws.closest('.roomDevice[data-ui="phase3"]') !== null || surface()?.querySelector(".mathReply") != null);
     const targets = controls(a);
     if (safeRoom) {
       // Source text and section headings matter as much as clickable controls.
@@ -626,7 +627,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // needs to follow them outside chat, and in a chat that shows math, where he
   // steps aside for the line a student is fixing.
   ws.addEventListener("scroll", () => {
-    if (ws.closest('.roomDevice[data-ui="phase3"]') && (!shown(ws.querySelector(".chatComposer")) || ws.querySelector(".mathReply"))) schedulePlace();
+    if (ws.querySelector(".mathReply") || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
   }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });
