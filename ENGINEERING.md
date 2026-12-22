@@ -106,7 +106,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Grounding/RAG | `packages/ai/src/grounding.ts`, `apps/web/lib/retrieval.ts` | Source-bound answers, citations, abstention, room-scoped retrieval |
 | AI study generation/grading | `packages/ai/src/study.ts` | Structured questions, grading, Learn behavior |
 | Coach protocol | `packages/ai/src/coach.ts` | Stateful Coach interaction protocol |
-| Documents | `packages/documents/`, `apps/web/lib/ingest.ts` | Upload policy, parsing, OCR, chunking, ingestion |
+| Documents | `packages/documents/`, `apps/web/lib/ingest.ts` | Upload policy, parsing, OCR, chunking, ingestion. Rebuilds printed math from page geometry (`math-layout.ts`) and Office files (`office-math.ts`, `office-lists.ts`, `table-rows.ts`). What works and what does not: `docs/program/SUPPORTED_FORMATS.md` |
 | Adaptive learning | `packages/learning/`, `apps/web/lib/learning/` | Deterministic challenge/scaffold/progression |
 | Math correctness | `packages/math/` | The only authority on whether a math answer or step is right |
 | Math in Coach | `apps/web/lib/math-coach.ts` (rules), `math-coach-turn.ts` (one turn), `math-coach-words.ts` (what Studigo says), `math-material.ts` (finding the problem on the student's pages) | Runs before the general Coach router. Confirms the reading, checks each line with `packages/math`, and records evidence through the same learning events. Makes no model call. Off in production until `STUDIGO_MATH_COACH=1` |
@@ -128,7 +128,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Change what Coach says or does on a math problem | `apps/web/lib/math-coach*.ts` | `math-coach*.test.ts`, and the "Program evidence" workflow, which runs the scenario in the real app |
 | Change progression/scaffolding | `packages/learning/` | replay/determinism tests |
 | Change what math is checked or how a mistake is diagnosed | `packages/math/` | its golden, adversarial and property tests |
-| Change file ingestion | `packages/documents/`, `apps/web/lib/ingest.ts` | upload security, provenance, stale-source tests |
+| Change file ingestion | `packages/documents/`, `apps/web/lib/ingest.ts` | upload security, provenance, stale-source tests, and `docs/program/SUPPORTED_FORMATS.md` |
 | Change auth | `apps/web/lib/auth.ts`, middleware, Supabase config | RLS, OAuth/session tests |
 | Change DB state | `supabase/migrations/` | migration rollback, RLS, concurrent/retry behavior |
 | Change learner UI | `apps/web/components/` | product/design contracts; do not duplicate learning policy in UI |

@@ -5,6 +5,7 @@ import { mayStack, rebuildMath, type Rule, type TextItem } from "./math-layout";
 import { isMathLine } from "./math-lines";
 import { writePower, writeWordNumbers } from "./office-lists";
 import { replaceElements, writeOfficeMath } from "./office-math";
+import { writeRow } from "./table-rows";
 import type { ExtractedPage, ExtractionResult } from "./types";
 
 /**
@@ -248,21 +249,30 @@ function xmlToText(xml: string) {
     return fallback !== undefined && /<[am]:t[\s>]/.test(choice!) ? choice! : block;
   });
   const written = writeOfficeMath(once, (text) => `<a:r><a:t>${text}</a:t></a:r>`);
-  // Numbers start over in each text box.
-  return written.split(/<p:txBody[ >]/).flatMap((box) => {
-    let number = 0;
-    return box.split(/<a:p[ >]/).slice(1).map((paragraph) => {
-      const text = [...paragraph.matchAll(/(?:<a:rPr\b([^>]*)>(?:(?!<a:t[ >])[\s\S])*?)?<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].reduce((line, [, look, words]) => {
-        const run = decodeXmlEntities(words!);
-        return line + (/\bbaseline="[1-9]/.test(look ?? "") ? writePower(line, run) : run);
-      }, "").trim();
-      const auto = paragraph.match(/<a:buAutoNum\b[^>]*type="arabic(?:Period|ParenR|ParenBoth|Plain)"[^>]*>/)?.[0];
-      if (!text) return "";
-      number = auto ? (number ? number + 1 : Number(auto.match(/startAt="(\d+)"/)?.[1] ?? 1)) : 0;
-      return auto ? `${number}. ${text}` : text;
-    });
-  }).filter(Boolean).join("\n");
+  const rows = replaceElements(written, "a:tr", (row) => {
+    const cells: string[][] = [];
+    replaceElements(row, "a:tc", (cell) => (cells.push(textBoxLines(cell)), cell));
+    return writeRow(cells).split("\n").map((line) => `<p:txBody><a:p><a:r><a:t>${escapeXml(line)}</a:t></a:r></a:p>`).join("");
+  });
+  return rows.split(/<p:txBody[ >]/).flatMap(textBoxLines).join("\n");
 }
+
+/** The paragraphs of one text box. Numbers start over in each box. */
+function textBoxLines(box: string): string[] {
+  let number = 0;
+  return box.split(/<a:p[ >]/).slice(1).map((paragraph) => {
+    const text = [...paragraph.matchAll(/(?:<a:rPr\b([^>]*)>(?:(?!<a:t[ >])[\s\S])*?)?<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].reduce((line, [, look, words]) => {
+      const run = decodeXmlEntities(words!);
+      return line + (/\bbaseline="[1-9]/.test(look ?? "") ? writePower(line, run) : run);
+    }, "").trim();
+    const auto = paragraph.match(/<a:buAutoNum\b[^>]*type="arabic(?:Period|ParenR|ParenBoth|Plain)"[^>]*>/)?.[0];
+    if (!text) return "";
+    number = auto ? (number ? number + 1 : Number(auto.match(/startAt="(\d+)"/)?.[1] ?? 1)) : 0;
+    return auto ? `${number}. ${text}` : text;
+  }).filter(Boolean);
+}
+
+const escapeXml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function decodeXmlEntities(value: string) {
   return value
@@ -274,8 +284,13 @@ function decodeXmlEntities(value: string) {
 }
 
 /** Keeps DOCX structure that matters for studying: headings, lists, tables. */
-function htmlToStudyText(html: string) {
-  return html
+function htmlToStudyText(html: string): string {
+  const linesIn = (cell: string) => htmlToStudyText(cell.replace(/^<t[dh][^>]*>|<\/t[dh]>$/g, "")).split("\n").map((line) => line.trim()).filter(Boolean);
+  return replaceElements(html.replace(/<(\/?)th(?=[\s>])/g, "<$1td"), "tr", (row) => {
+    const cells: string[][] = [];
+    replaceElements(row, "td", (cell) => (cells.push(linesIn(cell)), cell));
+    return `\n${escapeXml(writeRow(cells))}\n`;
+  })
     .replace(/<h([1-6])[^>]*>/g, (_match, level: string) => `\n\n${"#".repeat(Number(level))} `)
     .replace(/<\/h[1-6]>/g, "\n")
     .replace(/<li[^>]*>/g, "\n- ")
@@ -283,8 +298,6 @@ function htmlToStudyText(html: string) {
     .replace(/<\/[uo]l>/g, "\n")
     .replace(/<\/p>/g, "\n")
     .replace(/<br\s*\/?>/g, "\n")
-    .replace(/<\/tr>/g, "\n")
-    .replace(/<\/t[dh]>/g, " | ")
     .replace(/([^<>]?)((?:<\/[a-z]+>)*)<sup>([^<]*)<\/sup>/g, (_match, before: string, tags: string, raised: string, at: number, whole: string) =>
       before + tags + writePower(whole.slice(Math.max(0, at - 1), at).replace(/[<>]/g, "") + before, raised))
     .replace(/<[^>]+>/g, "")

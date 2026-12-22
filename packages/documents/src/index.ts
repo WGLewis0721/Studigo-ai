@@ -88,13 +88,11 @@ export function resolveMimeType(file: { type?: string | null; name: string }) {
 export function assertUploadAllowed(file: { type: string; size: number; name: string }) {
   const mimeType = resolveMimeType(file);
   if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-    throw new Error(`Unsupported file type: ${file.type || mimeType || "unknown"}`);
+    throw new Error("Studigo can't open that kind of file yet. Try a PDF, Word file, slides, a text file, or a JPG or PNG photo.");
   }
   if (file.size <= 0) throw new Error("That file is empty.");
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(
-      `That file is larger than the ${Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB limit.`
-    );
+    throw new Error(`That file is over ${Math.round(MAX_UPLOAD_BYTES / (1024 * 1024))} MB. Try splitting it into smaller files.`);
   }
   return mimeType;
 }

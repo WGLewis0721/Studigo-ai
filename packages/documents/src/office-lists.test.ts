@@ -58,3 +58,29 @@ test("slides keep their numbers and powers too", async () => {
   zip.file("ppt/slides/slide1.xml", `<p:sld><p:sp><p:txBody>${numbered(words("3x = 15"))}${numbered(words("x") + words("2", ' baseline="30000"') + words(" = 9"))}</p:txBody></p:sp><p:sp><p:txBody><a:p>${words("Homework")}</a:p>${numbered(words("x = 1"), ' startAt="4"')}</p:txBody></p:sp></p:sld>`);
   assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "1. 3x = 15\n2. x^2 = 9\nHomework\n4. x = 1");
 });
+
+const cell = (...paragraphs: string[]) => `<w:tc>${paragraphs.join("")}</w:tc>`;
+const table = (...rows: string[][]) => `<w:tbl>${rows.map((cells) => `<w:tr>${cells.join("")}</w:tr>`).join("")}</w:tbl>`;
+const say = (text: string) => plain(run(text));
+
+test("a worksheet laid out in a table gives each problem its own line", async () => {
+  assert.deepEqual(await read(table([cell(say("1. 3x = 6")), cell(say("2. x/2 = 4"))], [cell(say("3. x + 1 &lt; 5"), say("4. 2x = 8")), cell(plain())])), [
+    "1. 3x = 6", "2. x/2 = 4", "3. x + 1 < 5", "4. 2x = 8"
+  ]);
+  assert.deepEqual(await read(table([cell(say("1.")), cell(say("3x = 6")), cell(say("2.")), cell(say("x/2 = 4"))])), ["1. 3x = 6", "2. x/2 = 4"]);
+  assert.deepEqual(await read(table([cell(item(1, "3x = 6")), cell(item(1, "x/2 = 4"))])), ["1. 3x = 6", "2. x/2 = 4"]);
+});
+
+test("a table of facts keeps each row together", async () => {
+  assert.deepEqual(await read(say("Moons") + table([cell(say("Planet")), cell(say("Moons"))], [cell(say("Mars")), cell(say("2"), say("(small)"))], [cell(say("Venus")), cell(plain())]) + say("After")), [
+    "Moons", "Planet | Moons", "Mars | 2 (small)", "Venus", "After"
+  ]);
+});
+
+test("slide tables follow the same rules", async () => {
+  const zip = new JSZip();
+  const slideCell = (text: string) => `<a:tc><a:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></a:txBody></a:tc>`;
+  const row = (...cells: string[]) => `<a:tr h="1">${cells.map(slideCell).join("")}</a:tr>`;
+  zip.file("ppt/slides/slide1.xml", `<p:sld><p:graphicFrame><a:tbl>${row("Planet", "Moons")}${row("Mars &amp; Co", "2")}</a:tbl></p:graphicFrame><p:graphicFrame><a:tbl>${row("1.", "3x = 6")}${row("2. x &lt; 4", "3. x = 1")}</a:tbl></p:graphicFrame></p:sld>`);
+  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "Planet | Moons\nMars & Co | 2\n1. 3x = 6\n2. x < 4\n3. x = 1");
+});
