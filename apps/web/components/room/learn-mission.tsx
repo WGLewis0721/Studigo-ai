@@ -7,6 +7,7 @@ import { MissionControlIcon } from "./mission-control-icon";
 import { LearnProgressGlow } from "./learn-progress-glow";
 import { MATERIAL_NOTES } from "@/lib/fixture-materials";
 import type { Topic } from "@/lib/rooms";
+import { lessonCanContinue } from "@/lib/explore-journal";
 import { missionBeats, supplementalMissionBeats, tapCheck, type ExplainDelivery, type MissionBeat } from "@/lib/learn-tap";
 import { useCompanion } from "@/components/companion/companion";
 import { StudigoMascot } from "@/components/studigo-mascot";
@@ -301,6 +302,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   // revision-bound cursor updates still belong to the existing player/API.
   if (journalOpen && !loading) return <ExploreJournal
     roomId={roomId} fixture={fixture} topics={topics} cursor={mission} sourceCurrent={snapshot?.sourceCurrent}
+    canContinue={fixture || !mission || lessonCanContinue(mission, topics, { sourceCurrent: snapshot?.sourceCurrent, hasQuestions: mission.phase === "done" || beats.length > 0 })}
     busy={busy} error={error} onOpenMaterials={onOpenMaterials}
     onStart={(topicId) => act(mission ? "restart" : "start", null, topicId)}
     onContinue={() => act("resume")}
@@ -353,7 +355,12 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
           <span style={{ width: `${progress}%` }} />
         </div>)}
     {error && <p className="formError" role="alert">{error}</p>}
-    {mission?.paused || (!mission && !loading) ? null : snapshot?.sourceCurrent === false ? <p role="status">This part changed. Please restart from the current source.</p> : mission?.phase === "done" ? <div className="learnInvitation learnHandoff" role="status">
+    {mission?.paused || (!mission && !loading) ? null : snapshot?.sourceCurrent === false ? <div className="learnInvitation" role="status">
+      <h2>{currentTopic ? "Your pages changed." : "This topic isn't in your guide anymore."}</h2>
+      <p>{currentTopic ? `Let's start ${currentTopic.title} again with the new ones.` : "Pick another one and we'll keep going."}</p>
+      {currentTopic && <button className="buttonPrimary" type="button" disabled={busy} onClick={() => void act("restart", null, currentTopic.id)}>Start again →</button>}
+      <button className={currentTopic ? "ghostButton" : "buttonPrimary"} type="button" onClick={() => setJournalOpen(true)}>Pick another topic</button>
+    </div> : mission?.phase === "done" ? <div className="learnInvitation learnHandoff" role="status">
       <p className="tinyLabel">LEARNING CHECKPOINT COMPLETE · NO MASTERY AWARDED</p>
       <h2>You practiced {currentTopic?.title || (fixture ? SAMPLES[sample].title : "this idea")}.</h2>
       <p>Studigo helped you learn the idea. To find out what you know independently, try Coach or a Practice question.</p>
@@ -365,7 +372,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
           onClick={() => onTryPractice(topics.some((topic) => topic.id === mission.topic_id) ? mission.topic_id : selectedTopicId ?? mission.topic_id)}>Practice independently</button>}
         {snapshot?.source && <button className="ghostButton" type="button" onClick={openSource}>Review source</button>}
         <button className="ghostButton" type="button" onClick={() => {
-          if (window.confirm("Start this learning mission over? This will not change your mastery or graded attempts.")) void act("restart");
+          if (window.confirm("Start this learning mission over? This will not change your mastery or graded attempts.")) void act("restart", null, currentTopic?.id);
         }}>Start lesson over</button>
       </div>
     </div> : beat ? (
@@ -402,11 +409,11 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
         </div>
       </div>
     ) : mission && !loading ? <div className="learnInvitation learnSourceInsufficient" role="status">
-      <p className="tinyLabel">SOURCE NEEDS REVIEW</p>
-      <h2>Not enough clear text for a trustworthy question.</h2>
-      <p>This excerpt does not contain two distinct statements Studigo can safely compare. Your original material is still available; the lesson won't repeat the same passage as fake activities.</p>
-      <button className="ghostButton" type="button" onClick={openSource}>Review the source passage</button>
-      <button className="buttonPrimary" type="button" onClick={onOpenMaterials}>Choose another source</button>
+      <h2>Your guide only says a little about this.</h2>
+      <p>There isn't enough here to ask you good questions. Read what it says, then pick another topic.</p>
+      <button className="buttonPrimary" type="button" onClick={openSource}>Read what it says</button>
+      <button className="ghostButton" type="button" onClick={() => setJournalOpen(true)}>Pick another topic</button>
+      <button className="ghostButton" type="button" onClick={onOpenMaterials}>Add more material</button>
     </div> : <p className="learnAsk">{loading ? "Opening this part." : "Choose a topic."}</p>}
     {shown && beat && beat.kind !== "read" && <div className="learnAnswerFeedback"
       role="status" aria-live="polite"
@@ -445,7 +452,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
       </> : <p role="status">This source has no available extract. Return to Materials for help.</p>}
       <button className="ghostButton" type="button" onClick={closeSource}>Back to lesson</button>
     </dialog>}
-    {((mission && (ready || snapshot?.sourceCurrent === false || ((!fixture || previewJournal) && (mission.paused || mission.phase === "done")))) || (error && !mission)) && <div className="learnActionDock" role="group" aria-label="Lesson actions">
+    {((mission && (ready || ((!fixture || previewJournal) && (mission.paused || mission.phase === "done")))) || (error && !mission)) && <div className="learnActionDock" role="group" aria-label="Lesson actions">
       {mission && !mission.paused && mission.phase !== "done" && <button className="ghostButton learnDockBack learnIconKey" type="button" disabled={busy || (mission.phase === "brief" && questionIndex === 0)}
         onClick={() => questionIndex > 0 ? setQuestionIndex((index) => index - 1) : void act("back")} aria-label="Previous lesson step" title="Previous step">
         <MissionControlIcon name="back" />
@@ -468,7 +475,6 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
         title={introduction ? "Check what I understood" : undefined}
         disabled={busy || loading || !mission || (beat?.kind !== "read" && !shown ? picked.length === 0 : !canAdvanceLesson(mission.phase, mission.paused, picked.length > 0 || helpUsed, shown, beat?.kind === "read"))}
         onClick={() => {
-          if (snapshot?.sourceCurrent === false) { void act("restart"); return; }
           if (error && !mission) { void act("start"); return; }
           if (!beat || beat.kind === "read" || shown) advanceLevel();
           else setShown(true);

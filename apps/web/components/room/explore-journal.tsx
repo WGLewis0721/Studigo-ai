@@ -12,6 +12,8 @@ type Props = {
   topics: ExploreTopic[];
   cursor: ExploreCursor | null;
   sourceCurrent?: boolean;
+  /** False when the saved lesson is a dead end, so any topic may be opened. */
+  canContinue?: boolean;
   busy: boolean;
   error: string | null;
   onStart: (topicId: string) => Promise<boolean>;
@@ -25,7 +27,7 @@ type Props = {
  * but never reconstructs historical quest completion from topic mastery.
  */
 export function ExploreJournal({
-  roomId, fixture = false, topics, cursor, sourceCurrent, busy, error,
+  roomId, fixture = false, topics, cursor, sourceCurrent, canContinue = true, busy, error,
   onStart, onContinue, onOpenLesson, onOpenMaterials
 }: Props) {
   const [guide, setGuide] = useState<ExploreGuide | null>(null);
@@ -58,7 +60,7 @@ export function ExploreJournal({
   const chapters = useMemo(() => buildExploreChapters(topics, guide), [topics, guide]);
   const activeTopic = topics.find((topic) => topic.id === selected) ?? topics[0] ?? null;
   const status = activeTopic ? exploreStatus(activeTopic.id, cursor, sourceCurrent) : "available";
-  const blocked = Boolean(activeTopic && !canSwitchExploreQuest(activeTopic.id, cursor));
+  const blocked = Boolean(activeTopic && !canSwitchExploreQuest(activeTopic.id, cursor, canContinue));
   const isCurrent = Boolean(activeTopic && cursor?.topic_id === activeTopic.id);
   const disabled = busy || working;
   const recommendedNext = cursor?.phase === "done" ? [...topics]
@@ -66,8 +68,8 @@ export function ExploreJournal({
     .find((topic) => topic.order_index > (topics.find((item) => item.id === cursor.topic_id)?.order_index ?? Infinity)) ?? null : null;
 
   const enter = async () => {
-    if (!activeTopic || disabled || blocked || status === "source_changed") return;
-    if (isCurrent) {
+    if (!activeTopic || disabled || blocked) return;
+    if (isCurrent && status !== "source_changed") {
       if (cursor?.paused) {
         setWorking(true);
         try { if (await onContinue()) onOpenLesson(); }
@@ -99,15 +101,14 @@ export function ExploreJournal({
         <span className="tinyLabel">SELECTED QUEST</span>
         <h3>{activeTopic?.title ?? "Choose a topic"}</h3>
         <div className="exploreJournalActions">
-          {status === "source_changed" ? <button className="buttonPrimary" type="button" onClick={onOpenMaterials}>Open Materials</button>
-            : <button className="buttonPrimary" type="button" disabled={disabled || blocked || !activeTopic} onClick={() => void enter()}>
-              {disabled ? "Opening…" : isCurrent ? (cursor?.paused ? "Resume quest →" : status === "reading_complete" ? "View completion →" : "Continue quest →") : "Start quest →"}
-            </button>}
+          <button className="buttonPrimary" type="button" disabled={disabled || blocked || !activeTopic} onClick={() => void enter()}>
+            {disabled ? "Opening…" : status === "source_changed" ? "Start again →" : isCurrent ? (cursor?.paused ? "Resume quest →" : status === "reading_complete" ? "View completion →" : "Continue quest →") : "Start quest →"}
+          </button>
           <button className="ghostButton" type="button" onClick={onOpenMaterials}>View materials</button>
         </div>
         <p>{activeTopic?.objective || "Learn about this topic using your uploaded study material."}</p>
         <div className="exploreJournalEvidence">
-          {status === "source_changed" ? "Your source changed. Review Materials before continuing."
+          {status === "source_changed" ? "Your pages changed since you started. Start again to use the new ones."
             : isCurrent && sourceCurrent === true ? "Current lesson source verified"
               : "Source evidence is checked when you begin"}
         </div>
@@ -156,7 +157,7 @@ export function ExploreJournal({
         <h3>{activeTopic?.title ?? "Choose a topic"}</h3>
         <p>{activeTopic?.objective || "Learn about this topic using your uploaded study material."}</p>
         <div className="exploreJournalEvidence">
-          {status === "source_changed" ? "Your source changed. Review Materials before continuing."
+          {status === "source_changed" ? "Your pages changed since you started. Start again to use the new ones."
             : isCurrent && sourceCurrent === true ? "Current lesson source verified"
               : "Source evidence is checked when you begin"}
         </div>
@@ -172,10 +173,9 @@ export function ExploreJournal({
           </button>
         )}
         <div className="exploreJournalActions">
-          {status === "source_changed" ? <button className="buttonPrimary" type="button" onClick={onOpenMaterials}>Open Materials</button>
-            : <button className="buttonPrimary" type="button" disabled={disabled || blocked || !activeTopic} onClick={() => void enter()}>
-              {disabled ? "Opening…" : isCurrent ? (cursor?.paused ? "Resume quest →" : status === "reading_complete" ? "View completion →" : "Continue quest →") : "Start quest →"}
-            </button>}
+          <button className="buttonPrimary" type="button" disabled={disabled || blocked || !activeTopic} onClick={() => void enter()}>
+            {disabled ? "Opening…" : status === "source_changed" ? "Start again →" : isCurrent ? (cursor?.paused ? "Resume quest →" : status === "reading_complete" ? "View completion →" : "Continue quest →") : "Start quest →"}
+          </button>
           <button className="ghostButton" type="button" onClick={onOpenMaterials}>View materials</button>
         </div>
       </div>
