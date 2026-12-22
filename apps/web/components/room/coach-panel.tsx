@@ -32,6 +32,7 @@ import { MathModelView } from "./math-model-view";
 import { MathComboView } from "./math-combo-view";
 import { parseMathMessage, type MathView } from "@/lib/math-view";
 import { MathReply, showMathFromTop } from "./math-reply";
+import { useFollowEnd } from "./use-follow-end";
 import { MathStepEntry } from "./math-step-entry";
 
 type ChatMode = "coach" | "learn";
@@ -303,9 +304,14 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     setPersonalizeOpen(coachClosed.open);
   };
 
+  const followEnd = useFollowEnd(threadRef, messages, view === "chat" && !guidedLearn && messages.length > 0);
+
   useLayoutEffect(() => {
     skipAutoScroll.current = lastAutoScrollMode.current !== chatMode;
-    if (view === "chat" && threadRef.current) threadRef.current.scrollTop = scrollPositions.current[chatMode];
+    if (view === "chat" && threadRef.current) {
+      threadRef.current.scrollTop = scrollPositions.current[chatMode];
+      followEnd.follow(false);
+    }
     lastAutoScrollMode.current = chatMode;
   }, [chatMode, view]);
 
@@ -315,7 +321,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     const thread = threadRef.current;
     if (!thread) return;
     thread.scrollTop = thread.scrollHeight;
-    if (messages.at(-1)?.role === "assistant") showMathFromTop(thread);
+    followEnd.follow(!(messages.at(-1)?.role === "assistant" && showMathFromTop(thread)));
     scrollPositions.current[chatMode] = thread.scrollTop;
   }, [messages, chatMode, view]);
 
@@ -1022,7 +1028,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
           onNext={() => void goToNextTopic()}
           actionsDisabled={busy || restoring}
           threadRef={threadRef}
-          onScroll={(event) => { scrollPositions.current[chatMode] = event.currentTarget.scrollTop; }}
+          onScroll={(event) => { scrollPositions.current[chatMode] = event.currentTarget.scrollTop; followEnd.onScroll(event.currentTarget); }}
           dock={(
             <>
               {chatMode === "learn" && <div className="chatChips" aria-label="Learn starters">{learnStarters(selectedTopic.title).map((starter) => <button key={starter.id} type="button" disabled={busy} onClick={() => starter.local ? showLearnGuide(starter.text) : void coach(starter.text)}>{starter.label}</button>)}<button type="button" disabled={busy} onClick={() => void teachSelected("Teach my selected topics")}>Teach my selected topics</button></div>}
