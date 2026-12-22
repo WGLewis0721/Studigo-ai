@@ -5,6 +5,7 @@ import type { LearnerProfile } from "@studigo/learning";
 import type { RoomReadiness, Topic } from "@/lib/rooms";
 import type { Calibration, WeakArea } from "@/lib/study-planning";
 import { progressHeadline, stampsFor, surenessLine, topicLine, type StampId } from "@/lib/progress-view";
+import { StudigoFigure } from "@/components/companion/figure";
 import { HeaderMascot } from "./mode-header";
 import "./phase3-rooms.css";
 import "./progress-panel.css";
@@ -47,6 +48,7 @@ export function ProgressPanel({ topics, areas, readiness, calibration, onStudy, 
       <HeaderMascot state={headline.action ? "explain" : "celebrate"} />
       <section className="progressTop" aria-labelledby="progress-title">
         <h2 id="progress-title">{headline.title}</h2>
+        <StudigoFigure pose={headline.action ? "wave" : "celebrate"} size={96} />
         <p>{headline.line}</p>
         {headline.action && (
           <button type="button" className="buttonPrimary" onClick={() => onStudy(headline.action!.mode, headline.action!.topicId)}>

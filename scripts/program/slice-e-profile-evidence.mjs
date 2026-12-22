@@ -52,6 +52,17 @@ await studentRun({
         }).map((node) => node.innerText);
       });
       check(`${name}: what Studigo says and the button are in the clear at ${width}px`, () => assert.deepEqual(hidden, []));
+      await page.waitForTimeout(600);
+      const studigo = await page.evaluate(() => {
+        const box = (node) => node?.getBoundingClientRect();
+        const win = box(document.querySelector('.cmp:not([hidden]) .cmpWin'));
+        const over = (node) => { const at = box(node); return win && Math.min(at.right, win.right) - Math.max(at.left, win.left) > 1 && Math.min(at.bottom, win.bottom) - Math.max(at.top, win.top) > 1; };
+        return {
+          here: Boolean(win?.width || box(document.querySelector('.progressTop .studigoFigure'))?.width),
+          on: [...document.querySelectorAll('.progressTop, .stampCard')].filter(over).map((node) => node.querySelector('h2, h4').innerText)
+        };
+      });
+      check(`${name}: Studigo is there and covers none of the words at ${width}px`, () => assert.deepEqual(studigo, { here: true, on: [] }));
     }
     return seen;
   }

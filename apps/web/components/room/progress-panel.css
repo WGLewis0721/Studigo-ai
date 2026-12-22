@@ -7,6 +7,13 @@
 .progressTop h2 { max-width: 18ch; font-family: var(--display); font-size: clamp(1.75rem, 5.4vw, 2.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 .progressTop p { max-width: 46ch; font-size: 1.08rem; line-height: 1.5; }
 .progressTop .buttonPrimary { min-height: 52px; margin-top: 6px; }
+/* When there is no clear corner for his window, he stands beside what he is saying instead. */
+.progressTop .studigoFigure { display: none; }
+.roomWorkspace[data-seat="occupied"] .progressTop { grid-template-columns: minmax(0, auto) auto; justify-content: start; }
+.roomWorkspace[data-seat="occupied"] .progressTop > :is(p, .buttonPrimary) { grid-column: 1 / -1; }
+.roomWorkspace[data-seat="occupied"] .progressTop h2 { align-self: center; }
+.roomWorkspace[data-seat="occupied"] .progressTop .studigoFigure { display: block; margin: -10px -8px -6px 0; }
+@media (max-width: 480px) { .roomWorkspace[data-seat="occupied"] .progressTop { grid-template-columns: minmax(0, 1fr) auto; } }
 
 .stampBook { display: grid; gap: 14px; }
 .stampBook h3, .surenessCard h3 { font-family: var(--display); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
