@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "jszip": "^3.10.2",
-    "mammoth": "^1.13.0",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1",
     "unpdf": "^1.8.1"
   }
