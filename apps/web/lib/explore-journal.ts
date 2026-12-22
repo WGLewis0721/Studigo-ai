@@ -65,8 +65,18 @@ export function exploreStatus(topicId: string, cursor: ExploreCursor | null, sou
   return cursor.phase === "done" ? "reading_complete" : "in_progress";
 }
 
-export function canSwitchExploreQuest(targetId: string, cursor: ExploreCursor | null): boolean {
+/** False when the saved lesson is a dead end: its topic is gone, its page changed, or the page holds too little to ask about. */
+export function lessonCanContinue(
+  cursor: ExploreCursor,
+  topics: readonly { id: string }[],
+  lesson: { sourceCurrent: boolean | undefined; hasQuestions: boolean }
+): boolean {
+  return lesson.sourceCurrent !== false && lesson.hasQuestions && topics.some((topic) => topic.id === cursor.topic_id);
+}
+
+export function canSwitchExploreQuest(targetId: string, cursor: ExploreCursor | null, canContinue = true): boolean {
   // Existing backend holds only one room-wide cursor. Switching away would
   // erase a partly finished lesson. Phase 7 requires per-quest persistence.
-  return !cursor || cursor.topic_id === targetId || cursor.phase === "done";
+  // A lesson that cannot continue has nothing left to lose.
+  return !cursor || !canContinue || cursor.topic_id === targetId || cursor.phase === "done";
 }
