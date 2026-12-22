@@ -1,7 +1,8 @@
 import JSZip from "jszip";
 import mammoth from "mammoth";
 import { PDFDocument } from "pdf-lib";
-import { rebuildMath, type Rule, type TextItem } from "./math-layout";
+import { mayStack, rebuildMath, type Rule, type TextItem } from "./math-layout";
+import { isMathLine } from "./math-lines";
 import { replaceElements, writeOfficeMath } from "./office-math";
 import type { ExtractedPage, ExtractionResult } from "./types";
 
@@ -34,12 +35,15 @@ export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult>
   const { OPS } = await getResolvedPDFJS();
   const pages: ExtractedPage[] = [];
   for (const [index, raw] of (text as string[]).entries()) {
-    const rebuilt = await pageWithMath(await pdf.getPage(index + 1), OPS).catch(() => null);
+    const page = await pdf.getPage(index + 1);
+    const layout = await readLayout(page, raw ?? "", OPS).catch(() => null);
+    page.cleanup();
     pages.push({
       pageNumber: index + 1,
-      text: normalizeText(rebuilt ?? raw ?? ""),
+      text: normalizeText(layout?.text ?? raw ?? ""),
       rawText: raw ?? "",
-      ...(rebuilt ? { rebuiltMath: true } : {})
+      ...(layout?.text ? { rebuiltMath: true } : {}),
+      ...(layout?.hasPictures === undefined ? {} : { hasPictures: layout.hasPictures })
     });
   }
 
@@ -54,15 +58,33 @@ export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult>
 type PdfPage = {
   getTextContent(): Promise<{ items: unknown[] }>;
   getOperatorList(): Promise<{ fnArray: number[]; argsArray: unknown[] }>;
+  cleanup(): unknown;
 };
 
-/** The page's text with its fractions and exponents put back together. Null when it has none. */
-async function pageWithMath(page: PdfPage, OPS: Record<string, number>): Promise<string | null> {
+/**
+ * The page's text with its fractions and exponents put back together, or null
+ * when it has none. Reading a page's drawing decodes its pictures, so that only
+ * happens when the page could hold a fraction or has little text of its own.
+ */
+async function readLayout(page: PdfPage, raw: string, OPS: Record<string, number>): Promise<{ text: string | null; hasPictures?: boolean }> {
+  if (!/\d/.test(raw)) return { text: null };
   const items = ((await page.getTextContent()).items as Array<{ str?: string; transform: number[]; width: number; height: number; hasEOL: boolean }>)
     .filter((item) => typeof item.str === "string")
     .map((item): TextItem => ({ str: item.str!, x: item.transform[4]!, y: item.transform[5]!, width: item.width, height: item.height, hasEOL: item.hasEOL }));
-  if (!/\d/.test(items.map((item) => item.str).join(""))) return null;
-  return rebuildMath(items, thinRules(await page.getOperatorList(), OPS));
+  if (compactLength(raw) >= OCR_TEXT_THRESHOLD && !mayStack(items)) return { text: rebuildMath(items, []) };
+  const drawing = await page.getOperatorList();
+  return { text: rebuildMath(items, thinRules(drawing, OPS)), hasPictures: hasPictures(drawing, OPS) };
+}
+
+/** Images, or enough filled shapes that they could be letters drawn as outlines. */
+function hasPictures(list: { fnArray: number[]; argsArray: unknown[] }, OPS: Record<string, number>): boolean {
+  const images = new Set([OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintImageMaskXObjectGroup, OPS.paintInlineImageXObjectGroup]);
+  let filled = 0;
+  return list.fnArray.some((operation, index) => {
+    if (images.has(operation)) return true;
+    const paint = operation === OPS.constructPath ? (list.argsArray[index] as unknown[] | null)?.[0] : null;
+    return (paint === OPS.fill || paint === OPS.eoFill) && (filled += 1) >= 40;
+  });
 }
 
 /** The thin straight strokes on a page: fraction bars, underlines and table lines. */
@@ -92,23 +114,33 @@ function thinRules(list: { fnArray: number[]; argsArray: unknown[] }, OPS: Recor
 
 export type PdfPageQualityIssue = "missing_text" | "replacement_glyphs" | "low_character_density" | "fused_words" | "spaced_letters";
 
-/** Deterministic suspicion only: OCR must still return readable page text. */
+/**
+ * Deterministic suspicion only: OCR must still return readable page text.
+ * The word checks are made for prose, so lines of math are left out of them.
+ */
 export function pdfPageQualityIssues(page: ExtractedPage): PdfPageQualityIssue[] {
-  const text = page.text;
-  const compact = text.replace(/\s/g, "");
+  const lines = page.text.split("\n");
+  const hasMath = lines.some(isMathLine);
+  const prose = lines.filter((line) => !isMathLine(line)).join("\n");
   const issues: PdfPageQualityIssue[] = [];
-  if (compact.length < OCR_TEXT_THRESHOLD) issues.push("missing_text");
-  if (compact.length >= OCR_TEXT_THRESHOLD) {
-    const replacementCount = (text.match(/[\uFFFD\u25A0\u25A1]/g) ?? []).length;
-    if (replacementCount >= 2) issues.push("replacement_glyphs");
-    const readableCount = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
-    if (readableCount / compact.length < 0.45) issues.push("low_character_density");
-    const words = text.match(/[\p{L}]{2,}/gu) ?? [];
-    if (readableCount >= 120 && (words.some((word) => word.length >= 32) || words.length < 8)) issues.push("fused_words");
-    if (/(?:\b[\p{L}]\s+){8,}[\p{L}]\b/gu.test(text)) issues.push("spaced_letters");
+  if (page.ocr) {
+    // OCR has already looked at the picture. Short is fine. Blank or mostly unreadable is not.
+    const readable = (page.text.replace(/\[illegible\]/gi, " ").match(/[\p{L}\p{N}]+/gu) ?? []).length;
+    if (!readable || (page.text.match(/\[illegible\]/gi) ?? []).length > readable) return ["missing_text"];
+  } else if (compactLength(page.text) < OCR_TEXT_THRESHOLD && !(hasMath && page.hasPictures === false)) {
+    return ["missing_text"];
   }
+  if ((page.text.match(/[\uFFFD\u25A0\u25A1]/g) ?? []).length >= 2) issues.push("replacement_glyphs");
+  if (compactLength(prose) < OCR_TEXT_THRESHOLD) return issues;
+  const readableCount = (prose.match(/[\p{L}\p{N}]/gu) ?? []).length;
+  if (readableCount / compactLength(prose) < 0.45) issues.push("low_character_density");
+  const words = prose.match(/[\p{L}]{2,}/gu) ?? [];
+  if (readableCount >= 120 && (words.some((word) => word.length >= 32) || words.length < 8)) issues.push("fused_words");
+  if (/(?:\b[\p{L}]\s+){8,}[\p{L}]\b/gu.test(prose)) issues.push("spaced_letters");
   return issues;
 }
+
+const compactLength = (text: string) => text.replace(/\s/g, "").length;
 
 /** Quality-only OCR stays opt-in until its provider-spend admission is accepted. */
 export function pagesNeedingOcr(result: ExtractionResult, options: { includeQuality?: boolean } = {}) {

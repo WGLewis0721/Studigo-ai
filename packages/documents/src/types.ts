@@ -52,6 +52,8 @@ export type ExtractedPage = {
   ocr?: boolean;
   /** True when printed fractions or exponents were rebuilt from the page layout. `rawText` keeps the order as stored. */
   rebuiltMath?: boolean;
+  /** Set when a PDF page's drawing was checked: does it hold pictures that OCR might read? */
+  hasPictures?: boolean;
 };
 
 export type ExtractionResult = {

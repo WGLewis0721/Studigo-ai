@@ -146,6 +146,19 @@ function closeFractions(line: Run[]): Run[] {
   });
 }
 
+/** Could this page hold a stacked fraction? One short piece sits above another, with text level between them. */
+export function mayStack(items: TextItem[]): boolean {
+  const pieces = items.filter((item) => item.str.trim() && item.height > 0);
+  const short = pieces.filter((item) => /[\p{L}\d]/u.test(item.str) && !WORD.test(item.str));
+  return short.some((top) =>
+    short.some((bottom) => {
+      const drop = top.y - bottom.y;
+      if (drop < top.height * 0.6 || drop > top.height * 2.8 || top.x >= bottom.x + bottom.width || bottom.x >= top.x + top.width) return false;
+      return pieces.some((item) => top.y - item.y > top.height * 0.2 && item.y - bottom.y > top.height * 0.2 && item.x < top.x + top.width + top.height * 4 && item.x + item.width > top.x - top.height * 4);
+    })
+  );
+}
+
 /** The page's text with its math rebuilt, or null when there is nothing to rebuild. */
 export function rebuildMath(items: TextItem[], rules: Rule[]): string | null {
   const bars = rules
