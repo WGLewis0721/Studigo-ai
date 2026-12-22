@@ -78,13 +78,18 @@ export function buildHomeNext(
   room: FocusRoom,
   areas: WeakArea[],
   readiness: Pick<RoomReadiness, "topicCount" | "practicedTopicCount" | "masteredCount">,
-  now: number
+  now: number,
+  /** Every topic was done alone and is waiting for its memory check. */
+  resting = false
 ): HomeNext {
   const base = { roomId: room.id, title: room.title, line: testLine(daysUntil(room.test_date, now)), progress: progressLine(readiness) };
   if (!readiness.topicCount) {
     return { ...base, heading: "Add your study guide", note: "Studigo teaches only from what you add. Topics appear once it has read the guide.", mode: "materials" };
   }
   const first = areas[0];
+  if (!first && resting) {
+    return { ...base, heading: "You're all caught up", note: "Everything you've done is resting. Coming back after a night away is what makes it stick.", mode: "quiz" };
+  }
   if (!first) {
     return { ...base, heading: readiness.masteredCount===readiness.topicCount?"Everything here is strong":"Choose a topic to review", note: "No review priority is available. Choose a quiz topic, or check your current materials.", mode: "quiz" };
   }

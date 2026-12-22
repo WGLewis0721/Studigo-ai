@@ -59,6 +59,8 @@ export type EngineRequest = {
   interaction?: CoachInteraction;
   /** Learner-selected active-topic scope. The server intersects it with this room's active topics. */
   selectedTopicIds?: string[];
+  /** Adds what the student has shown on each topic (lib/learner-profile.ts). Omitted, the stored practice score is used. */
+  profileTopics?: (topics: Topic[]) => Promise<Topic[]>;
   /** Abort upstream model requests when a client disconnects. */
   signal?: AbortSignal;
   /** Coach accuracy gauge, 50–100. Omitted keeps the default bar. */
@@ -111,7 +113,7 @@ export function scopeTopicsForRequest(roomTopics: Topic[], selectedTopicIds: rea
  */
 export async function* runStudigoEngine(request: EngineRequest): AsyncGenerator<EngineEvent> {
   const [roomTopics, evidence] = await Promise.all([
-    fetchActiveTopics(request.supabase, request.roomId),
+    fetchActiveTopics(request.supabase, request.roomId).then((topics) => request.profileTopics?.(topics) ?? topics),
     fetchRecentEvidence(request.supabase, request.roomId)
   ]);
   const topics = scopeTopicsForRequest(roomTopics, request.selectedTopicIds);
