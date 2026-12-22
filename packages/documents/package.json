@@ -13,12 +13,12 @@
     "test": "node --import tsx --test src/*.test.ts"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "tsx": "4.23.16"
   },
   "dependencies": {
     "jszip": "^3.10.2",
-    "mammoth": "^1.13.0",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1",
     "unpdf": "^1.8.1"
   }

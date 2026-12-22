@@ -40,7 +40,7 @@ What that means for every slice:
 
 ## Local evidence stack
 
-- `supabase start -x realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta` (config in `supabase/config.toml`, project id `studigo-local`).
+- `supabase start -x realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit` (config in `supabase/config.toml`, project id `studigo-local`).
 - `node scripts/program/local-stack.mjs migrate` applies `supabase/migrations` in file-name order. The CLI's own runner is off because two files share the version `20261015010000`, which its migration table rejects.
 - `node scripts/program/local-stack.mjs env` writes `apps/web/.env.local` for the local stack. `node scripts/program/local-stack.mjs seed` creates two test students and stores their generated passwords in the untracked `.program-local/test-accounts.json`. All three commands refuse any non-local Supabase URL.
 - Model access: Vercel AI Gateway with the project OIDC token, passed to the `env` command as `PROGRAM_GATEWAY_TOKEN`. The token expires after 12 hours. **Not available yet**, see Blockers.
