@@ -16,6 +16,7 @@ Then open only what the task requires:
 - deep runtime/data architecture → `docs/ARCHITECTURE.md`
 - hardening / broader planned engineering work → `implementation/ENGINEERING_PLAN.md` (workstreams L, E, P, M, G, O, S, H, W)
 - document-learning reliability / readable guides → one assigned task card and the shared execution contract in `STUDIGO_CODEX_EXECUTION_PLAN.md`; do not load the whole queue. Create a branch per task from `integration/document-learning-reliability`, commit before the next assignment, and open the PR against integration. Maximum three individual validation checks per task, including failed/repeated checks; no manual broad suites. Do not merge main or deploy production without authorization.
+- engineering program slices (branches under `program/`, `feat/` or `animation/` listed in the status file) → `docs/program/PROGRAM_STATUS.md`, whose standing rules replace the document-learning branch and merge rules above for that work
 - security/public release → `implementation/security-readiness/`
 - release sequence → `docs/ROADMAP.md`
 
