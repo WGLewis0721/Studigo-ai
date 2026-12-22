@@ -20,33 +20,33 @@ async function pdf(lines: string[], picture = false) {
 
 test("a page of equations is good text, not a damaged page", () => {
   const page = { pageNumber: 1, text: sheet };
-  assert.deepEqual(pdfPageQualityIssues(page), []);
-  assert.equal(assessPageCoverage([page], [], { pdfQuality: true }).status, "ready");
+  assert.deepEqual(pdfPageQualityIssues(page, { math: true }), []);
+  assert.equal(assessPageCoverage([page], [], { pdfQuality: true, math: true }).status, "ready");
 });
 
 test("equations do not hide damaged words on the same page", () => {
   const damaged = `${sheet}\n${"UnitedStatesConstitutionEstablishesThreeBranchesExecutiveLegislativeJudicial".repeat(3)}`;
-  assert.deepEqual(pdfPageQualityIssues({ pageNumber: 1, text: damaged }), ["fused_words"]);
-  assert.ok(pdfPageQualityIssues({ pageNumber: 1, text: `${sheet}\n\uFFFD\uFFFD\uFFFD` }).includes("replacement_glyphs"));
+  assert.deepEqual(pdfPageQualityIssues({ pageNumber: 1, text: damaged }, { math: true }), ["fused_words"]);
+  assert.ok(pdfPageQualityIssues({ pageNumber: 1, text: `${sheet}\n\uFFFD\uFFFD\uFFFD` }, { math: true }).includes("replacement_glyphs"));
 });
 
 test("a photo of one short problem is kept once it has been read", () => {
   const page = { pageNumber: 1, text: "3x + 5 = 20", ocr: true };
-  assert.equal(assessPageCoverage([page], [], { pdfQuality: true }).status, "ready");
-  assert.equal(chunkPages([page], { documentName: "photo.jpg", sourceType: "worksheet", pageLabel: "page" })[0]?.content, "3x + 5 = 20");
+  assert.equal(assessPageCoverage([page], [], { pdfQuality: true, math: true }).status, "ready");
+  assert.equal(chunkPages([page], { documentName: "photo.jpg", sourceType: "worksheet", pageLabel: "page", math: true })[0]?.content, "3x + 5 = 20");
 });
 
 test("a photo nobody could read is still turned away", () => {
   for (const text of ["", "[illegible]", "[illegible] [illegible] the [illegible]"]) {
-    assert.equal(assessPageCoverage([{ pageNumber: 1, text, ocr: true }], [], { pdfQuality: true }).status, "failed", text);
+    assert.equal(assessPageCoverage([{ pageNumber: 1, text, ocr: true }], [], { pdfQuality: true, math: true }).status, "failed", text);
   }
 });
 
 test("a short typed math page skips OCR, unless a picture on it could hold more", async () => {
   const lines = ["1. 3x + 5 = 20", "2. 5x - 3 = 2x + 9"];
-  const typed = await extractPdf(await pdf(lines));
-  assert.deepEqual(pagesNeedingOcr(typed), []);
-  assert.equal(assessPageCoverage(typed.pages, [], { pdfQuality: true }).status, "ready");
-  assert.deepEqual(pagesNeedingOcr(await extractPdf(await pdf(lines, true))), [1]);
-  assert.deepEqual(pagesNeedingOcr(await extractPdf(await pdf([], true))), [1]);
+  const typed = await extractPdf(await pdf(lines), { math: true });
+  assert.deepEqual(pagesNeedingOcr(typed, { math: true }), []);
+  assert.equal(assessPageCoverage(typed.pages, [], { pdfQuality: true, math: true }).status, "ready");
+  assert.deepEqual(pagesNeedingOcr(await extractPdf(await pdf(lines, true), { math: true }), { math: true }), [1]);
+  assert.deepEqual(pagesNeedingOcr(await extractPdf(await pdf([], true), { math: true }), { math: true }), [1]);
 });

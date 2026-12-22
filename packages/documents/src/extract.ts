@@ -6,7 +6,7 @@ import { isMathLine } from "./math-lines";
 import { writePower, writeWordNumbers } from "./office-lists";
 import { replaceElements, writeOfficeMath } from "./office-math";
 import { writeRow } from "./table-rows";
-import type { ExtractedPage, ExtractionResult } from "./types";
+import type { ExtractedPage, ExtractionResult, ReadingOptions } from "./types";
 
 /**
  * Below this many characters a PDF page is treated as image-only, which means
@@ -17,8 +17,6 @@ export const OCR_TEXT_THRESHOLD = 90;
 export function normalizeText(input: string) {
   return input
     .replace(/\r\n?/g, "\n")
-    // Equation fonts use their own letters and digits: "𝑥" is an x.
-    .replace(/[\u{1D400}-\u{1D7FF}]/gu, (letter) => letter.normalize("NFKC"))
     .replace(/ /g, " ")
     // Words split across a line break by hyphenation.
     .replace(/([A-Za-z])-\n([a-z])/g, "$1$2")
@@ -28,7 +26,10 @@ export function normalizeText(input: string) {
     .trim();
 }
 
-export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult> {
+/** Equation fonts use their own letters and digits: "𝑥" is an x. */
+const plainLetters = (text: string) => text.replace(/[\u{1D400}-\u{1D7FF}]/gu, (letter) => letter.normalize("NFKC"));
+
+export async function extractPdf(buffer: ArrayBuffer, options: ReadingOptions = {}): Promise<ExtractionResult> {
   const { extractText, getDocumentProxy, getResolvedPDFJS } = await import("unpdf");
   // unpdf/PDF.js may transfer its input to a worker, detaching that ArrayBuffer.
   // OCR must retain the original bytes to isolate scanned pages afterward.
@@ -37,12 +38,16 @@ export async function extractPdf(buffer: ArrayBuffer): Promise<ExtractionResult>
   const { OPS } = await getResolvedPDFJS();
   const pages: ExtractedPage[] = [];
   for (const [index, raw] of (text as string[]).entries()) {
+    if (!options.math) {
+      pages.push({ pageNumber: index + 1, text: normalizeText(raw ?? ""), rawText: raw ?? "" });
+      continue;
+    }
     const page = await pdf.getPage(index + 1);
     const layout = await readLayout(page, raw ?? "", OPS).catch(() => null);
     page.cleanup();
     pages.push({
       pageNumber: index + 1,
-      text: normalizeText(layout?.text ?? raw ?? ""),
+      text: normalizeText(plainLetters(layout?.text ?? raw ?? "")),
       rawText: raw ?? "",
       ...(layout?.text ? { rebuiltMath: true } : {}),
       ...(layout?.hasPictures === undefined ? {} : { hasPictures: layout.hasPictures })
@@ -120,12 +125,12 @@ export type PdfPageQualityIssue = "missing_text" | "replacement_glyphs" | "low_c
  * Deterministic suspicion only: OCR must still return readable page text.
  * The word checks are made for prose, so lines of math are left out of them.
  */
-export function pdfPageQualityIssues(page: ExtractedPage): PdfPageQualityIssue[] {
+export function pdfPageQualityIssues(page: ExtractedPage, options: ReadingOptions = {}): PdfPageQualityIssue[] {
   const lines = page.text.split("\n");
-  const hasMath = lines.some(isMathLine);
-  const prose = lines.filter((line) => !isMathLine(line)).join("\n");
+  const hasMath = options.math === true && lines.some(isMathLine);
+  const prose = hasMath ? lines.filter((line) => !isMathLine(line)).join("\n") : page.text;
   const issues: PdfPageQualityIssue[] = [];
-  if (page.ocr) {
+  if (options.math && page.ocr) {
     // OCR has already looked at the picture. Short is fine. Blank or mostly unreadable is not.
     const readable = (page.text.replace(/\[illegible\]/gi, " ").match(/[\p{L}\p{N}]+/gu) ?? []).length;
     if (!readable || (page.text.match(/\[illegible\]/gi) ?? []).length > readable) return ["missing_text"];
@@ -145,10 +150,10 @@ export function pdfPageQualityIssues(page: ExtractedPage): PdfPageQualityIssue[]
 const compactLength = (text: string) => text.replace(/\s/g, "").length;
 
 /** Quality-only OCR stays opt-in until its provider-spend admission is accepted. */
-export function pagesNeedingOcr(result: ExtractionResult, options: { includeQuality?: boolean } = {}) {
+export function pagesNeedingOcr(result: ExtractionResult, options: { includeQuality?: boolean } & ReadingOptions = {}) {
   return result.pages
     .filter((page) => {
-      const issues = pdfPageQualityIssues(page);
+      const issues = pdfPageQualityIssues(page, options);
       return options.includeQuality === true ? issues.length > 0 : issues.includes("missing_text");
     })
     .map((page) => page.pageNumber);
@@ -173,9 +178,9 @@ export async function extractSinglePagePdf(
   return target.save();
 }
 
-export async function extractDocx(buffer: ArrayBuffer): Promise<ExtractionResult> {
-  const { value } = await mammoth.convertToHtml({ buffer: await docxWithWrittenMath(buffer) });
-  const text = normalizeText(htmlToStudyText(value));
+export async function extractDocx(buffer: ArrayBuffer, options: ReadingOptions = {}): Promise<ExtractionResult> {
+  const { value } = await mammoth.convertToHtml({ buffer: options.math ? await docxWithWrittenMath(buffer) : Buffer.from(buffer) });
+  const text = normalizeText(options.math ? plainLetters(mathHtmlToStudyText(value)) : htmlToStudyText(value));
   const pages = splitIntoSections(text).map((section, index) => ({
     pageNumber: index + 1,
     text: section
@@ -201,7 +206,8 @@ async function docxWithWrittenMath(buffer: ArrayBuffer): Promise<Buffer> {
   return zip.generateAsync({ type: "nodebuffer" });
 }
 
-export async function extractPptx(buffer: ArrayBuffer): Promise<ExtractionResult> {
+export async function extractPptx(buffer: ArrayBuffer, options: ReadingOptions = {}): Promise<ExtractionResult> {
+  const read = options.math ? (xml: string) => plainLetters(mathXmlToText(xml)) : xmlToText;
   const zip = await JSZip.loadAsync(buffer);
   const slideFiles = Object.keys(zip.files)
     .filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name))
@@ -212,7 +218,7 @@ export async function extractPptx(buffer: ArrayBuffer): Promise<ExtractionResult
     const xml = await zip.files[name].async("string");
     const notesName = name.replace("ppt/slides/", "ppt/notesSlides/").replace("slide", "notesSlide");
     const notesXml = zip.files[notesName] ? await zip.files[notesName].async("string") : "";
-    const body = [xmlToText(xml), notesXml ? `Speaker notes: ${xmlToText(notesXml)}` : ""]
+    const body = [read(xml), notesXml ? `Speaker notes: ${read(notesXml)}` : ""]
       .filter(Boolean)
       .join("\n\n");
 
@@ -222,8 +228,8 @@ export async function extractPptx(buffer: ArrayBuffer): Promise<ExtractionResult
   return { pages, pageCount: pages.length, pageLabel: "slide", ocrPageCount: 0 };
 }
 
-export function extractPlainText(text: string): ExtractionResult {
-  const normalized = normalizeText(text);
+export function extractPlainText(text: string, options: ReadingOptions = {}): ExtractionResult {
+  const normalized = normalizeText(options.math ? plainLetters(text) : text);
   const pages = splitIntoSections(normalized).map((section, index) => ({
     pageNumber: index + 1,
     text: section
@@ -243,6 +249,14 @@ function slideNumber(name: string) {
 
 /** Pulls the run text out of an OOXML part without a full XML parser. */
 function xmlToText(xml: string) {
+  return xml.split(/<a:p[ >]/).slice(1)
+    .map((paragraph) => [...paragraph.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].map((match) => decodeXmlEntities(match[1]!)).join("").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The same text with equations, powers, automatic numbers and tables written out. */
+function mathXmlToText(xml: string) {
   // Slides keep a second copy of each equation for older versions of PowerPoint.
   const once = replaceElements(xml, "mc:AlternateContent", (block) => {
     const [choice, fallback] = block.split("<mc:Fallback");
@@ -285,28 +299,35 @@ function decodeXmlEntities(value: string) {
 
 /** Keeps DOCX structure that matters for studying: headings, lists, tables. */
 function htmlToStudyText(html: string): string {
-  const linesIn = (cell: string) => htmlToStudyText(cell.replace(/^<t[dh][^>]*>|<\/t[dh]>$/g, "")).split("\n").map((line) => line.trim()).filter(Boolean);
-  return replaceElements(html.replace(/<(\/?)th(?=[\s>])/g, "<$1td"), "tr", (row) => {
-    const cells: string[][] = [];
-    replaceElements(row, "td", (cell) => (cells.push(linesIn(cell)), cell));
-    return `\n${escapeXml(writeRow(cells))}\n`;
-  })
+  return html
     .replace(/<h([1-6])[^>]*>/g, (_match, level: string) => `\n\n${"#".repeat(Number(level))} `)
     .replace(/<\/h[1-6]>/g, "\n")
     .replace(/<li[^>]*>/g, "\n- ")
     .replace(/<\/li>/g, "")
-    .replace(/<\/[uo]l>/g, "\n")
     .replace(/<\/p>/g, "\n")
     .replace(/<br\s*\/?>/g, "\n")
-    .replace(/([^<>]?)((?:<\/[a-z]+>)*)<sup>([^<]*)<\/sup>/g, (_match, before: string, tags: string, raised: string, at: number, whole: string) =>
-      before + tags + writePower(whole.slice(Math.max(0, at - 1), at).replace(/[<>]/g, "") + before, raised))
+    .replace(/<\/tr>/g, "\n")
+    .replace(/<\/t[dh]>/g, " | ")
     .replace(/<[^>]+>/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    // A bullet that only holds another list has no words of its own.
-    .replace(/\n-[ \t]*(?=\n)/g, "");
+    .replace(/&gt;/g, ">");
+}
+
+/** The same structure, with powers written out and one line for each problem in a worksheet table. */
+function mathHtmlToStudyText(html: string): string {
+  const linesIn = (cell: string) => mathHtmlToStudyText(cell.replace(/^<t[dh][^>]*>|<\/t[dh]>$/g, "")).split("\n").map((line) => line.trim()).filter(Boolean);
+  const written = replaceElements(html.replace(/<(\/?)th(?=[\s>])/g, "<$1td"), "tr", (row) => {
+    const cells: string[][] = [];
+    replaceElements(row, "td", (cell) => (cells.push(linesIn(cell)), cell));
+    return `\n${escapeXml(writeRow(cells))}\n`;
+  })
+    .replace(/<\/[uo]l>/g, "\n")
+    .replace(/([^<>]?)((?:<\/[a-z]+>)*)<sup>([^<]*)<\/sup>/g, (_match, before: string, tags: string, raised: string, at: number, whole: string) =>
+      before + tags + writePower(whole.slice(Math.max(0, at - 1), at).replace(/[<>]/g, "") + before, raised));
+  // A bullet that only holds another list has no words of its own.
+  return htmlToStudyText(written).replace(/\n-[ \t]*(?=\n)/g, "");
 }
 
 /**

@@ -20,3 +20,4 @@ In the Vercel project `studigo-ai`, add the variable below with value `1` for th
 | Flag | Slice | Controls | Added in |
 |---|---|---|---|
 | `STUDIGO_MATH_COACH` | A | Coach works through arithmetic and one-variable linear equations with `packages/math`: it confirms the problem, checks each line and names the first slip. Off: math goes to the general Coach, as before. Server only. No migration | The slice A Coach PR |
+| `STUDIGO_DOCUMENT_MATH` | B | Uploads keep fractions, powers, problem numbers and worksheet tables readable, and the page reader marks characters it is unsure of. Off: files are read as before. It applies when a file is read, so files uploaded earlier change only when they are read again. Server only. No migration | The slice B PR |

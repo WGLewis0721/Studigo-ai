@@ -2,6 +2,8 @@
 
 What each file type gives a student, and where it stops. Every line under "Works" has a test in `packages/documents/src/`, unless it says otherwise.
 
+Math, problem numbers, powers and table layout need the `STUDIGO_DOCUMENT_MATH` flag ([FLAGS.md](FLAGS.md)). It is on locally and in previews, and off in production until William turns it on.
+
 ## Files
 
 | File | Works | Known gaps |

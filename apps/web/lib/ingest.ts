@@ -17,6 +17,7 @@ import {
   type ExtractedPage,
   type ExtractionResult
 } from "@studigo/documents";
+import { programFlag } from "./program-flags";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { indexDocumentLocally, retrievalServiceConfigured } from "@/lib/retrieval-client";
 
@@ -117,12 +118,14 @@ export async function processDocument(args: {
     }
 
     const buffer = await file.arrayBuffer();
-    const extraction = await extractDocument({ mimeType: document.mime_type, buffer });
+    const math = programFlag("STUDIGO_DOCUMENT_MATH");
+    const extraction = await extractDocument({ mimeType: document.mime_type, buffer, math });
     const covered = await applyOcr({
       extraction,
       buffer,
       mimeType: document.mime_type,
-      filename: document.name
+      filename: document.name,
+      math
     });
     if (covered.status === "failed") {
       throw new Error(covered.limitation ?? "No readable text could be extracted. If this is a scan or a photo, try a clearer copy.");
@@ -131,7 +134,8 @@ export async function processDocument(args: {
     const chunks = chunkPages(covered.publishable, {
       documentName: document.name,
       sourceType: document.source_type,
-      pageLabel: covered.pageLabel
+      pageLabel: covered.pageLabel,
+      math
     });
     assertIngestLimit(chunks.length, MAX_CHUNKS_PER_DOCUMENT, "text chunks");
 
@@ -282,6 +286,7 @@ async function applyOcr(args: {
   buffer: ArrayBuffer;
   mimeType: string;
   filename: string;
+  math: boolean;
 }) {
   const qualityOcrEnabled = process.env.STUDIGO_QUALITY_OCR_ENABLED === "1"
     && process.env.STUDIGO_AI_ADMISSION === "1";
@@ -294,7 +299,7 @@ async function applyOcr(args: {
     return remaining;
   };
   const cover = (extraction: ExtractionResult, failedPages: number[] = [], pdfQuality = false) => {
-    const assessment = assessPageCoverage(extraction.pages, failedPages, { pdfQuality });
+    const assessment = assessPageCoverage(extraction.pages, failedPages, { pdfQuality, math: args.math });
     return { ...extraction, ...assessment };
   };
 
@@ -303,7 +308,8 @@ async function applyOcr(args: {
       const text = await ocrImage({
         bytes: new Uint8Array(args.buffer),
         mimeType: args.mimeType,
-        timeoutMs: remainingTime()
+        timeoutMs: remainingTime(),
+        math: args.math
       });
       return cover({ ...args.extraction, pages: [{ pageNumber: 1, text, ocr: true }], ocrPageCount: text ? 1 : 0 }, [], true);
     } catch {
@@ -313,7 +319,7 @@ async function applyOcr(args: {
 
   if (args.mimeType !== "application/pdf") return cover(args.extraction);
 
-  const targets = pagesNeedingOcr(args.extraction, { includeQuality: qualityOcrEnabled });
+  const targets = pagesNeedingOcr(args.extraction, { includeQuality: qualityOcrEnabled, math: args.math });
   assertIngestLimit(targets.length, MAX_OCR_PAGES, "OCR pages");
   if (!targets.length) return cover(args.extraction, [], true);
 
@@ -322,7 +328,7 @@ async function applyOcr(args: {
     buffer: args.buffer,
     targetPages: targets,
     transcribePage: ({ pdf, pageNumber }) =>
-      ocrPagePdf({ pdf, filename: `${args.filename}-p${pageNumber}`, timeoutMs: remainingTime() })
+      ocrPagePdf({ pdf, filename: `${args.filename}-p${pageNumber}`, timeoutMs: remainingTime(), math: args.math })
   });
   return cover(recovered.extraction, recovered.failedPages, true);
 }

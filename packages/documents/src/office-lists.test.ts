@@ -20,7 +20,7 @@ const run = (text: string, raised = false) => `<w:r>${raised ? '<w:rPr><w:vertAl
 const plain = (...runs: string[]) => `<w:p>${runs.join("")}</w:p>`;
 const item = (numId: number, text: string, at = 0) => `<w:p><w:pPr><w:numPr><w:ilvl w:val="${at}"/><w:numId w:val="${numId}"/></w:numPr></w:pPr>${run(text)}</w:p>`;
 
-async function read(body: string) {
+async function read(body: string, math = true) {
   const zip = new JSZip();
   const xml = '<?xml version="1.0"?>';
   zip.file("[Content_Types].xml", `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${TYPES}</Types>`);
@@ -29,7 +29,7 @@ async function read(body: string) {
   zip.file("word/document.xml", `${xml}<w:document ${W}><w:body>${body}</w:body></w:document>`);
   zip.file("word/numbering.xml", `${xml}<w:numbering ${W}>${NUMBERING}</w:numbering>`);
   zip.file("word/styles.xml", `${xml}<w:styles ${W}>${STYLES}</w:styles>`);
-  return (await extractDocx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text.split(/\n+/);
+  return (await extractDocx(await zip.generateAsync({ type: "arraybuffer" }), { math })).pages[0]!.text.split(/\n+/);
 }
 
 test("Word's own numbering keeps each problem's number, even across a heading", async () => {
@@ -56,7 +56,7 @@ test("slides keep their numbers and powers too", async () => {
   const numbered = (text: string, extra = "") => `<a:p><a:pPr><a:buAutoNum type="arabicPeriod"${extra}/></a:pPr>${text}</a:p>`;
   const words = (text: string, baseline = "") => `<a:r><a:rPr lang="en-US"${baseline}/><a:t>${text}</a:t></a:r>`;
   zip.file("ppt/slides/slide1.xml", `<p:sld><p:sp><p:txBody>${numbered(words("3x = 15"))}${numbered(words("x") + words("2", ' baseline="30000"') + words(" = 9"))}</p:txBody></p:sp><p:sp><p:txBody><a:p>${words("Homework")}</a:p>${numbered(words("x = 1"), ' startAt="4"')}</p:txBody></p:sp></p:sld>`);
-  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "1. 3x = 15\n2. x^2 = 9\nHomework\n4. x = 1");
+  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }), { math: true })).pages[0]!.text, "1. 3x = 15\n2. x^2 = 9\nHomework\n4. x = 1");
 });
 
 const cell = (...paragraphs: string[]) => `<w:tc>${paragraphs.join("")}</w:tc>`;
@@ -82,5 +82,13 @@ test("slide tables follow the same rules", async () => {
   const slideCell = (text: string) => `<a:tc><a:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></a:txBody></a:tc>`;
   const row = (...cells: string[]) => `<a:tr h="1">${cells.map(slideCell).join("")}</a:tr>`;
   zip.file("ppt/slides/slide1.xml", `<p:sld><p:graphicFrame><a:tbl>${row("Planet", "Moons")}${row("Mars &amp; Co", "2")}</a:tbl></p:graphicFrame><p:graphicFrame><a:tbl>${row("1.", "3x = 6")}${row("2. x &lt; 4", "3. x = 1")}</a:tbl></p:graphicFrame></p:sld>`);
-  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "Planet | Moons\nMars & Co | 2\n1. 3x = 6\n2. x < 4\n3. x = 1");
+  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }), { math: true })).pages[0]!.text, "Planet | Moons\nMars & Co | 2\n1. 3x = 6\n2. x < 4\n3. x = 1");
+});
+
+test("with math reading off, files read the way they did before it", async () => {
+  const zip = new JSZip();
+  zip.file("ppt/slides/slide1.xml", `<p:sld><p:txBody><a:p><a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr><a:r><a:t>x</a:t></a:r><a:r><a:rPr baseline="30000"/><a:t>2</a:t></a:r></a:p></p:txBody></p:sld>`);
+  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "x2");
+  const body = item(1, "3x = 6") + plain(run("x"), run("2", true)) + table([cell(say("Mars")), cell(say("2"))]);
+  assert.deepEqual(await read(body, false), ["- 3x = 6x2", "Mars", " | 2", " |"].map((line) => line.trim()));
 });

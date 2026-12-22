@@ -47,7 +47,7 @@ test("a second column keeps its own problem number on its own line", () => {
 
 test("a PDF typeset by a browser reads as it looks", async () => {
   const file = readFileSync(new URL("../../../fixtures/math/synthetic-typeset-practice.pdf", import.meta.url));
-  const { pages } = await extractPdf(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+  const { pages } = await extractPdf(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, { math: true });
   const text = lines(pages[0]!.text)!;
   for (const line of ["1. 2(x − 3) + 4 = 3x/2 − 1", "2. (2/3)x = 8", "3. x^2 = 9", "4. 2 1/3 + 1 1/2 =", "5. (x + 1)/4 = (x − 2)/3", "(1/2)/3 =", "Algebra Practice", "12 15", "14 20"]) {
     assert.ok(text.includes(line), `${line} is missing from:\n${text.join("\n")}`);
@@ -95,11 +95,11 @@ test("a Word worksheet keeps its equations", async () => {
     paragraph(text("1. ") + equation(mr("x+") + mf(mr("1"), mr("2")) + mr("=3"))) +
       paragraph(`<m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr>${equation(mr("5x=20"))}</m:oMathPara>`)
   );
-  assert.deepEqual(lines((await extractDocx(file)).pages[0]!.text), ["1. x+1/2=3", "5x=20"]);
+  assert.deepEqual(lines((await extractDocx(file, { math: true })).pages[0]!.text), ["1. x+1/2=3", "5x=20"]);
 });
 
 test("a slide keeps its equations, once", async () => {
   const zip = new JSZip();
   zip.file("ppt/slides/slide1.xml", `<p:sld><mc:AlternateContent><mc:Choice Requires="a14"><p:sp><a:p><a:r><a:t>Solve </a:t></a:r><a14:m>${equation(mr("3x=15"))}</a14:m></a:p></p:sp></mc:Choice><mc:Fallback><p:sp><a:p><a:r><a:t>Solve </a:t></a:r></a:p></p:sp></mc:Fallback></mc:AlternateContent></p:sld>`);
-  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }))).pages[0]!.text, "Solve 3x=15");
+  assert.equal((await extractPptx(await zip.generateAsync({ type: "arraybuffer" }), { math: true })).pages[0]!.text, "Solve 3x=15");
 });

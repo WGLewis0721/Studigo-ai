@@ -1,5 +1,5 @@
 /** Program flags. The rule and the registry are in docs/program/FLAGS.md. Server only. */
-export type ProgramFlag = "STUDIGO_MATH_COACH";
+export type ProgramFlag = "STUDIGO_MATH_COACH" | "STUDIGO_DOCUMENT_MATH";
 
 export function programFlag(name: ProgramFlag, env: Record<string, string | undefined> = process.env): boolean {
   if (env[name] === "1") return true;

@@ -3,13 +3,17 @@ import type { Response, ResponseCreateParamsNonStreaming } from "openai/resource
 import { executeAdmittedOcrRequest, ocrAdmissionMeter } from "./ocr-admission";
 import { ProviderWorkBudgetError } from "./provider-budget";
 
-const OCR_PROMPT = [
+const MATH_RULES = [
+  "Write each math problem on one line, the way a student would type it: 3x/2 or (x + 1)/4 for a stacked fraction, 2 1/3 for a mixed number, x^2 for a small raised number. Keep every sign, and keep problem numbers.",
+  "If you are not sure of a number, letter, or sign in a math problem, write your best reading and put [?] right after that one character. Never solve or fix a problem, even if it looks wrong.",
+  "If someone wrote answers by hand on a printed page, put each one on its own line that starts with 'Handwritten:'."
+];
+
+const ocrPrompt = (math = false) => [
   "Transcribe all readable text from this scanned study material, in reading order.",
   "Preserve headings, numbered lists, bullet lists, and table rows as plain text.",
   "Describe a diagram or figure in one short bracketed line only when it carries information the text does not, e.g. [Diagram: water cycle with labelled evaporation and condensation].",
-  "Write each math problem on one line, the way a student would type it: 3x/2 or (x + 1)/4 for a stacked fraction, 2 1/3 for a mixed number, x^2 for a small raised number. Keep every sign, and keep problem numbers.",
-  "If you are not sure of a number, letter, or sign in a math problem, write your best reading and put [?] right after that one character. Never solve or fix a problem, even if it looks wrong.",
-  "If someone wrote answers by hand on a printed page, put each one on its own line that starts with 'Handwritten:'.",
+  ...(math ? MATH_RULES : []),
   "Do not summarize, correct, translate, or add anything that is not on the page.",
   "Mark unreadable words as [illegible]; never guess missing words.",
   "If the page has no readable text, reply with exactly: NO_TEXT",
@@ -84,6 +88,7 @@ export async function ocrPagePdf(args: {
   pdf: Uint8Array;
   filename: string;
   timeoutMs?: number;
+  math?: boolean;
 }): Promise<string> {
   assertOcrCapability();
   return requestOcr({
@@ -93,7 +98,7 @@ export async function ocrPagePdf(args: {
       {
         role: "user",
         content: [
-          { type: "input_text", text: OCR_PROMPT },
+          { type: "input_text", text: ocrPrompt(args.math) },
           {
             type: "input_file",
             filename: args.filename.endsWith(".pdf") ? args.filename : `${args.filename}.pdf`,
@@ -109,6 +114,7 @@ export async function ocrImage(args: {
   bytes: Uint8Array;
   mimeType: string;
   timeoutMs?: number;
+  math?: boolean;
 }): Promise<string> {
   assertOcrCapability();
   return requestOcr({
@@ -118,7 +124,7 @@ export async function ocrImage(args: {
       {
         role: "user",
         content: [
-          { type: "input_text", text: OCR_PROMPT },
+          { type: "input_text", text: ocrPrompt(args.math) },
           {
             type: "input_image",
             detail: "high",

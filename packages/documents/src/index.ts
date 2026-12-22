@@ -1,7 +1,8 @@
 import {
   ALLOWED_MIME_TYPES,
   MAX_UPLOAD_BYTES,
-  type ExtractionResult
+  type ExtractionResult,
+  type ReadingOptions
 } from "./types";
 import {
   extractDocx,
@@ -108,19 +109,19 @@ export function isImageMimeType(mimeType: string) {
 export async function extractDocument(args: {
   mimeType: string;
   buffer: ArrayBuffer;
-}): Promise<ExtractionResult> {
+} & ReadingOptions): Promise<ExtractionResult> {
   switch (args.mimeType) {
     case "application/pdf":
-      return extractPdf(args.buffer);
+      return extractPdf(args.buffer, args);
     case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
       assertSafeZip(args.buffer);
-      return extractDocx(args.buffer);
+      return extractDocx(args.buffer, args);
     case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
       assertSafeZip(args.buffer);
-      return extractPptx(args.buffer);
+      return extractPptx(args.buffer, args);
     case "text/plain":
     case "text/markdown":
-      return extractPlainText(new TextDecoder().decode(args.buffer));
+      return extractPlainText(new TextDecoder().decode(args.buffer), args);
     default:
       if (isImageMimeType(args.mimeType)) {
         return { pages: [{ pageNumber: 1, text: "" }], pageCount: 1, pageLabel: "page", ocrPageCount: 0 };
