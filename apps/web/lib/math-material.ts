@@ -15,21 +15,33 @@ export type NumberedLine = { number: number; text: string };
 export type MaterialProblem = NumberedLine & { read: ProblemResult; chunk: RetrievedChunk };
 
 const NUMBERED = /^\s*(?:(?:problem|question|exercise|no\.?|#)\s*)?(\d{1,3})\s*[.):]\s+(\S.*)$/i;
+const NUMBER_ALONE = /^\s*\d{1,3}\s*[.)]\s*$/;
 const NEXT_ON_LINE = /\s+(?=(\d{1,3})[.)]\s+\S)/g;
+
+/** Where the next problem starts on the same line. The "3)" in "2(x − 3) + 4" closes a parenthesis, so it is not one. */
+function nextStart(body: string, number: number): number | undefined {
+  const starts = [...body.matchAll(NEXT_ON_LINE)].filter((candidate) => {
+    const before = body.slice(0, candidate.index);
+    return Number(candidate[1]) > number && Number(candidate[1]) <= number + 10 && before.split("(").length <= before.split(")").length;
+  });
+  return (starts.find((candidate) => Number(candidate[1]) === number + 1) ?? starts[0])?.index;
+}
 
 /** The numbered items on a page, including several printed on one line. */
 export function numberedLines(content: string): NumberedLine[] {
   const found: NumberedLine[] = [];
-  for (const raw of content.split(/\r?\n/)) {
-    let rest = raw;
+  const lines = content.split(/\r?\n/);
+  for (const [at, raw] of lines.entries()) {
+    const under = lines[at + 1]?.trim();
+    let rest = NUMBER_ALONE.test(raw) && under && !NUMBERED.test(under) && !NUMBER_ALONE.test(under) ? `${raw.trim()} ${under}` : raw;
     while (rest) {
       const match = rest.match(NUMBERED);
       if (!match) break;
       const number = Number(match[1]);
       const body = match[2]!;
-      const cut = [...body.matchAll(NEXT_ON_LINE)].find((candidate) => Number(candidate[1]) > number && Number(candidate[1]) <= number + 10);
-      found.push({ number, text: (cut ? body.slice(0, cut.index) : body).trim() });
-      rest = cut ? body.slice(cut.index).trim() : "";
+      const cut = nextStart(body, number);
+      found.push({ number, text: body.slice(0, cut).trim() });
+      rest = cut === undefined ? "" : body.slice(cut).trim();
     }
   }
   return found;
