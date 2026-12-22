@@ -135,17 +135,24 @@ export function embeddingModel() {
   );
 }
 
+const SHORT_ANSWER_TOKENS = 1200;
+/** The most any one call may write. The admission budget refuses more. */
+export const MAX_ANSWER_TOKENS = 4096;
+
 /**
  * Fields every Responses API call carries. The Responses API stores responses
  * by default; direct OpenAI calls opt out so learner material and answers are
  * not retained as stored responses (SECURITY_AUDIT_CHECKLIST LLM02-02). Nothing
  * in Studigo reads a stored response back. Gateway and Ollama transports are
  * left unchanged until their handling of the field is verified.
+ *
+ * `room` is for answers that are lists: a full quiz or topic map does not fit
+ * in the default and would be cut off. An operator's own limit always wins.
  */
-export function responseOptions(): { store?: false; max_output_tokens?: number } {
-  const cap = Number(process.env.STUDIGO_MAX_OUTPUT_TOKENS || 1200);
+export function responseOptions(room = SHORT_ANSWER_TOKENS): { store?: false; max_output_tokens?: number } {
+  const cap = Number(process.env.STUDIGO_MAX_OUTPUT_TOKENS || Math.min(MAX_ANSWER_TOKENS, Math.max(SHORT_ANSWER_TOKENS, room)));
   if (process.env.STUDIGO_AI_ADMISSION === "1" &&
-      (!Number.isSafeInteger(cap) || cap < 1 || cap > 4096)) {
+      (!Number.isSafeInteger(cap) || cap < 1 || cap > MAX_ANSWER_TOKENS)) {
     throw new Error("Invalid or unbounded model output token cap");
   }
   const limited = Number.isFinite(cap) && cap > 0 ? { max_output_tokens: Math.floor(cap) } : {};

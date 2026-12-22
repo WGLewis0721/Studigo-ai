@@ -514,7 +514,9 @@ export function practicePromptForFollowup(message: string, prompts: string[]): s
 
 export type GenerateQuizQuestionsFn = typeof generateQuizQuestions;
 
-const MAX_GENERATION_ATTEMPTS = 5;
+const MAX_GENERATION_ATTEMPTS = 3;
+/** The most questions one answer has room for before the model is cut off. */
+const MAX_QUESTIONS_PER_CALL = MAX_PRACTICE_COUNT + 2;
 
 export async function buildPracticeQuestionSet(args: {
   chunks: RetrievedChunk[];
@@ -535,7 +537,7 @@ export async function buildPracticeQuestionSet(args: {
     const remaining = args.count - result.length;
     // Ask for headroom so filtering duplicates still leaves enough to reach
     // the requested count; grow the ask on each retry as material runs thin.
-    const requestCount = Math.min(MAX_PRACTICE_COUNT * 2, remaining + remaining * attempt + 2);
+    const requestCount = Math.min(MAX_QUESTIONS_PER_CALL, remaining + remaining * attempt + 2);
 
     // eslint-disable-next-line no-await-in-loop -- each attempt depends on how many unique items the previous one produced
     const batch = await generate({
