@@ -3,6 +3,7 @@ import { loadStudyEvidence } from "@/lib/study-evidence";
 import { requireUser } from "@/lib/auth";
 import { getRoom, getRoomReadiness, listDocuments, listTopics } from "@/lib/rooms";
 import { RoomWorkspace } from "@/components/room/workspace";
+import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,17 @@ export default async function RoomPage({
     loadStudyEvidence(roomId)
   ]);
 
+  // Learn → Explore is the production default for every authenticated,
+  // owned Study Room. No query parameter or per-room enrollment is required.
+  // The mission API/SQL independently enforce ownership, source revision,
+  // and idempotent learner progress. No learner data migration is necessary.
+  const phase3Learn = true;
+  const phase3FoundationUi = phase3UiEnabledForRoom(
+    room.id,
+    process.env.PHASE3_UI_ROOM_IDS,
+    process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1"
+  );
+
   return (
     <RoomWorkspace
       room={room}
@@ -42,6 +54,8 @@ export default async function RoomPage({
       topics={topics}
       readiness={readiness}
       initialMode={mode}
+      phase3Learn={phase3Learn}
+      phase3FoundationUi={phase3FoundationUi}
       {...studyEvidence}
     />
   );

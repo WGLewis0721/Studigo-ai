@@ -20,14 +20,15 @@ function formatTestDate(value: string | null) {
   return `${days} day${days === 1 ? "" : "s"} to ${label}`;
 }
 
-/** What Home leads with, from the focus room's real state. If that cannot be read, Home still says which room is next. */
+/** The next-up card remains a truthful room action while Guided Learn is paused. */
 async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>): Promise<HomeNext | null> {
   const now = Date.now();
   const room = pickFocusRoom(rooms, now);
   if (!room) return null;
   try {
     const [topics, readiness, study] = await Promise.all([listTopics(room.id), getRoomReadiness(room.id), loadStudyEvidence(room.id)]);
-    return buildHomeNext(room, rankWeakAreas(topics, study.evidence, study.asOf), readiness, now);
+    const next = buildHomeNext(room, rankWeakAreas(topics, study.evidence, study.asOf), readiness, now);
+    return next;
   } catch {
     return buildHomeNext(room, [], { topicCount: 0, practicedTopicCount: 0, masteredCount: 0 }, now);
   }

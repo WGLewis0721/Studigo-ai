@@ -42,6 +42,13 @@ html:has(.home) { scroll-behavior: smooth; }
 .home .keycap { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--tone-on); background-color: var(--tone-key); background-image: var(--gloss); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .14), 0 6px 14px -6px var(--tone-glow); }
 .home .keycap svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
+/* UX foundations: accessible keyboard entry, visible focus, predictable anchor targets. */
+.home .homeSkipLink { position: fixed; top: -100px; left: 18px; z-index: 100; padding: 12px 16px; min-height: 44px; border-radius: 12px; background: var(--white); font-weight: 700; box-shadow: var(--lift-2); }
+.home .homeSkipLink:focus-visible { top: 12px; }
+.home :is(a, button, summary):focus-visible { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+.home :is(section[id], main[id]) { scroll-margin-top: 104px; }
+.home .faqList summary { min-height: 48px; }
+
 /* ---------- nav: a frosted capsule ---------- */
 .home .nav {
   position: fixed; top: 14px; left: 50%; z-index: 60; width: min(1160px, calc(100% - 28px)); transform: translateX(-50%);
@@ -50,10 +57,9 @@ html:has(.home) { scroll-behavior: smooth; }
   box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), 0 12px 30px -18px rgba(20, 27, 45, .4);
   transition: transform .4s var(--ease-out), opacity .3s ease;
 }
-.home .wordmark { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 800; font-size: 1.3rem; letter-spacing: -.04em; }
-.home .wmLed { width: 10px; height: 10px; border-radius: 50%; background: var(--tangerine); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tangerine) 28%, transparent), 0 0 12px var(--tangerine); }
+/* The official wordmark belongs in the hero, not in the nav. */
 .home .navLinks { display: flex; gap: 4px; margin-left: auto; }
-.home .navLinks a, .home .navSign { padding: 9px 13px; border-radius: 12px; text-decoration: none; font-size: .9rem; font-weight: 600; color: var(--ink-2); }
+.home .navLinks a, .home .navSign { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 13px; border-radius: 12px; text-decoration: none; font-size: .9rem; font-weight: 600; color: var(--ink-2); }
 .home .navLinks a:hover, .home .navSign:hover { background: var(--snow-2); color: var(--ink); }
 .home .navCta { min-height: 42px; padding: 0 18px; font-size: .9rem; }
 
@@ -61,13 +67,20 @@ html:has(.home) { scroll-behavior: smooth; }
 .home .hero { --room: var(--teal); position: relative; padding: clamp(120px, 15vh, 168px) 0 clamp(48px, 7vw, 96px); }
 .home .hero[data-room="blueberry"] { --room: var(--blueberry); } .home .hero[data-room="grape"] { --room: var(--grape); }
 .home .hero[data-room="kiwi"] { --room: var(--kiwi); } .home .hero[data-room="berry"] { --room: var(--berry); }
-.home .heroGrid { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, .78fr); gap: clamp(24px, 5vw, 72px); align-items: center; }
+.home .heroGrid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: clamp(16px, 2.2vw, 32px); align-items: center; }
 .home .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: .74rem; font-weight: 600; letter-spacing: .06em; color: var(--ink-2); }
 .home .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--tangerine); box-shadow: 0 0 0 3px color-mix(in oklab, var(--tangerine) 25%, transparent); }
-.home .heroTitle { margin: 22px 0 0 !important; font-size: clamp(2.7rem, 5.05vw, 4.7rem); line-height: .96; letter-spacing: -.05em !important; }
-.home .heroTitle span { display: block; }
-.home .heroTitle em { font-style: normal; color: var(--tangerine-ink); background: linear-gradient(transparent 68%, color-mix(in oklab, var(--tangerine) 34%, transparent) 68% 92%, transparent 92%); padding: 0 .06em; margin: 0 -.06em; }
-.home .lede { margin: 26px 0 0; max-width: 50ch; color: var(--ink-2); font-size: 1.14rem; line-height: 1.6; }
+/* One official logo, then a friendly invitation. Keep the phone column untouched. */
+.home .heroLogo { margin-top: 18px; width: min(100%, 660px); }
+.home .heroWordmark { display: block; width: 100%; height: auto; }
+.home .heroTitle { margin: 10px 0 0 !important; font-size: clamp(2.5rem, 4.45vw, 4.3rem); line-height: 1.04; letter-spacing: -.055em !important; }
+.home .heroInvite {
+  display: table; margin: 6px 0 0; max-width: 100%;
+  font-family: var(--display); font-size: clamp(1.8rem, 3.4vw, 2.8rem); font-weight: 800;
+  line-height: 1.1; letter-spacing: -.04em; color: #46539a;
+  background: linear-gradient(transparent 80%, color-mix(in oklab, var(--tangerine) 34%, transparent) 80% 96%, transparent 96%);
+}
+.home .lede { margin: 20px 0 0; max-width: 50ch; color: var(--ink-2); font-size: 1.14rem; line-height: 1.6; }
 .home .heroActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 30px; }
 .home .heroCta { min-height: 56px; padding: 0 26px; border-radius: 17px; font-size: 1.04rem; }
 /* The spec table: the page reads a little like a product catalogue. */
@@ -76,7 +89,7 @@ html:has(.home) { scroll-behavior: smooth; }
 .home .spec dt { font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: .1em; color: var(--muted); }
 .home .spec dd { margin: 0; font-size: .95rem; font-weight: 600; color: var(--ink-2); }
 .home .shells { display: flex; flex-wrap: wrap; gap: 6px; }
-.home .shells button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; cursor: pointer; background: var(--white); font-size: .8rem; font-weight: 700; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hairline-strong); transition: box-shadow .2s ease, transform .2s var(--ease-spring); }
+.home .shells button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; cursor: pointer; background: var(--white); font-size: .8rem; font-weight: 700; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hairline-strong); transition: box-shadow .2s ease, transform .2s var(--ease-spring); }
 .home .shells i { width: 16px; height: 16px; border-radius: 6px; background-color: var(--tone); background-image: var(--gloss); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 -1px 0 rgba(0, 0, 0, .15); }
 .home .shells button[aria-checked="true"] { color: var(--ink); box-shadow: inset 0 0 0 2px var(--tone), 0 6px 14px -8px var(--tone-glow); transform: translateY(-1px); }
 
@@ -88,8 +101,40 @@ html:has(.home) { scroll-behavior: smooth; }
 }
 .home .plinth::before, .home .plinth::after { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 1px dashed color-mix(in oklab, var(--room) 45%, white); opacity: .8; }
 .home .plinth::after { inset: -6%; border-style: solid; opacity: .35; }
-.home .phoneFrame { position: relative; z-index: 2; width: 350px; aspect-ratio: 417 / 876; border-radius: 56px; filter: drop-shadow(0 40px 50px rgba(20, 27, 45, .28)) drop-shadow(0 12px 16px rgba(20, 27, 45, .14)); will-change: transform; }
-.home .phoneFrame iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 56px; background: #0d1016; color-scheme: light; }
+/* Real Study Room remains interactive inside a distinct iPhone enclosure.
+   Hardware belongs to the homepage, not to signed-in Study Rooms. */
+.home .phoneFrame {
+  position: relative; z-index: 2; width: 354px; aspect-ratio: 417 / 876;
+  padding: 8px; border: 3px solid #111722; border-radius: 58px;
+  background: #111722; box-shadow: inset 0 0 0 1px #59616b;
+  filter: drop-shadow(0 40px 50px rgba(20, 27, 45, .28)) drop-shadow(0 12px 16px rgba(20, 27, 45, .14));
+  will-change: transform;
+}
+.home .phoneGlass {
+  position: relative; display: flex; flex-direction: column; width: 100%; height: 100%;
+  overflow: hidden; border-radius: 46px; background: var(--room, #1fc3b6);
+}
+.home .phoneStatus {
+  position: relative; z-index: 1; flex: 0 0 44px; display: flex; align-items: flex-end;
+  justify-content: space-between; padding: 0 19px 9px 24px;
+  background: var(--room, #1fc3b6); color: #0b1827;
+  font: 700 13px/1 system-ui, -apple-system, sans-serif;
+  pointer-events: none;
+}
+.home .phoneIsland {
+  position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+  width: 96px; height: 27px; border-radius: 999px; background: #07090d;
+}
+.home .phoneSignals { display: inline-flex; align-items: center; gap: 4px; }
+.home .phoneFrame iframe {
+  position: relative; flex: 1 1 0; display: block; width: 100%; min-height: 0;
+  border: 0; border-radius: 0; background: var(--room, #1fc3b6); color-scheme: light;
+}
+.home .phoneHomeBar {
+  position: absolute; bottom: 6px; left: 50%; z-index: 5; transform: translateX(-50%);
+  width: 108px; height: 4px; border-radius: 999px; background: #242b37; opacity: .8;
+  pointer-events: none;
+}
 .home .float { position: absolute; z-index: 3; display: grid; gap: 2px; width: max-content; max-width: 204px; padding: 10px 14px; border-radius: 14px; background: var(--white); font-size: .86rem; box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), 0 18px 30px -18px rgba(20, 27, 45, .45); animation: floaty 7s ease-in-out infinite; }
 .home .float small { font-family: var(--mono); font-size: .6rem; font-weight: 600; letter-spacing: .08em; color: var(--tangerine-ink); }
 .home .floatGuide { right: calc(50% + 150px); top: 2%; border-left: 6px solid var(--tangerine); border-radius: 6px 14px 14px 6px; }
@@ -131,32 +176,46 @@ html:has(.home) { scroll-behavior: smooth; }
 @media (pointer: coarse) { .home .fineOnly { display: none; } .home .coarseOnly { display: inline; } }
 
 /* ---------- modes: the device stays put, the room changes color ---------- */
-.home .modesGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 6vw, 96px); align-items: start; }
+.home .modesGrid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(28px, 6vw, 96px); align-items: start; }
 .home .modeSteps { list-style: none; margin: 0; padding: 0; }
-.home .modeStep { display: grid; align-content: center; min-height: 68vh; padding: 24px 0; border-top: 1px solid var(--hairline); opacity: .32; transition: opacity .4s ease; }
+.home .modeStep { display: grid; align-content: center; min-height: 68vh; padding: 24px 0; border-top: 1px solid var(--hairline); opacity: .82; transition: opacity .4s ease; }
 .home .modeStep.on { opacity: 1; }
 .home .modeNum { font-family: var(--mono); font-size: .74rem; font-weight: 600; letter-spacing: .1em; color: var(--tone-ink); }
-.home .modeStep h3 { margin: 10px 0 8px !important; font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: .96; }
-.home .modeStep.on h3 { color: var(--tone-ink); }
-.home .modeText p { margin: 0; max-width: 24ch; color: var(--ink-2); font-size: 1.3rem; line-height: 1.35; font-weight: 500; }
+.home .modeName { display: block; margin: 10px 0 8px; font-family: var(--display); font-weight: 800; letter-spacing: -.04em; font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: .96; }
+.home .modeStep.on .modeName { color: var(--tone-ink); }
+.home .modeDescription { display: block; margin: 0; max-width: 24ch; color: var(--ink-2); font-size: 1.3rem; line-height: 1.35; font-weight: 500; }
 .home .modesGrid.pinned .modeStep .modeScreen { display: none; }
-.home .modeStage { position: sticky; top: calc(50vh - 290px); display: none; }
+.home .modeStage { position: sticky; top: max(96px, calc(50vh - 260px)); display: none; }
 .home .modesGrid.pinned .modeStage { display: block; }
 .home .modeDevice {
-  --th-line: color-mix(in oklab, var(--teal) 34%, white);
-  width: min(380px, 100%); margin-inline: auto; padding: 10px; border-radius: 44px; background: var(--teal);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 50px 70px -36px rgba(20, 27, 45, .5), 0 16px 24px -14px rgba(20, 27, 45, .3);
+  position: relative; isolation: isolate;
+  width: min(760px, 100%); margin-inline: auto; padding: 12px;
+  border: 7px solid #222938; border-radius: 36px; background: #161d2b;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3),
+    0 48px 70px -38px rgba(20,27,45,.44), 0 12px 22px -12px rgba(20,27,45,.28);
 }
-.home .mdBar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 34px 34px 0 0; background: color-mix(in oklab, var(--teal) 20%, white); font-weight: 900; }
-.home .mdBar span { margin-left: auto; padding: 5px 12px; border-radius: 999px; background: var(--white); color: var(--tone-ink); font-family: var(--display); font-size: .86rem; font-weight: 800; box-shadow: inset 0 0 0 1.5px var(--tone); transition: color .3s ease, box-shadow .3s ease; }
-.home .mdRail { display: flex; align-items: center; justify-content: center; gap: 12px; height: 26px; background-color: var(--tone-key); color: var(--tone-on); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), inset 0 -1px 0 rgba(20, 27, 45, .14); transition: background-color .35s ease, color .35s ease; }
-.home .mdHost { height: 380px; overflow: hidden; padding: 18px 16px; background: color-mix(in oklab, var(--teal) 8%, white); }
-.home .mdChin { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border-radius: 0 0 34px 34px; background: color-mix(in oklab, var(--teal) 20%, white); color: var(--ink-2); }
-.home .mdChin .railLed { background: var(--tone-key); box-shadow: 0 0 8px var(--tone); }
-.home .mdGrille { margin-left: auto; width: 54px; height: 10px; border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(20, 27, 45, .28) 0 3px, transparent 3px 7px); }
-.home .modeScreen, .home .mdHost > .modeScreenCopy { display: grid; gap: 10px; align-content: start; }
-.home .mdHost > .modeScreenCopy { animation: screenIn .45s var(--ease-out) backwards; }
-@keyframes screenIn { from { opacity: 0; transform: translateY(14px); } }
+/* Keep landscape iPad proportions without presenting the mobile app at
+    full-size: a larger iframe viewport is rendered at 80% inside the bezel.
+    Unlike zooming the page content, this preserves the real Study Room CSS. */
+ .home .modeTabletViewport {
+  width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 18px;
+  background: var(--snow);
+}
+.home .modeTabletScreen {
+  display: block; width: 125%; height: 125%; min-height: 0; aspect-ratio: auto;
+  border: 0; border-radius: 0; background: var(--snow); color-scheme: light;
+  transform: scale(.8); transform-origin: top left;
+}
+.home .modeTabletCamera {
+  position: absolute; top: 50%; left: 4px; transform: translateY(-50%);
+  width: 3px; height: 3px; border-radius: 50%; background: #5e6d83;
+}
+.home .modeTabletHome { display: none; }
+.home .modeStageCaption { margin: 14px auto 0; max-width: 40ch; text-align: center; color: var(--ink-2); font-size: .86rem; }
+.home .modeChoose { display: block; width: 100%; padding: 8px; margin: -8px; border: 0; border-radius: 14px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.home .modeChoose:focus-visible { outline-offset: 7px; }
+.home .modeChoose[aria-pressed="true"] .modeName { color: var(--tone-ink); }
+.home .modeScreen { display: grid; gap: 10px; align-content: start; }
 .home .modeStep .modeScreen { margin-top: 26px; padding: 18px 16px; border-radius: 26px; background: color-mix(in oklab, var(--teal) 8%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--teal) 34%, white); max-width: 420px; }
 .home .msBubble { max-width: 88%; padding: 9px 14px 10px; border-radius: 19px 19px 19px 5px; background: var(--white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--teal) 34%, white); font-size: 1rem; line-height: 1.34; }
 .home .msBubble p { margin: 4px 0 0; }
@@ -331,14 +390,15 @@ html:has(.home) { scroll-behavior: smooth; }
 
 /* ---------- small screens: the same page, recomposed ---------- */
 @media (max-width: 960px) {
-  .home .navLinks, .home .navSign { display: none; }
-  .home .nav { padding-left: 16px; }
+  .home .navSign { display: none; }
+  .home .navLinks a:not(:first-child) { display: none; }
+  .home .nav { padding-left: 12px; }
   .home .navCta { margin-left: auto; }
   .home .hero { padding-top: 104px; }
   .home .heroGrid, .home .meetGrid, .home .modesGrid, .home .sourcesGrid, .home .masteryGrid, .home .faqGrid, .home .ctaGrid { grid-template-columns: minmax(0, 1fr); }
   .home .heroProduct { min-height: 0; padding: 82px 0 56px; }
-  .home .phoneFrame { width: min(330px, 82vw); border-radius: 13vw; }
-  .home .phoneFrame iframe { border-radius: inherit; }
+  .home .phoneFrame { width: min(354px, 82vw); border-radius: 13vw; }
+  .home .phoneGlass { border-radius: calc(13vw - 12px); }
   .home .floatGuide { left: 0; right: auto; top: 0; max-width: 184px; } .home .floatCite { left: auto; right: 0; top: 20px; } .home .floatLive { left: 0; right: auto; bottom: 6px; max-width: none; }
   .home .loop ol { grid-template-columns: minmax(0, 1fr); }
   .home .loop li { grid-template-columns: 40px minmax(0, 1fr); gap: 2px 16px; padding: 18px 0; border-left: 0; border-top: 1px solid var(--hairline); }
@@ -346,8 +406,12 @@ html:has(.home) { scroll-behavior: smooth; }
   .home .loop .keycap { grid-row: 1 / span 3; }
   .home .loopNum { margin-top: 0; }
   .home .meetScreen { max-width: 440px; border-radius: 44px; justify-self: center; width: 100%; }
-  .home .modeStep { min-height: 0; opacity: 1; padding: 34px 0; }
-  .home .modeText p { max-width: none; font-size: 1.12rem; }
+  .home .modeStep { min-height: 0; opacity: 1; padding: 14px 0; }
+  .home .modesGrid.pinned .modeStage { position: relative; top: auto; }
+  .home .modeDevice { max-width: 760px; border-radius: 25px; padding: 9px; border-width: 5px; }
+  .home .modeTabletViewport { border-radius: 14px; }
+  .home .modeChoose { min-height: 60px; }
+  .home .modeDescription { max-width: none; font-size: 1.12rem; }
   .home .sources, .home .cta { border-radius: 30px; }
   .home .sourceBay { padding: 12px; border-radius: 24px; }
   .home .sourceBay li { grid-template-columns: 30px minmax(0, 1fr); gap: 2px 12px; }
@@ -366,6 +430,13 @@ html:has(.home) { scroll-behavior: smooth; }
   .home .spec > div { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .home .legend > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .home .float { font-size: .78rem; padding: 8px 11px; }
+}
+@media (max-width: 370px) {
+  /* Keep status icons clear of the Dynamic Island even when the marketing
+     phone is scaled down to fit a 320px-wide browser. */
+  .home .phoneStatus { padding-right: 12px; padding-left: 12px; }
+  .home .phoneIsland { width: 76px; height: 25px; }
+  .home .phoneSignals { gap: 2px; transform: scale(.84); transform-origin: right bottom; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:has(.home) { scroll-behavior: auto; }

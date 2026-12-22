@@ -1,10 +1,13 @@
+import { guardAiRequest } from "@/lib/ai-admission";
 import { generateQuizQuestions } from '@studigo/ai';
+import { parseAssessmentModes, TEST_QUESTION_COUNTS, type AssessmentMode } from '@/lib/practice-assessment';
 import { requireApiUser } from '@/lib/auth';
 import { createServiceSupabaseClient } from '@/lib/supabase/service';
 import { assertRoomAccess, markersToCitations, retrieveForRoom } from '@/lib/retrieval';
 import { allocateTestQuestions } from '@/lib/study-planning';
 import { readConfidence, readSelectedChoice } from '@/lib/grading';
 import { TOPIC_COLUMNS, type Topic } from '@/lib/rooms';
+import { selectPracticeTopics } from '@/lib/practice-topic-selection';
 export const runtime='nodejs';
 export const maxDuration=300;
 const SAFE_QUESTION_COLUMNS='id,kind,prompt,choices,difficulty,topic_id,test_position';
@@ -27,16 +30,21 @@ export async function GET(request: Request) {
   return Response.json({tests:tests??[]});
 }
 
-export async function POST(request: Request) {
+async function guardedPost(request: Request) {
   const {supabase,user,unauthorized}=await requireApiUser(); if(!user) return unauthorized;
   const body=await request.json().catch(()=>null);
-  if(typeof body?.roomId!=='string' || ![6,10,15,20].includes(body?.count)) return Response.json({error:'Choose a room and test length.'},{status:400});
+  if(typeof body?.roomId!=='string' || !(TEST_QUESTION_COUNTS as readonly number[]).includes(body?.count)) return Response.json({error:'Choose a room and test length.'},{status:400});
+  // Absent selection preserves existing saved clients. An explicit invalid selection is rejected.
+  const requestedKinds=body.kinds===undefined?null:parseAssessmentModes(body.kinds);
+  if(body.kinds!==undefined&&!requestedKinds) return Response.json({error:'Select one or more valid question types.'},{status:400});
   const room=await assertRoomAccess(supabase,body.roomId); if(!room) return Response.json({error:'Study Room not found.'},{status:404});
   const {data:rows,error}=await supabase.from('topics').select(TOPIC_COLUMNS).eq('room_id',body.roomId).eq('active',true);
   if(error) return Response.json({error:'Could not load the current study scope.'},{status:500});
   const topics=(rows??[]) as Topic[];
-  if(topics.length<2) return Response.json({error:'A full practice test needs at least two study topics. Add your study guide or use Quiz for one topic.'},{status:422});
-  const allocation=allocateTestQuestions(topics,body.count);
+  const selected=body.topicIds===undefined?topics:selectPracticeTopics(topics,body.topicIds);
+  if(!selected) return Response.json({error:'Select one or more current topics in this room.'},{status:400});
+  if(!selected.length) return Response.json({error:'Add a study topic before building a test.'},{status:422});
+  const allocation=allocateTestQuestions(selected,body.count);
   try {
     const questions: Array<Record<string,unknown>>=[];
     // Two at a time bounds model pressure while preserving deterministic positions.
@@ -47,7 +55,9 @@ export async function POST(request: Request) {
         // Rotate the format per topic so one test exercises recognition,
         // recall and explanation rather than twenty of the same shape.
         const kind=TEST_KIND_ROTATION[(offset+index)%TEST_KIND_ROTATION.length];
-        const generated=(await generateQuizQuestions({chunks,topicTitle:topic.title,objective:topic.objective??undefined,count,kind})).filter(q=>q.kind===kind&&q.sourceMarkers.length>0).slice(0,count);
+        const generated=(await generateQuizQuestions({chunks,topicTitle:topic.title,objective:topic.objective??undefined,count,...(requestedKinds?{kinds:requestedKinds}:{kind})})).filter(q=>
+          (requestedKinds?requestedKinds.includes(q.kind as AssessmentMode):q.kind===kind)&&q.sourceMarkers.length>0
+        ).slice(0,count);
         if(generated.length!==count) throw new Error(`Could not produce enough grounded questions for “${topic.title}”. Try again.`);
         return generated.map(q=>({topic_id:topic.id,kind:q.kind,prompt:q.prompt,choices:q.choices,correct_choice:q.correctChoice,
           expected_answer:q.expectedAnswer,accepted_answers:q.acceptedAnswers,explanation:q.explanation,difficulty:q.difficulty,citations:markersToCitations(q.sourceMarkers,chunks)}));
@@ -59,7 +69,7 @@ export async function POST(request: Request) {
       p_topics:allocation.map(a=>({id:a.topic.id,title:a.topic.title,objective:a.topic.objective,priority:a.topic.priority,questions:a.count})),p_questions:questions
     });
     if(saveError||!testId) throw new Error('The test could not be saved. The study scope may have changed; try again.');
-    return Response.json({testId,coveredTopics:allocation.length,totalTopics:topics.length},{status:201});
+    return Response.json({testId,coveredTopics:allocation.length,totalTopics:selected.length},{status:201});
   } catch(error) { return Response.json({error:error instanceof Error?error.message:'Could not build the test.'},{status:422}); }
 }
 
@@ -82,4 +92,8 @@ export async function PATCH(request: Request) {
   const {data:saved,error}=await createServiceSupabaseClient().from('practice_tests').update({draft_answers:answers}).eq('id',owned.id).eq('owner_id',user.id).eq('status','draft').select('id').maybeSingle();
   if(error||!saved) return Response.json({error:'This draft could not be saved. Reload the test.'},{status:409});
   return Response.json({saved:true});
+}
+
+export async function POST(request: Request) {
+  return guardAiRequest(request, "practice-test-generate", guardedPost);
 }

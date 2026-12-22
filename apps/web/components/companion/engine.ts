@@ -1,8 +1,9 @@
 import {
-  LINES, MAX_SCALE, MIN_SCALE, MIRRORED, WINDOW, WINDOW_POSES, chooseDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
+  LINES, MAX_SCALE, MIN_SCALE, MIRRORED, WINDOW, WINDOW_POSES, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
   roomFor, scaleFromDrag, sizeAt, spot,
   type Area, type CompanionEvent, type CompanionPrefs, type Dock, type GazePose, type Rect, type WindowPose
 } from "@/lib/companion-logic";
+import { QUIET_FEEDBACK_EVENT, quietFeedback, type QuietFeedbackDetail } from "@/lib/quiet-feedback";
 
 /* Studigo's window in a Study Room, drawn straight onto the page.
 
@@ -73,7 +74,9 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     mode: "seat" as "seat" | "window", dock: prefs.dock, pose: "center" as WindowPose | "", x: 0, y: 0,
     reactUntil: 0, reacting: false, gazeUntil: 0, gazing: false, typingUntil: 0, thinking: false, asleep: false, leaned: false,
     lastInput: now(), nextBlink: now() + 2200, nextGlance: now() + 5200, nextZ: 0, streak: 0, pokeAt: 0, pokeCombo: 0,
-    press: null as Press | null, drag: null as { ox: number; oy: number } | null, steadyUntil: 0, loaded: false, pinchEndedAt: 0
+    press: null as Press | null, drag: null as { ox: number; oy: number } | null, steadyUntil: 0, loaded: false, pinchEndedAt: 0,
+    // Auto-seating is transient. The edge tab must still allow an explicit summon.
+    autoSeated: false, userSummoned: false
   };
   /** His current size: k is the scale, W and H the window in CSS pixels. */
   let k = 1, W: number = WINDOW.w, H: number = WINDOW.h;
@@ -133,6 +136,16 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     const composer = ws.querySelector(".chatComposer");
     if (shown(composer)) {
       const c = composer.getBoundingClientRect();
+      const row = composer.querySelector(".chatRow");
+      const keys = Array.from(row?.querySelectorAll(".voiceAnswerControl, .chatSend") ?? []).filter(shown);
+      const keyWidth = keys.reduce((total, key) => total + key.getBoundingClientRect().width, 0);
+      const gap = row ? parseFloat(getComputedStyle(row).columnGap) || 0 : 0;
+      // Keep at least 120px for writing after reserving his window and keys.
+      // A crowded messenger gets a full-width lane; he sits above it instead
+      // of squeezing the input down to a few characters on a narrow phone.
+      if (c.width - W - 8 - keyWidth - keys.length * gap < 120) {
+        return { top: top + 8, bottom: Math.min(c.top - 8, floor), left: Math.max(s.left, 0) + 10, right: Math.min(s.right, window.innerWidth) - 10, inRow: false };
+      }
       return { top: top + 8, bottom: Math.min(c.bottom, floor) - 6, left: c.left + 6, right: c.right - 6, inRow: true };
     }
     let bottom = Math.min(s.bottom, floor) - 8;
@@ -143,13 +156,13 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   /** The message field and whatever sits directly above it (chips, an error): what his window stands beside. */
   function rowHeight() {
     let height = 0;
-    ws.querySelectorAll(".chatComposer, .chatChips, .chatError").forEach((node) => { if (shown(node)) height += node.getBoundingClientRect().height; });
+    ws.querySelectorAll(".chatComposer, .chatChips, .chatError, .lessonActions, .lessonCitations").forEach((node) => { if (shown(node)) height += node.getBoundingClientRect().height; });
     return height;
   }
   function controls(a: Area): Rect[] {
     const page = surface();
     if (!page) return [];
-    return Array.from(page.querySelectorAll("button:not(:disabled), input:not(:disabled), select, textarea, a[href]"))
+    return Array.from(page.querySelectorAll("button:not(:disabled), input:not(:disabled), label:has(input:not(:disabled)), select, textarea, a[href]"))
       .map((node) => node.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.bottom > a.top && r.top < a.bottom);
   }
@@ -182,28 +195,67 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     // His size follows the room he has: he shrinks to fit a tight spot and returns to the chosen size after.
     const fitted = fit(desired, a);
     if (fitted !== k) { k = fitted; ({ w: W, h: H } = sizeAt(k)); el.style.setProperty("--k", String(k)); }
-    const waiting = prefs.seated && a !== null;
-    tab.hidden = !waiting;
-    if (waiting) {
+    const positionSeatTab = () => {
+      // A safety retreat on a dense Progress surface is still a seat: unlike
+      // the saved seated preference, it must not strand Studigo offscreen.
+      const waiting = a !== null && (prefs.seated || rt.autoSeated);
+      tab.hidden = !waiting;
+      if (!waiting || !a) return;
       const page = surface()!.getBoundingClientRect(), right = rt.dock[1] === "r";
       tab.dataset.side = right ? "r" : "l";
       tab.style.setProperty("--tx", `${right ? Math.min(page.right, window.innerWidth) - 20 : Math.max(page.left, 0)}px`);
       tab.style.setProperty("--ty", `${a.bottom - (a.inRow ? rowHeight() + 83 : 79)}px`);
-    }
+    };
+    positionSeatTab();
+    // Automatic seating is transient presentation, never a saved preference.
+    el.hidden = false; el.inert = false;
     if (rt.mode !== "window" || !a) {
+      rt.autoSeated = false;
+      positionSeatTab();
       const seat = seatSpot();
       setXY(seat.x, seat.y);
       makeRoom(0, 0, 0, 0);
       return;
     }
     const size = { w: W, h: H };
-    const dock = rt.drag ? rt.dock : chooseDock(rt.dock, a, controls(a), canScrollClear(), size);
+    const safeRoom = ws.closest('.roomDevice[data-ui="phase3"]') !== null && !a.inRow;
+    const targets = controls(a);
+    if (safeRoom) {
+      // Source text and section headings matter as much as clickable controls.
+      // Keep the Materials title/status unobscured; if no safe corner remains,
+      // controlSafeDock automatically seats Studigo in his existing header avatar.
+      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide").forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.width > 0 && rect.bottom > a.top && rect.top < a.bottom) targets.push(rect);
+      });
+    }
+    const dock = safeRoom && !rt.drag && !rt.userSummoned
+      ? controlSafeDock(rt.dock, a, targets, size)
+      : rt.drag ? rt.dock : chooseDock(rt.dock, a, targets, canScrollClear(), size);
+    if (dock === null) {
+      // No safe corner. Temporarily seat him, but expose his normal edge tab
+      // even if the header has retracted: the learner can always summon him.
+      rt.autoSeated = true;
+      positionSeatTab();
+      el.hidden = true; el.inert = true; bubble.hidden = true;
+      ws.dataset.seat = "occupied";
+      closeCard();
+      makeRoom(0, 0, 0, 0);
+      return;
+    }
+    rt.autoSeated = false;
+    positionSeatTab();
+    ws.dataset.seat = "empty";
     if (!rt.drag) { const at = spot(dock, a, size); setXY(at.x, at.y); }
     el.dataset.side = dock[1];
     el.dataset.dock = dock;
     // The page makes room for him instead of being covered by him.
     const room = roomFor(dock, a, rowHeight(), size);
-    makeRoom(room.right, room.left, room.thread, room.page);
+    if (!a.inRow && shown(ws.querySelector(".chatComposer"))) {
+      // This is a chat window above the bar, so reserve scroll room in the
+      // thread rather than adding space to the surrounding page.
+      makeRoom(0, 0, dock[0] === "b" ? H + 8 : 0, 0);
+    } else makeRoom(room.right, room.left, room.thread, room.page);
   }
   let placeFrame = 0;
   const schedulePlace = () => { if (!placeFrame) placeFrame = window.requestAnimationFrame(() => { placeFrame = 0; place(); }); };
@@ -449,8 +501,17 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     place(); void el.offsetWidth; el.classList.remove("noMove");
     later(() => { delete el.dataset.empty; activity(); pulse("land", 460); react("celebrate", 1300); burst("spark", 10); }, reduced ? 0 : 520);
   }
-  host.querySelector<HTMLButtonElement>(".cmpMin")!.addEventListener("click", () => { changePrefs({ seated: true }); sync(); tab.focus({ preventScroll: true }); }, { signal });
-  tab.addEventListener("click", () => { changePrefs({ seated: false }); sync(); }, { signal });
+  host.querySelector<HTMLButtonElement>(".cmpMin")!.addEventListener("click", () => {
+    rt.userSummoned = false;
+    changePrefs({ seated: true }); sync(); tab.focus({ preventScroll: true });
+  }, { signal });
+  tab.addEventListener("click", () => {
+    // Only an explicit learner request may relax the no-overlap fallback when
+    // every automatic corner is blocked. Drag/seat remain available afterward.
+    rt.userSummoned = rt.autoSeated;
+    rt.autoSeated = false;
+    changePrefs({ seated: false }); sync();
+  }, { signal });
 
   /* ---------- his menu ---------- */
   let card: HTMLElement | null = null;
@@ -561,6 +622,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // He rides along whenever the page under him changes: a new page, the keyboard, a resize.
   window.addEventListener("resize", schedulePlace, { signal });
   window.addEventListener("scroll", schedulePlace, { signal, passive: true });
+  // Internal page scrollers do not bubble scroll events. Only the new non-chat
+  // collision policy needs to follow them; leave Coach's locked geometry alone.
+  ws.addEventListener("scroll", () => {
+    if (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer"))) schedulePlace();
+  }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });
   ws.addEventListener("transitionend", (event) => { if (!inHost(event.target)) schedulePlace(); }, { signal });
@@ -578,6 +644,28 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const heartbeat = window.setInterval(tick, 320);
   applyScale(prefs.scale, false);
   if (options.arriving && !prefs.seated && surface()) arrive(); else sync();
+
+  /* A lesson opened or a guide became ready. One brief nod, or nothing if he is minimized or motion is reduced. */
+  const quietSeen = new Set<string>();
+  function acknowledgeQuiet(detail: QuietFeedbackDetail) {
+    const acknowledged = Array.from(new Set([...detail.acknowledged, ...quietSeen]));
+    const decision = quietFeedback({
+      phase: detail.phase,
+      kind: detail.kind,
+      eventKey: detail.eventKey,
+      acknowledged,
+      reducedMotion: reduced,
+      minimized: rt.mode !== "window"
+    });
+    for (const key of decision.acknowledged) quietSeen.add(key);
+    if (decision.animate) pulse("quietAck", 700);
+    return decision;
+  }
+  document.addEventListener(QUIET_FEEDBACK_EVENT, (event) => {
+    const detail = (event as CustomEvent<QuietFeedbackDetail>).detail;
+    if (!detail || detail.decision || dead) return;
+    detail.decision = acknowledgeQuiet(detail);
+  }, { signal });
 
   return {
     event(name) {
@@ -603,10 +691,18 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       activity();
       rt.pose = ""; setPose(on ? "up" : "center");
     },
-    setTone(tone) { el.dataset.tone = tone; },
+    setTone(tone) {
+      if (el.dataset.tone !== tone) {
+        // Don't carry an explicit summon override into the next study page.
+        rt.userSummoned = false;
+        el.dataset.tone = tone;
+        schedulePlace();
+      }
+    },
     setPrefs(next) {
       if (dead) return;
       prefs = next;
+      if (next.seated) rt.userSummoned = false;
       if (!rt.drag) rt.dock = next.dock;
       if (!next.speech) bubble.hidden = true;
       if (!pinch && !resize) desired = next.scale;
