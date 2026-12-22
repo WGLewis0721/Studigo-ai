@@ -24,6 +24,7 @@ import {
   cheerStep,
   explainTerm,
   goalWords,
+  readingCare,
   ruleWords,
   slipNext,
   slipOpener,
@@ -34,6 +35,7 @@ import {
   type Level,
   type MathMode
 } from "./math-coach-words";
+import type { PageReading } from "./math-material";
 import type { MathChip, MathLine, MathView } from "./math-view";
 
 // ---------------------------------------------------------------------------
@@ -47,7 +49,7 @@ import type { MathChip, MathLine, MathView } from "./math-view";
 
 export type MathSource = { chunkId: string; documentId: string; documentName: string; page: string | null; number: number };
 type SavedLine = { text: string; by: "student" | "studigo"; note?: string };
-type Option = { text: string; source: MathSource | null };
+type Option = { text: string; source: MathSource | null } & Partial<PageReading>;
 
 export type MathState = {
   v: 1;
@@ -139,7 +141,7 @@ export function parseMathState(raw: MathStatePayload | undefined): MathState | n
     typeof value.practice === "boolean" &&
     (value.source === null || isSource(value.source)) &&
     Array.isArray(value.options) &&
-    value.options.every((option) => option && isText(option.text) && (option.source === null || isSource(option.source))) &&
+    value.options.every((option) => option && isText(option.text) && (option.source === null || isSource(option.source)) && (option.doubts === undefined || (Array.isArray(option.doubts) && option.doubts.every(isText)))) &&
     Array.isArray(value.lines) &&
     value.lines.every((line) => line && isText(line.text) && (line.by === "student" || line.by === "studigo")) &&
     Array.isArray(value.pending) &&
@@ -235,13 +237,14 @@ const offerChips = (state: MathState): MathChip[] => (state.source ? [ANOTHER, N
 type Opening = { id: string; done: string[]; pending?: string[] };
 
 /** A problem found on the student's page. Its reading is always confirmed before any coaching. */
-export function openPrinted(found: { text: string; read: ProblemResult; source: MathSource }, opening: Opening): MathTurn {
+export function openPrinted(found: { text: string; read: ProblemResult; source: MathSource } & Partial<PageReading>, opening: Opening): MathTurn {
   const state: MathState = { ...freshState(opening.id, found.source, opening.done), credit: true, pending: opening.pending ?? [] };
   const where = `problem ${found.source.number} on ${placeOf(found.source)}`;
   const { read } = found;
+  const care = readingCare(found);
   if (read.status === "ok") {
     const ready: MathState = { ...state, stage: "confirm", text: read.problem.text, base: read.problem.text };
-    return turn(ready, viewOf(ready, "confirm", [YES, NO]), `I found ${where}. [1]\nDid I read it right?`, "control");
+    return turn(ready, viewOf(ready, "confirm", [YES, NO]), `I found ${where}. [1]\n${care ? `${care} ` : ""}Did I read it right?`, "control");
   }
   if (read.status === "ambiguous") {
     return choose(
@@ -259,7 +262,7 @@ export function openPrinted(found: { text: string; read: ProblemResult; source: 
 }
 
 /** The same problem number in more than one document. */
-export function openChoice(options: Array<{ text: string; source: MathSource }>, opening: Opening): MathTurn {
+export function openChoice(options: Array<{ text: string; source: MathSource } & Partial<PageReading>>, opening: Opening): MathTurn {
   const state: MathState = { ...freshState(opening.id, null, opening.done), credit: true, pending: opening.pending ?? [], options };
   return choose(state, `I found a problem ${options[0]!.source.number} in ${options.length} places. Which one do you want?`);
 }
@@ -520,8 +523,10 @@ function respondToOptions(state: MathState, text: string, context: MathContext):
   const option = state.options[at];
   if (option) {
     const read = readProblem(option.text);
-    if (read.status === "ok") return begin({ ...state, source: option.source, text: read.problem.text, base: read.problem.text }, context);
-    if (option.source) return openPrinted({ text: option.text, read, source: option.source }, { id: state.id, done: state.done, pending: state.pending });
+    // Picking a file says which page to use. It does not say that a photo of that page was read right.
+    const checked = read.status === "ok" && !(option.picture && option.source);
+    if (checked) return begin({ ...state, source: option.source, text: read.problem.text, base: read.problem.text }, context);
+    if (option.source) return openPrinted({ ...option, read, source: option.source }, { id: state.id, done: state.done, pending: state.pending });
   }
   if (wantsNext(text)) return { need: "next" };
   if (isNo(text) || wantsMisread(text)) return askForFix(state);

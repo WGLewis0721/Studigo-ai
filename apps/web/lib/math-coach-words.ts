@@ -474,6 +474,15 @@ export function cannotCheck(reason: UnsupportedReason): string {
 /** What the engine really can check, so "I can't" always comes with what I can. */
 export const CAN_CHECK = "I can check equations with one letter, like `3x + 5 = 20`, and number problems like `1/2 + 1/3`.";
 
+/** What to double-check on a page that OCR read from a picture. Null for typed pages. */
+export function readingCare({ picture, doubts = [] }: { picture?: boolean; doubts?: string[] }): string | null {
+  if (!picture) return null;
+  if (!doubts.length) return "I read it from a picture, so check each number and sign.";
+  const marks = doubts.map((mark) => `\`${mark}\``);
+  if (marks.length > 2) return "Some of it was hard to see.";
+  return `The ${marks.join(" and the ")} ${marks.length > 1 ? "were" : "was"} hard to see.`;
+}
+
 export const AMBIGUOUS_WORDS: Record<AmbiguityReason, string> = {
   division_scope: "I'm not sure what the fraction bar covers.",
   power_or_product: "That small number could be a power, or it could be times.",

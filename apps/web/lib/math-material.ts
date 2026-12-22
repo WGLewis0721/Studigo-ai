@@ -12,7 +12,9 @@ import { looksLikeProblem, mathSegment } from "./math-segment";
 // ---------------------------------------------------------------------------
 
 export type NumberedLine = { number: number; text: string };
-export type MaterialProblem = NumberedLine & { read: ProblemResult; chunk: RetrievedChunk };
+/** How the page was read. A picture was read by OCR, and `doubts` are the characters OCR was not sure of. */
+export type PageReading = { picture: boolean; doubts: string[] };
+export type MaterialProblem = NumberedLine & PageReading & { read: ProblemResult; chunk: RetrievedChunk };
 
 const NUMBERED = /^\s*(?:(?:problem|question|exercise|no\.?|#)\s*)?(\d{1,3})\s*[.):]\s+(\S.*)$/i;
 const NEXT_ON_LINE = /\s+(?=(\d{1,3})[.)]\s+\S)/g;
@@ -33,6 +35,14 @@ export function numberedLines(content: string): NumberedLine[] {
     }
   }
   return found;
+}
+
+const DOUBT = /(\d|\p{L}|[^\s\w])?\s*\[\?\]/gu;
+
+/** OCR puts [?] after a character it is not sure of. This takes the marks out and says which characters they were on. */
+export function takeDoubts(text: string): { text: string; doubts: string[] } {
+  const doubts = [...text.matchAll(DOUBT)].map((match) => match[1]).filter((mark): mark is string => mark !== undefined);
+  return { text: text.replace(DOUBT, "$1"), doubts: [...new Set(doubts)] };
 }
 
 /** Reads printed text as a problem. Text from a page gets the engine's stricter checks. */
@@ -68,22 +78,23 @@ export type MaterialReader = {
 };
 
 const PAGE = 60;
+type PageChunk = { chunk: RetrievedChunk; picture: boolean };
 
 export function materialReader(args: { supabase: SupabaseClient; roomId: string; fetchChunks: typeof fetchChunksByIds }): MaterialReader {
   const { supabase, roomId } = args;
 
   /** Chunks of the published copy of each document that match a Postgres pattern, in reading order. */
-  const matching = async (pattern: string): Promise<RetrievedChunk[]> => {
+  const matching = async (pattern: string): Promise<PageChunk[]> => {
     const { data, error } = await supabase
       .from("document_chunks")
-      .select("id, document_id, revision, chunk_index")
+      .select("id, document_id, revision, chunk_index, ocr:metadata->ocr")
       .eq("room_id", roomId)
       .filter("content", "imatch", pattern)
       .order("document_id")
       .order("chunk_index")
       .limit(PAGE);
     if (error) throw new Error(`Could not search the room's pages: ${error.message}`);
-    const rows = (data ?? []) as Array<{ id: string; document_id: string; revision: number | null }>;
+    const rows = (data ?? []) as unknown as Array<{ id: string; document_id: string; revision: number | null; ocr?: unknown }>;
     if (!rows.length) return [];
     const { data: documents, error: documentError } = await supabase
       .from("documents")
@@ -93,14 +104,17 @@ export function materialReader(args: { supabase: SupabaseClient; roomId: string;
     if (documentError) throw new Error(`Could not check the room's documents: ${documentError.message}`);
     const active = new Map(((documents ?? []) as Array<{ id: string; active_revision: number | null }>).map((row) => [row.id, row.active_revision]));
     const published = rows.filter((row) => active.has(row.document_id) && (row.revision ?? 1) === (active.get(row.document_id) ?? 1));
-    return args.fetchChunks(supabase, roomId, published.map((row) => row.id));
+    const pictures = new Set(published.filter((row) => row.ocr === true).map((row) => row.id));
+    const chunks = await args.fetchChunks(supabase, roomId, published.map((row) => row.id));
+    return chunks.map((chunk) => ({ chunk, picture: pictures.has(chunk.id) }));
   };
 
-  const problemsIn = (chunks: RetrievedChunk[]): MaterialProblem[] =>
-    chunks.flatMap((chunk) =>
+  const problemsIn = (chunks: PageChunk[]): MaterialProblem[] =>
+    chunks.flatMap(({ chunk, picture }) =>
       numberedLines(chunk.content)
+        .map((line) => ({ ...line, doubts: [], ...(picture ? takeDoubts(line.text) : {}) }))
         .filter((line) => looksLikeProblem(line.text))
-        .map((line) => ({ ...line, read: readPrinted(line.text), chunk }))
+        .map((line) => ({ ...line, picture, read: readPrinted(line.text), chunk }))
         .filter((problem) => !isAnswer(problem.read))
     );
 
@@ -122,7 +136,7 @@ export function materialReader(args: { supabase: SupabaseClient; roomId: string;
       return here.slice(at + 1).find((problem) => accept(problem.read)) ?? null;
     },
     async sentence({ keyword, find }) {
-      for (const chunk of await matching(`\\m${keyword}`)) {
+      for (const { chunk } of await matching(`\\m${keyword}`)) {
         const text = chunk.content.split(/\r?\n/).map((line) => line.trim()).find((line) => line.length <= 160 && find.test(line));
         if (text) return { text, chunk };
       }
