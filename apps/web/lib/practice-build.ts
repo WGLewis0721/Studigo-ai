@@ -18,7 +18,7 @@ import type { PracticeEvidence } from "./study-planning";
 type Citation = ReturnType<typeof markersToCitations>[number];
 export type QuestionRow = {
   topic_id: string; kind: QuestionKind; prompt: string; choices: string[]; correct_choice: number | null;
-  expected_answer: string | null; accepted_answers: string[]; explanation: string | null; difficulty: string; citations: Citation[];
+  expected_answer: string | null; accepted_answers: string[]; explanation: string | null; difficulty: GeneratedQuestion["difficulty"]; citations: Citation[];
 };
 export const QUESTION_ROW_COLUMNS = "id, topic_id, kind, prompt, choices, correct_choice, expected_answer, accepted_answers, explanation, difficulty, citations";
 
@@ -51,12 +51,31 @@ export async function loadPracticeHistory(supabase: SupabaseClient, roomId: stri
   };
 }
 
+/**
+ * Whole question rows, answer key included, so only for the server. The
+ * student's own client decides which of the cited documents are still there.
+ */
+export async function loadQuestionRows(args: {
+  service: SupabaseClient; supabase: SupabaseClient; roomId: string; ownerId: string; ids: string[];
+}): Promise<Array<QuestionRow & { id: string }>> {
+  const { data, error } = await args.service.from("quiz_questions").select(QUESTION_ROW_COLUMNS)
+    .in("id", args.ids).eq("room_id", args.roomId).eq("owner_id", args.ownerId);
+  if (error) throw new Error("Could not load your earlier questions.");
+  const rows = data as unknown as Array<QuestionRow & { id: string }>;
+  const cited = [...new Set(rows.flatMap((row) => (row.citations ?? []).map((citation) => citation.documentId)))];
+  if (!cited.length) return [];
+  const { data: documents, error: documentError } = await args.supabase.from("documents").select("id").eq("room_id", args.roomId).in("id", cited);
+  if (documentError) throw new Error("Could not check your materials.");
+  const present = new Set(documents.map((document) => document.id as string));
+  return rows.filter((row) => (row.citations ?? []).some((citation) => present.has(citation.documentId)));
+}
+
 const MATH_KINDS: readonly QuestionKind[] = ["fill_blank", "multiple_choice", "true_false"];
 
 const mathRow = (question: MathQuestion, topicId: string, citations: Citation[], note: string): QuestionRow => ({
   topic_id: topicId, kind: question.kind, prompt: question.prompt, choices: question.choices, correct_choice: question.correctChoice,
   expected_answer: question.expectedAnswer, accepted_answers: question.acceptedAnswers,
-  explanation: `${question.explanation} ${note}`, difficulty: "medium", citations
+  explanation: `${question.explanation} ${note}`, difficulty: "core", citations
 });
 
 export type QuestionWriter = {
@@ -139,7 +158,7 @@ const seenProblems = (history: PracticeHistory): string[] =>
 function moveChoices(row: QuestionRow, by: number): QuestionRow {
   const size = row.choices.length;
   if (row.kind !== "multiple_choice" || row.correct_choice === null || size < 3) return row;
-  if (row.choices.some((choice) => /\b(all|none|both|neither) of\b|\b[A-D] and [A-D]\b/.test(choice))) return row;
+  if (row.choices.some((choice) => /\b(all|none|both|neither) of\b/i.test(choice) || /\b[A-D] and [A-D]\b/.test(choice))) return row;
   const shift = 1 + (by % (size - 1));
   return { ...row, choices: row.choices.map((_, at) => row.choices[(at + shift) % size]!), correct_choice: (row.correct_choice - shift + size) % size };
 }

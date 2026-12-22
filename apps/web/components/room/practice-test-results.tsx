@@ -6,6 +6,9 @@ import { PracticeTestPrintSheet } from "./practice-test-print-sheet";
 import { AnswerChoices } from "./answer-choices";
 import { ReadAloudControl } from "./read-aloud-control";
 import { TestQuestionPrompt } from "./test-question-prompt";
+import { readMathAsk } from "@/lib/math-question";
+import { spokenExplanation } from "@/lib/practice-assessment";
+import { WorkedAnswer } from "./math-question";
 import { RichText } from "./rich-text";
 import { CitationChips, type Citation } from "./citations";
 import { HeaderMascot } from "./mode-header";
@@ -75,6 +78,7 @@ export function PracticeTestResults({ result, createdAt, onReviewTopic, onBack }
     <div className="testReviewList">{result.reviews.map((question, index) => {
       const choiceQuestion = question.kind === "multiple_choice" || question.kind === "true_false";
       const answer = question.response?.trim() || "Unanswered";
+      const math = readMathAsk(question.prompt);
       return <details key={question.id} className={`testReview ${question.is_correct ? "testReviewCorrect" : "testReviewIncorrect"}`} open={!question.is_correct}>
         <summary>
           <div className="testReviewSummaryTitle">
@@ -90,7 +94,7 @@ export function PracticeTestResults({ result, createdAt, onReviewTopic, onBack }
           <TestQuestionPrompt prompt={question.prompt} kind={question.kind} />
           {choiceQuestion ?
             <AnswerChoices choices={question.choices ?? []} selected={question.selected_choice} onSelect={() => {}} disabled
-              binary={question.kind === "true_false"} result={{ correctChoice: question.correct_choice }} /> :
+              binary={question.kind === "true_false"} math={Boolean(math)} result={{ correctChoice: question.correct_choice }} /> :
             <div className="testReviewWritten"><span>Your answer</span>
               <div className={question.kind === "fill_blank" ? "blankInput" : "shortAnswer"} aria-label="Submitted answer">
                 <RichText text={answer} />
@@ -102,8 +106,8 @@ export function PracticeTestResults({ result, createdAt, onReviewTopic, onBack }
           </div>
           {question.feedback && <div className="testReviewFeedback"><strong>Feedback</strong><RichText text={question.feedback} /></div>}
           {question.explanation && question.explanation !== question.feedback &&
-            <div className="testReviewExplanation"><strong>Explanation</strong><RichText text={question.explanation} /></div>}
-          <ReadAloudControl text={[question.feedback, question.explanation].filter(Boolean).join(" ")} label="Read review feedback aloud" />
+            <div className="testReviewExplanation"><strong>{math ? "How it works" : "Explanation"}</strong>{math ? <WorkedAnswer explanation={question.explanation} /> : <RichText text={question.explanation} />}</div>}
+          <ReadAloudControl text={[question.feedback, spokenExplanation(question.explanation ?? "")].filter(Boolean).join(" ")} label="Read review feedback aloud" />
           <CitationChips citations={question.citations ?? []} />
         </div>
       </details>;

@@ -125,8 +125,8 @@ export function scaleFromDrag(anchorX: number, anchorY: number, pointerX: number
 
 /* ---------- what the room tells him ---------- */
 
-export type CompanionEvent = "correct" | "wrong" | "blindspot" | "setDone" | "cardGood" | "cardMiss";
-export const COMPANION_EVENTS: readonly CompanionEvent[] = ["correct", "wrong", "blindspot", "setDone", "cardGood", "cardMiss"];
+export type CompanionEvent = "correct" | "comeback" | "wrong" | "blindspot" | "setDone" | "cardGood" | "cardMiss";
+export const COMPANION_EVENTS: readonly CompanionEvent[] = ["correct", "comeback", "wrong", "blindspot", "setDone", "cardGood", "cardMiss"];
 
 /** Short, rare, and only when the learner has switched speech on. No em dashes (PLAIN_PUNCTUATION_RULE). */
 export const LINES = {
@@ -134,6 +134,7 @@ export const LINES = {
   blindspot: ["Worth a second look."],
   correct: ["Yes!", "Nice."],
   streak: ["Three in a row!"],
+  comeback: ["Rematch won!", "Told you you'd get it.", "That one's yours now."],
   setDone: ["Set done. Nice work."],
   lean: ["Ready when you are.", "Take your time."],
   wake: ["I'm up."],
@@ -148,6 +149,8 @@ export function reactionFor(event: CompanionEvent, streak: number): Reaction {
     case "correct": return streak === 3
       ? { pose: "celebrate", ms: 2300, sparks: 10, lines: LINES.streak, always: true }
       : { pose: "celebrate", ms: 2300, sparks: 10, lines: LINES.correct };
+    // Beating a question that beat you is the best thing that happens in practice, so it gets the biggest cheer.
+    case "comeback": return { pose: "celebrate", ms: 3000, sparks: 16, lines: LINES.comeback, always: true };
     case "wrong": return { pose: "support", ms: 2800, sparks: 0, lines: LINES.wrong, always: true };
     case "blindspot": return { pose: "support", ms: 2800, sparks: 0, lines: LINES.blindspot, always: true };
     case "setDone": return { pose: "celebrate", ms: 3000, sparks: 16, lines: LINES.setDone, always: true };

@@ -673,11 +673,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     event(name) {
       if (dead) return;
       activity();
-      if (name === "correct") rt.streak += 1;
+      if (name === "correct" || name === "comeback") rt.streak += 1;
       else if (name === "wrong" || name === "blindspot") rt.streak = 0;
       if (rt.mode !== "window") {
         // From his seat he still notices: the avatar gives a small bounce.
-        if (name === "correct" || name === "setDone" || name === "cardGood") pulse("seatLand", 420, ws);
+        if (name === "correct" || name === "comeback" || name === "setDone" || name === "cardGood") pulse("seatLand", 420, ws);
         return;
       }
       const reaction = reactionFor(name, rt.streak);

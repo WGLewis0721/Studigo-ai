@@ -1,0 +1,21 @@
+/* Math questions in quizzes and tests. */
+.mathAsk { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.mathAskLead { font-family: var(--sans); font-size: 1rem; font-weight: 700; letter-spacing: 0; color: var(--muted); }
+.mathAskProblem { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: 100%; overflow-x: auto; padding-block: 2px; }
+.mathAskProblem > .mathText { font-size: clamp(1.5rem, 6.4vw, 2.1rem); line-height: 1.4; }
+.mathAskBlank { display: inline-flex; align-items: center; gap: 4px; font-size: 1.4rem; }
+.mathAskBlank .inlineBlank { min-width: 72px; font-size: 1em; }
+.mathAskClaim { font-family: var(--sans); font-size: 1.15rem; font-weight: 600; letter-spacing: 0; }
+.choiceItem .mathText { font-size: 1.25rem; }
+
+.workedSteps { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; width: 100%; margin: 12px 0 0; padding: 12px 14px; overflow-x: auto; list-style: none; border-radius: 12px; background: var(--snow-2); }
+.workedSteps li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: 32px; }
+.workedSteps li > span:first-child { font-size: .84rem; font-weight: 700; color: var(--muted); }
+.workedSteps .mathText { font-size: 1.12rem; }
+.workedSteps li:last-child .mathText { font-weight: 700; }
+.quizFeedback .workedNote, .workedNote { margin: 8px 0 0; font-size: .86rem; color: var(--muted); }
+
+/* A question that came back for another try. */
+.comebackNote, .comebackWaiting { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 14px; font-weight: 700; line-height: 1.4; color: var(--dandelion-ink); background: var(--dandelion-soft); }
+.comebackNote svg, .comebackWaiting svg { flex: none; }
+.quizFeedback .comebackWon { margin: 12px 0 0; font-family: var(--display); font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
