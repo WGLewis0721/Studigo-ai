@@ -93,7 +93,7 @@ scikit-learn==1.9.1
 scipy==1.17.1
 sentence-transformers==3.3.1
 shellingham==1.5.4
-smart_open==7.7.1
+smart_open==10.0.5
 spacy==3.8.3
 spacy-legacy==3.0.12
 spacy-loggers==1.0.5
