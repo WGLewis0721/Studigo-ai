@@ -18,9 +18,11 @@ Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296)
 
 Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
 
+Slice E, part 3: what a student shows wins Studigo something to wear. It is on `feat/rewards-ledger`, stacked on #299, behind `STUDIGO_REWARDS`. It needs a migration, so it stays open for William. The contract for the games is [LEDGER_CONTRACT.md](LEDGER_CONTRACT.md).
+
 ## Next slice
 
-The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.
+The rest of slice E, in order: the personalized companion, then the native client. Both start from #299, not from the rewards branch, so they can merge without its migration.
 
 ## North star
 
@@ -113,7 +115,7 @@ What that means for every slice:
 | 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart, and every screen reads it. Progress shows stamps a student earned (in review, off in production) |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |
 | 8 | Personalized companion | Per-user Coach preferences only | Unchanged |
-| 9 | Customization and progression | Not built | Unchanged |
+| 9 | Customization and progression | Not built | Seven things to win by getting topics right alone, still knowing them later, or using them somewhere new. Studigo wears them on every screen and every device (in review, held for its migration) |
 | 10 | Games | Out of scope | Out of scope |
-| 11 | Ecosystem ledger | Not built | Unchanged |
+| 11 | Ecosystem ledger | Not built | One add-only ledger on the server, with a written contract for the games. The games do not use it yet (in review, held for its migration) |
 | 12 | Native client | Not built | Unchanged |

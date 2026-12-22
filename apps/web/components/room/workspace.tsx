@@ -27,6 +27,8 @@ import { useCollapsingTabBar } from "./use-collapsing-tab-bar";
 import type { MascotState } from "@/components/studigo-mascot";
 import { useCoachPreferences } from "./use-coach-preferences";
 import { CompanionContext, useCompanionWindow } from "@/components/companion/companion";
+import { useSettleWins } from "@/components/rewards/wardrobe-provider";
+import { stampSignature } from "@/lib/wardrobe";
 
 // Each mode's id doubles as its color tone (see [data-tone] in globals.css):
 // Learn blueberry, Ask/Materials teal, Coach/Cram tangerine, Quiz dandelion,
@@ -170,6 +172,7 @@ export function RoomWorkspace({
   // Studigo sits in his window on every page of the room, unless the learner sends him to his seat.
   const workspaceRef = useRef<HTMLDivElement>(null);
   const companion = useCompanionWindow({ roomId: room.id, workspaceRef, tone: mode });
+  useSettleWins(room.id, stampSignature(topics));
   const { thinking: companionThinking } = companion.api;
   useEffect(() => { companionThinking(mascotState === "thinking"); }, [mascotState, companionThinking]);
   function navigate(target: NavTarget, topicId: string | null = null) {

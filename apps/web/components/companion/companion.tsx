@@ -1,9 +1,12 @@
 "use client";
 
 import "./companion.css";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { CompanionEvent } from "@/lib/companion-logic";
 import { readCompanionPrefs, useCompanionPrefs } from "@/lib/companion-prefs";
+import { useWardrobe } from "@/components/rewards/wardrobe-provider";
 import { createCompanion, type CompanionHandle } from "./engine";
 
 /** Set on Home when a room is opened, so he lands in his window instead of just appearing. */
@@ -35,12 +38,15 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handle = useRef<CompanionHandle | null>(null);
-  const latest = useRef({ tone });
+  const router = useRouter();
+  const { wardrobe, outfit } = useWardrobe();
+  const hasCloset = wardrobe !== null;
+  const latest = useRef({ tone, outfit });
   // Read once per visit to the room, not once per effect run (React runs effects twice in development).
   const arriving = useRef<boolean | null>(null);
   const [prefs, updatePrefs] = useCompanionPrefs(roomId);
 
-  useEffect(() => { latest.current = { tone }; });
+  useEffect(() => { latest.current = { tone, outfit }; });
 
   /** He is an extra. If anything in his window throws, he is switched off and the room carries on. */
   const safely = useCallback((use: (companion: CompanionHandle) => void) => {
@@ -68,7 +74,8 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
       } catch { /* storage is optional */ }
     }
     try {
-      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId), onPrefs: updatePrefs, arriving: arriving.current });
+      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId), onPrefs: updatePrefs, arriving: arriving.current, outfit: latest.current.outfit,
+        onCloset: hasCloset ? () => router.push(`/app/closet?room=${roomId}`) : undefined });
       created.setTone(latest.current.tone);
       handle.current = created;
       // Local fixtures have no grading API, so this is how his reactions are exercised by hand.
@@ -82,10 +89,11 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
       handle.current = null;
       try { companion?.destroy(); } catch { /* nothing left to clean up */ }
     };
-  }, [roomId, workspaceRef, updatePrefs]);
+  }, [roomId, workspaceRef, updatePrefs, hasCloset, router]);
 
   useEffect(() => { safely((companion) => companion.setTone(tone)); }, [tone, safely]);
   useEffect(() => { safely((companion) => companion.setPrefs(prefs)); }, [prefs, safely]);
+  useEffect(() => { safely((companion) => companion.setOutfit(outfit)); }, [outfit, safely]);
 
   const api = useMemo<CompanionApi>(() => ({
     event: (name) => safely((companion) => companion.event(name)),
@@ -98,6 +106,7 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
 /** Room Settings: how Studigo behaves in this room. Applies at once, like the room color. */
 export function RoomCompanionSettings({ roomId }: { roomId: string }) {
   const [prefs, update] = useCompanionPrefs(roomId);
+  const { wardrobe } = useWardrobe();
   return (
     <div className="companionSettings">
       <span className="tinyLabel">STUDIGO IN THIS ROOM</span>
@@ -111,6 +120,7 @@ export function RoomCompanionSettings({ roomId }: { roomId: string }) {
         <small>He sits in a corner of every page of this room. Off keeps him in his seat.</small>
         <input type="checkbox" checked={!prefs.seated} onChange={(event) => update({ seated: !event.target.checked })} />
       </label>
+      {wardrobe && <Link className="ghostButton" href={`/app/closet?room=${roomId}`}>Open Studigo&apos;s closet</Link>}
     </div>
   );
 }

@@ -299,6 +299,11 @@
 .stg.sway .stgBody { animation: cmpSway 1.6s ease-in-out 1; }
 .stg.flying { pointer-events: none; z-index: 95; }
 .stg .cmpFx { inset: 6% 20% 40%; }
+/* Waist up: he stands behind the sill, so his flat lower edge never shows. */
+.stg.bust .stgShadow { display: none; }
+.stg.bust .stgBody { transform-origin: 50% 100%; }
+.stageScreen .stg.bust { z-index: 0; margin-bottom: 18px; }
+.stageScreen:has(.stg.bust:not(.flying)) .stageSill { z-index: 1; }
 
 /* His screen: the cream display with a sill that the stage stands in. */
 .stageScreen {
@@ -318,6 +323,7 @@
 
 /* Studigo full body as a still, for completion and empty states. */
 .studigoFigure { display: block; max-width: none; -webkit-user-drag: none; }
+.studigoFigure[data-worn], .cmpPlay img[data-worn] { border-radius: 50%; background: linear-gradient(180deg, #fffaf1, #f4dfbd); }
 .quizScoreCard .studigoFigure { float: right; margin: -10px -6px 4px 10px; }
 
 @media (min-width: 701px) {

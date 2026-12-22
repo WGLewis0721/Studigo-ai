@@ -3,6 +3,7 @@ import {
   roomFor, scaleFromDrag, sizeAt, spot,
   type Area, type CompanionEvent, type CompanionPrefs, type Dock, type GazePose, type Rect, type WindowPose
 } from "@/lib/companion-logic";
+import { stageSprite, windowSprite } from "@/lib/companion-outfit";
 import { QUIET_FEEDBACK_EVENT, quietFeedback, type QuietFeedbackDetail } from "@/lib/quiet-feedback";
 
 /* Studigo's window in a Study Room, drawn straight onto the page.
@@ -13,8 +14,6 @@ import { QUIET_FEEDBACK_EVENT, quietFeedback, type QuietFeedbackDetail } from "@
    else: the room around it is React's. It reads the page to stay out of the
    way and never writes to practice state. */
 
-export const SPRITES = "/mascot/companion";
-
 export type CompanionHandle = {
   /** Something already happened in the room (an answer was graded, a card was rated). */
   event(name: CompanionEvent): void;
@@ -22,6 +21,8 @@ export type CompanionHandle = {
   thinking(on: boolean): void;
   setTone(tone: string): void;
   setPrefs(prefs: CompanionPrefs): void;
+  /** What he has on. Null for nothing. */
+  setOutfit(id: string | null): void;
   destroy(): void;
 };
 
@@ -31,6 +32,9 @@ type Options = {
   onPrefs(patch: Partial<CompanionPrefs>): void;
   /** He is arriving from the Home stage: the window shows empty, then he lands in it. */
   arriving?: boolean;
+  outfit?: string | null;
+  /** Opens his closet. Left out when there is none. */
+  onCloset?(): void;
 };
 
 type Press = { sx: number; sy: number; ox: number; oy: number; mode: "press" | "pet" | "drag" | "long"; lastHeart: number };
@@ -113,7 +117,9 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const sill = host.querySelector<HTMLButtonElement>(".cmpSill")!;
   const poseEls = new Map<string, HTMLImageElement>();
   host.querySelectorAll<HTMLImageElement>(".cmpPose").forEach((img) => poseEls.set(img.dataset.pose ?? "", img));
-  const spriteFor = (pose: string) => `${SPRITES}/${MIRRORED[pose as GazePose] ?? pose}.webp`;
+  let outfit = options.outfit ?? null, change = 0;
+  el.dataset.outfit = outfit ?? "";
+  const spriteFor = (pose: string) => windowSprite(MIRRORED[pose as GazePose] ?? pose, outfit);
   poseEls.get("center")!.src = spriteFor("center");
   /** The other poses are only fetched once he is actually out in his window. */
   const loadPoses = () => {
@@ -539,13 +545,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       <section class="cmpSheet" role="dialog" aria-modal="true" aria-labelledby="cmpSheetTitle">
         <div class="cmpSheetHead"><div><span class="tinyLabel">STUDIGO</span><strong id="cmpSheetTitle">Your study companion</strong></div><button type="button" data-card="close">Done</button></div>
         <div class="cmpCardTop">
-          <button class="cmpPlay" type="button" data-card="play" aria-label="Studigo. Tap to play."><img src="${SPRITES}/full/center.webp" alt=""></button>
+          <button class="cmpPlay" type="button" data-card="play" aria-label="Studigo. Tap to play."><img ${outfit ? "data-worn" : ""} src="${stageSprite("center", outfit)}" alt=""></button>
           <div class="cmpAbout"><strong>He studies with you.</strong><p>He looks where you tap, reads along while you type, and turns see-through when you scroll. He never changes your mastery. Only your answers do.</p></div>
         </div>
         <label class="cmpRange"><b>Size</b><small>Drag his corner handle, or pinch him on a phone.</small><input type="range" min="${MIN_SCALE * 100}" max="${MAX_SCALE * 100}" step="5" value="${Math.round(k * 100)}" data-set="scale" aria-label="Studigo's size"><output>${Math.round(k * 100)}%</output></label>
         <label class="cmpToggle"><b>Speech</b><small>A short line now and then. Off until you turn it on.</small><input type="checkbox" data-set="speech" ${prefs.speech ? "checked" : ""}></label>
         <label class="cmpToggle"><b>Fade while I scroll</b><small>He turns see-through so nothing under him is hidden.</small><input type="checkbox" data-set="tuck" ${prefs.tuck ? "checked" : ""}></label>
         <div class="cmpCardActions">
+          ${options.onCloset ? `<button class="ghostButton" type="button" data-card="closet">Open his closet</button>` : ""}
           <button class="ghostButton" type="button" data-card="move">Move to the other side</button>
           <button class="ghostButton" type="button" data-card="seat">Send him back to his seat</button>
         </div>
@@ -554,13 +561,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       // Scoped to the card: the workspace above it carries data attributes of its own.
       const action = (event.target as HTMLElement).closest<HTMLElement>("[data-card]")?.dataset.card;
       if (action === "close") closeCard();
+      if (action === "closet") { closeCard(); options.onCloset?.(); }
       if (action === "seat") { closeCard(); changePrefs({ seated: true }); sync(); }
       if (action === "move") { rt.dock = `${rt.dock[0]}${rt.dock[1] === "r" ? "l" : "r"}` as Dock; changePrefs({ dock: rt.dock }); closeCard(); place(); pulse("land", 460); }
       const play = action === "play" ? wrap.querySelector<HTMLElement>(".cmpPlay") : null;
       if (play) {
         const img = play.querySelector("img")!;
-        img.src = `${SPRITES}/full/celebrate.webp`; pulse("playing", 900, play);
-        later(() => { img.src = `${SPRITES}/full/center.webp`; }, 900);
+        img.src = stageSprite("celebrate", outfit); pulse("playing", 900, play);
+        later(() => { img.src = stageSprite("center", outfit); }, 900);
       }
     });
     const readout = wrap.querySelector("output")!;
@@ -717,6 +725,19 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       if (!next.speech) bubble.hidden = true;
       if (!pinch && !resize) desired = next.scale;
       sync();
+    },
+    setOutfit(next) {
+      if (dead || next === outfit) return;
+      outfit = next;
+      el.dataset.outfit = next ?? "";
+      const turn = ++change;
+      poseEls.forEach((img, pose) => {
+        if (!img.getAttribute("src")) return;
+        const src = spriteFor(pose), drawn = new Image();
+        drawn.src = src;
+        // The old drawing stays until the new one is ready, so he never blinks out.
+        drawn.decode().then(() => { if (!dead && turn === change) img.src = src; }, () => {});
+      });
     },
     destroy() {
       dead = true;

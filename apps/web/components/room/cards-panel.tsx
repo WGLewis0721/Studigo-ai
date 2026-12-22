@@ -9,7 +9,7 @@ import { CitationChips, type Citation } from "./citations";
 import { HeaderMascot } from "./mode-header";
 import { useCompanion } from "@/components/companion/companion";
 import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
-import { StudigoFigure } from "@/components/companion/figure";
+import { WornFigure } from "@/components/companion/worn-figure";
 import "./phase3-rooms.css";
 
 type Card = {
@@ -229,7 +229,7 @@ export function CardsPanel({
         <div className="setupMain">
         {done && (
           <div className="quizScoreCard">
-            <StudigoFigure pose="celebrate" label="Studigo celebrating" />
+            <WornFigure pose="celebrate" label="Studigo celebrating" />
             <span className="tinyLabel">DECK CLEAR</span>
             <strong>{cards.length}</strong>
             <small>cards reviewed · they'll come back when they're due</small>
