@@ -1,5 +1,5 @@
-import { format, formatEquation, isFractionLiteral, num, replaceNode, variablesIn, walk, type Equation, type Node } from "./ast.js";
-import { isLiteral } from "./arithmetic.js";
+import { format, formatEquation, isFractionLiteral, num, replaceNode, variablesIn, walk, type Equation, type Node } from "./ast";
+import { isLiteral } from "./arithmetic";
 import {
   equationSides,
   evaluate,
@@ -9,10 +9,10 @@ import {
   toLinear,
   type Linear,
   type Sides
-} from "./linear.js";
-import { add, div, eq, isInteger, isZero, lcm, mul, neg, ONE, rat, sub, ZERO, type Rational } from "./rational.js";
-import { solve } from "./solve.js";
-import { collect, flatten, linearNode, styleOf, styledNumber, termsNode, termText, type Style, type Term } from "./terms.js";
+} from "./linear";
+import { add, div, eq, isInteger, isZero, lcm, mul, neg, ONE, rat, sub, ZERO, type Rational } from "./rational";
+import { solve } from "./solve";
+import { collect, flatten, linearNode, styleOf, styledNumber, termsNode, termText, type Style, type Term } from "./terms";
 
 /** The typed error taxonomy. `unclassified` means the line is wrong but matches no known pattern. */
 export type ErrorKind =

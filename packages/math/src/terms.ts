@@ -1,6 +1,6 @@
-import { binary, isFractionLiteral, negate, num, variable, walk, type Node } from "./ast.js";
-import type { Linear } from "./linear.js";
-import { abs, add, div, eq, formatDecimal, isInteger, isZero, mul, neg, ONE, rat, sign, ZERO, type Rational } from "./rational.js";
+import { binary, isFractionLiteral, negate, num, variable, walk, type Node } from "./ast";
+import type { Linear } from "./linear";
+import { abs, add, div, eq, formatDecimal, isInteger, isZero, mul, neg, ONE, rat, sign, ZERO, type Rational } from "./rational";
 
 /** One additive piece of a side: a number, or a number times the variable. */
 export type Term = { coef: Rational; x: boolean };

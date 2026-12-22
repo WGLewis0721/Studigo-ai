@@ -33,7 +33,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@studigo/ai", "@studigo/documents", "@studigo/learning"],
+  transpilePackages: ["@studigo/ai", "@studigo/documents", "@studigo/learning", "@studigo/math"],
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   }

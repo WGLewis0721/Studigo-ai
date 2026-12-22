@@ -1,4 +1,4 @@
-import { format, formatEquation, type Equation, type Node } from "./ast.js";
+import { format, formatEquation, type Equation, type Node } from "./ast";
 import {
   equationSides,
   evaluate,
@@ -8,7 +8,7 @@ import {
   type LinearFailure,
   type Sides,
   type SolutionSet
-} from "./linear.js";
+} from "./linear";
 import {
   abs,
   div,
@@ -26,7 +26,7 @@ import {
   sub,
   ZERO,
   type Rational
-} from "./rational.js";
+} from "./rational";
 import {
   collect,
   flatten,
@@ -39,7 +39,7 @@ import {
   termsNode,
   termText,
   type Style
-} from "./terms.js";
+} from "./terms";
 
 export type RuleId =
   | "distribute"

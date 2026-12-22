@@ -1,0 +1,88 @@
+# Runs a slice's acceptance scenario in the real app against a throwaway local Supabase.
+# Synthetic files and seeded test students only. It holds no secrets and never reaches production.
+name: Program evidence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packages/math/**"
+      - "apps/web/lib/math-*"
+      - "apps/web/lib/coach-router.ts"
+      - "apps/web/components/room/math-*"
+      - "fixtures/math/**"
+      - "scripts/program/**"
+      - ".github/workflows/program-evidence.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: program-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  slice-a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        atomic: ["1", "0"]
+    env:
+      STUDIGO_ATOMIC_COACH: ${{ matrix.atomic }}
+      STANDIN_OLLAMA_MODEL: qwen2.5:1.5b
+      EVIDENCE_DIR: artifacts/slice-a
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Start local Supabase with seeded test students
+        run: |
+          supabase start -x "realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit" --ignore-health-check > /dev/null
+          node scripts/program/local-stack.mjs migrate
+          node scripts/program/local-stack.mjs env
+          node scripts/program/local-stack.mjs seed
+      - name: Start the model stand-in
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
+          ollama pull "$STANDIN_OLLAMA_MODEL"
+          node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build and start the app with the math Coach off (3000) and on (3001)
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web
+          STUDIGO_MATH_COACH=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_MATH_COACH=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
+          done
+      - name: Run the scenario
+        env:
+          # Atomic saving refuses a question whose sources the model did not copy exactly, and the small stand-in never does. So the old Coach only answers here without it.
+          BEFORE_URL: ${{ matrix.atomic == '0' && 'http://127.0.0.1:3000' || '' }}
+          AFTER_URL: http://127.0.0.1:3001
+        run: node scripts/program/slice-a-evidence.mjs
+      - name: App and stand-in logs
+        if: always()
+        run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: slice-a-evidence-atomic-${{ matrix.atomic }}
+          path: artifacts/slice-a
+          if-no-files-found: warn
+          retention-days: 30

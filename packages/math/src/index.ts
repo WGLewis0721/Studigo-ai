@@ -1,8 +1,8 @@
-export { format, formatEquation, type Equation, type Node } from "./ast.js";
-export { evaluateSteps, type ArithmeticResult, type ArithmeticStep } from "./arithmetic.js";
-export type { Diagnosis, ErrorKind } from "./diagnose.js";
-export { relatedProblem } from "./generate.js";
-export type { SolutionSet } from "./linear.js";
+export { format, formatEquation, type Equation, type Node } from "./ast";
+export { evaluateSteps, type ArithmeticResult, type ArithmeticStep } from "./arithmetic";
+export type { Diagnosis, ErrorKind } from "./diagnose";
+export { relatedProblem } from "./generate";
+export type { SolutionSet } from "./linear";
 export {
   MAX_DEPTH,
   MAX_DIGITS,
@@ -14,16 +14,17 @@ export {
   type ParseResult,
   type Reading,
   type UnsupportedClass
-} from "./parse.js";
-export { formatDecimal, formatFraction, formatMixed, type Rational } from "./rational.js";
-export { simplify, solve, type Answer, type RuleId, type SimplifyResult, type SolveResult, type SolveStep } from "./solve.js";
+} from "./parse";
+export { add, eq, formatDecimal, formatFraction, formatMixed, isInteger, lcm, parseDecimal, rat, type Rational } from "./rational";
+export { simplify, solve, type Answer, type RuleId, type SimplifyResult, type SolveResult, type SolveStep } from "./solve";
 export {
   checkWork,
   problemAnswer,
   readProblem,
+  substitutionCheck,
   type LineVerdict,
   type Problem,
   type ProblemResult,
   type UnsupportedReason,
   type WorkVerdict
-} from "./verify.js";
+} from "./verify";

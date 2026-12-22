@@ -1,6 +1,6 @@
 # Coach Math: source study and implementation contract
 
-**Status:** research and design only; no Coach behavior, dependencies, routes, database schema, or UI changed.
+**Status (2026-12-22):** the first slice is built: arithmetic and one-variable linear equations, in `packages/math` and `apps/web/lib/math-coach*.ts`, behind `STUDIGO_MATH_COACH`. This document stays as the research and the contract behind it. When it was written, on the date below, no code had changed.
 **Date:** 2026-10-18
 **Product lane:** Upload the material you are studying. Studigo teaches it, practices it with you, and helps you correct what you missed.
 **Scope of this addition:** Make the *existing Coach* capable of working through math problems, generating related practice, and explaining one justified step at a time. **Not** a separate Mathway clone, a universal photo-homework solver, or a new learning-mode menu.

@@ -6,7 +6,7 @@ Related: [baseline](BASELINE.md), [flags](FLAGS.md), [spend log](SPEND_LOG.md).
 
 ## Current slice
 
-Slice A: Coach teaches math from uploaded material (branch `feat/math-engine`). The exact-arithmetic package `packages/math` comes first, then its Coach integration.
+Slice A: Coach teaches math from uploaded material. The engine is PR #274 (branch `feat/math-engine`). The Coach integration and its interface are on `feat/math-coach`, stacked on it, behind `STUDIGO_MATH_COACH`. Both merge once the acceptance scenario has passed in the running app.
 
 Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
 
@@ -41,6 +41,8 @@ What that means for every slice:
 - `node scripts/program/local-stack.mjs env` writes `apps/web/.env.local` for the local stack. `node scripts/program/local-stack.mjs seed` creates two test students and stores their generated passwords in the untracked `.program-local/test-accounts.json`. All three commands refuse any non-local Supabase URL.
 - Model access: Vercel AI Gateway with the project OIDC token, passed to the `env` command as `PROGRAM_GATEWAY_TOKEN`. The token expires after 12 hours. **Not available yet**, see Blockers.
 - Evidence lives in `docs/program/evidence/<slice>/`.
+- **Where it runs.** The development PC does not have the memory to run Docker, Supabase and Next.js together, so the same stack runs on a GitHub Actions runner: `.github/workflows/program-evidence.yml`. It uses a throwaway local Supabase, synthetic files, seeded test students and no secrets. The screenshots and the full transcript are kept as artifacts.
+- **Which model it uses.** `scripts/program/model-standin.mjs` stands in for the hosted model until a credential is available: hashed embeddings, and a small open model through Ollama for the rest. It proves that uploads, topics, routing and saved evidence work. It proves nothing about the production model's wording. The math Coach makes no model call, so its replies are the real ones.
 
 ## Merged PRs
 
@@ -52,6 +54,9 @@ What that means for every slice:
 | #273 | Program baseline, status record and local evidence stack |
 | #265, #267 | GitHub Actions `upload-artifact` 7 and `pnpm/action-setup` 5 |
 | #96 | `@supabase/supabase-js` 2.117.2 |
+| #276 | Long quizzes, 20-question practice sets and long study guides no longer stop at 1,200 tokens and fail. This was live in production |
+| #89, #90, #92 | Python and npm dependency updates |
+| #277 | `actions/checkout` 7 in every workflow, and Dependabot stops proposing versions this repo cannot use |
 
 ## Closed PRs
 
@@ -60,12 +65,15 @@ What that means for every slice:
 | #60, #61, #62 | Already in `main`: 0 commits ahead |
 | #95 | `@types/node` 26 does not match the Node 22 engine |
 | #201, #202 | Superseded by the current `AGENTS.md` and `ENGINEERING.md` |
+| #86 | Replaced by #277 |
+| #87, #88, #91, #94 | Version bumps this repo cannot use yet, or already covered |
+| #145, #149, #151, #152, #196, #237 | Phase 3 work that later merges replaced. Each has a comment naming what replaced it |
 
 ## Open PRs from this run
 
-- `packages/math`, the deterministic math engine (this PR). It is a pure package that nothing calls yet.
-
-- `fix/long-answers`: long quizzes, 20-question practice sets and long study guides were cut off at 1,200 tokens and failed. Live in production, so it lands on its own without a flag.
+- #274: `packages/math`, the deterministic math engine.
+- #275: the math Coach, stacked on #274.
+- #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
 
@@ -82,9 +90,9 @@ What that means for every slice:
 
 | # | Outcome | Before the run | Now |
 |---|---|---|---|
-| 1 | Mathematics engine | Single-digit arithmetic pictures | Engine built and tested (`packages/math`). Students do not see it until its Coach integration lands |
+| 1 | Mathematics engine | Single-digit arithmetic pictures | Engine built and tested (`packages/math`). Coach uses it on `feat/math-coach` |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Unchanged |
-| 3 | AI Coach | Pending-question Coach without math verdicts | Unchanged |
+| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (in review, off in production) |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | Unchanged |
 | 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Unchanged |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | Unchanged |

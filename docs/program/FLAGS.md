@@ -19,4 +19,4 @@ In the Vercel project `studigo-ai`, add the variable below with value `1` for th
 
 | Flag | Slice | Controls | Added in |
 |---|---|---|---|
-| None yet | | | |
+| `STUDIGO_MATH_COACH` | A | Coach works through arithmetic and one-variable linear equations with `packages/math`: it confirms the problem, checks each line and names the first slip. Off: math goes to the general Coach, as before. Server only. No migration | The slice A Coach PR |

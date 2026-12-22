@@ -41,6 +41,7 @@ export type CoachState =
       askedAt: string;
       /** Optional: rows written before this field existed stay valid. */
       issuedChallenge?: IssuedChallenge;
+      math?: MathStatePayload;
       lastInteractionId?: string;
     }
   | {
@@ -50,8 +51,17 @@ export type CoachState =
       topicId: string | null;
       sourceChunkIds: string[];
       issuedChallenge?: IssuedChallenge;
+      math?: MathStatePayload;
       lastInteractionId?: string;
     };
+
+/**
+ * A math problem in progress, checked by @studigo/math. Opaque here: it is
+ * written, validated and read only by apps/web/lib/math-coach.ts. It rides on
+ * the existing kinds because the atomic commit function accepts no others, and
+ * so that code without math support still reads the row as a normal question.
+ */
+export type MathStatePayload = Record<string, unknown>;
 
 /**
  * The control-plane challenge a pending question was issued for. The spec is
@@ -82,7 +92,10 @@ export function parseCoachState(raw: unknown): CoachState {
   const value = raw as Record<string, unknown>;
   if (value.version !== 1) return IDLE_COACH_STATE;
   const lastInteractionId = typeof value.lastInteractionId === "string" && value.lastInteractionId ? value.lastInteractionId : undefined;
-  const stamp = lastInteractionId ? { lastInteractionId } : {};
+  const stamp = {
+    ...(value.math && typeof value.math === "object" && !Array.isArray(value.math) ? { math: value.math as MathStatePayload } : {}),
+    ...(lastInteractionId ? { lastInteractionId } : {})
+  };
 
   if (
     value.kind === "awaiting_answer" &&

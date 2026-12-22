@@ -45,6 +45,16 @@ test("parseCoachState round-trips a well-formed awaiting_control state", () => {
   assert.deepEqual(parseCoachState(state), state);
 });
 
+test("parseCoachState carries a math problem through untouched, and drops one that is not an object", () => {
+  const math = { version: 1, problem: "3x + 5 = 20", lines: ["3x = 15"] };
+  const asked = { version: 1, kind: "awaiting_answer", question: "Solve 3x + 5 = 20", topicId: null, expectedConcepts: [], sourceChunkIds: [], askedAt: "2026-12-22T00:00:00.000Z" };
+  const control = { version: 1, kind: "awaiting_control", action: "more_practice", topicId: null, sourceChunkIds: [] };
+  for (const state of [asked, control]) {
+    assert.deepEqual(parseCoachState({ ...state, math }), { ...state, math });
+    for (const bad of ["3x", [math], null]) assert.deepEqual(parseCoachState({ ...state, math: bad }), state);
+  }
+});
+
 test("parseCoachState rejects an unknown control action", () => {
   const state = { version: 1, kind: "awaiting_control", action: "do_something_else", topicId: null, sourceChunkIds: [] };
   assert.deepEqual(parseCoachState(state), IDLE_COACH_STATE);

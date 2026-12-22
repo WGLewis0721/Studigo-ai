@@ -150,6 +150,7 @@ test("C21 iPad focus names mode and topic and keeps the action row", () => {
   assert.match(css, /@media \(min-width: 701px\) and \(max-width: 1100px\) \{\s*\n {2}\.lessonActions \{ display: flex; flex: none; position: relative; z-index: 4; overflow: visible; \}/);
   assert.match(css, /\.roomWorkspace \.lessonActions,\s*\n\.roomWorkspace \.lessonCitations \{ margin-left: var\(--dock-l, 0px\); margin-right: var\(--dock-r, 0px\); \}/);
   assert.match(engine, /\.chatComposer, \.chatChips, \.chatError, \.lessonActions, \.lessonCitations/);
+  assert.match(engine, /shown\(node\) && !node\.closest\("\.chatThread"\)/, "sources inside a message are not part of the row he stands beside");
   assert.match(engine, /MIN_SCALE/);
   assert.equal(learn.includes("cmp"), false);
   assert.equal(coach.includes("class=\"cmp"), false);

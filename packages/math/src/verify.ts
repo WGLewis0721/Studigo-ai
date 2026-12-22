@@ -1,5 +1,5 @@
-import { variablesIn, type Equation, type Node } from "./ast.js";
-import { diagnoseEquation, diagnoseExpression, type Diagnosis } from "./diagnose.js";
+import { variablesIn, type Equation, type Node } from "./ast";
+import { diagnoseEquation, diagnoseExpression, type Diagnosis } from "./diagnose";
 import {
   equationSides,
   evaluate,
@@ -9,10 +9,10 @@ import {
   toLinear,
   type LinearFailure,
   type SolutionSet
-} from "./linear.js";
-import { parse, type AmbiguityReason, type InvalidReason, type Parsed, type Reading, type UnsupportedClass } from "./parse.js";
-import { abs, compare, eq, isInteger, mul, rat, sub, type Rational } from "./rational.js";
-import { answerOf, type Answer } from "./solve.js";
+} from "./linear";
+import { parse, type AmbiguityReason, type InvalidReason, type Parsed, type Reading, type UnsupportedClass } from "./parse";
+import { abs, compare, eq, formatFraction, isInteger, mul, rat, sub, type Rational } from "./rational";
+import { answerOf, type Answer } from "./solve";
 
 /** A problem the engine can fully check: a linear equation to solve, or an expression to work out. */
 export type Problem =
@@ -240,4 +240,14 @@ export function problemAnswer(problem: Problem): Answer | null {
   if (problem.kind === "arithmetic") return answerOf(problem.value);
   if (problem.kind === "equation" && problem.solutions.kind === "unique") return answerOf(problem.solutions.value);
   return null;
+}
+
+/** Both sides of the original equation with the answer put in, such as { value: "2", left: "2", right: "2" }. */
+export function substitutionCheck(problem: Problem): { value: string; left: string; right: string } | null {
+  if (problem.kind !== "equation" || problem.solutions.kind !== "unique") return null;
+  const value = problem.solutions.value;
+  const left = evaluate(problem.equation.left, value);
+  const right = evaluate(problem.equation.right, value);
+  if (left === null || right === null || !eq(left, right)) return null;
+  return { value: formatFraction(value), left: formatFraction(left), right: formatFraction(right) };
 }

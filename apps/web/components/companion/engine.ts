@@ -153,10 +153,10 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     if (shown(nav)) { const n = nav.getBoundingClientRect(); if (n.top > floor / 2) bottom = Math.min(bottom, n.top - 8); }
     return { top: top + 8, bottom, left: Math.max(s.left, 0) + 10, right: Math.min(s.right, window.innerWidth) - 10, inRow: false };
   }
-  /** The message field and whatever sits directly above it (chips, an error): what his window stands beside. */
+  /** The message field and whatever sits directly above it (chips, an error): what his window stands beside. Sources inside a chat message scroll away, so they do not count. */
   function rowHeight() {
     let height = 0;
-    ws.querySelectorAll(".chatComposer, .chatChips, .chatError, .lessonActions, .lessonCitations").forEach((node) => { if (shown(node)) height += node.getBoundingClientRect().height; });
+    ws.querySelectorAll(".chatComposer, .chatChips, .chatError, .lessonActions, .lessonCitations").forEach((node) => { if (shown(node) && !node.closest(".chatThread")) height += node.getBoundingClientRect().height; });
     return height;
   }
   function controls(a: Area): Rect[] {
@@ -218,13 +218,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       return;
     }
     const size = { w: W, h: H };
-    const safeRoom = ws.closest('.roomDevice[data-ui="phase3"]') !== null && !a.inRow;
+    // Math in the chat is what the student is reading and fixing, so he keeps off it in every version of the room.
+    const safeRoom = !a.inRow && (ws.closest('.roomDevice[data-ui="phase3"]') !== null || surface()?.querySelector(".mathReply") != null);
     const targets = controls(a);
     if (safeRoom) {
       // Source text and section headings matter as much as clickable controls.
       // Keep the Materials title/status unobscured; if no safe corner remains,
       // controlSafeDock automatically seats Studigo in his existing header avatar.
-      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide").forEach((node) => {
+      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply)").forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (rect.width > 0 && rect.bottom > a.top && rect.top < a.bottom) targets.push(rect);
       });
@@ -622,10 +623,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // He rides along whenever the page under him changes: a new page, the keyboard, a resize.
   window.addEventListener("resize", schedulePlace, { signal });
   window.addEventListener("scroll", schedulePlace, { signal, passive: true });
-  // Internal page scrollers do not bubble scroll events. Only the new non-chat
-  // collision policy needs to follow them; leave Coach's locked geometry alone.
+  // Internal page scrollers do not bubble scroll events. The collision policy
+  // needs to follow them outside chat, and in a chat that shows math, where he
+  // steps aside for the line a student is fixing.
   ws.addEventListener("scroll", () => {
-    if (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer"))) schedulePlace();
+    if (ws.querySelector(".mathReply") || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
   }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });

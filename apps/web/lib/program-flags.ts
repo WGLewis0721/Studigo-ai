@@ -1,0 +1,8 @@
+/** Program flags. The rule and the registry are in docs/program/FLAGS.md. Server only. */
+export type ProgramFlag = "STUDIGO_MATH_COACH";
+
+export function programFlag(name: ProgramFlag, env: Record<string, string | undefined> = process.env): boolean {
+  if (env[name] === "1") return true;
+  if (env[name] === "0") return false;
+  return env.VERCEL_ENV !== "production";
+}

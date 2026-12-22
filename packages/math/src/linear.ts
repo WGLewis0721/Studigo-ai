@@ -1,5 +1,5 @@
-import type { Equation, Node } from "./ast.js";
-import { add, div, eq, isZero, mul, neg, sub, ZERO, ONE, type Rational } from "./rational.js";
+import type { Equation, Node } from "./ast";
+import { add, div, eq, isZero, mul, neg, sub, ZERO, ONE, type Rational } from "./rational";
 
 /** The expression a·x + b. */
 export type Linear = { a: Rational; b: Rational };
