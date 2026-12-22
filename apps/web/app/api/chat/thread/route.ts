@@ -3,6 +3,7 @@ import { isUuid } from "@/lib/ids";
 import {
   THREAD_MESSAGE_WINDOW,
   assembleRestoredThreads,
+  savePointer,
   savePointerDecision,
   type ThreadConversation,
   type ThreadMessage,
@@ -109,23 +110,6 @@ export async function POST(request: Request) {
   });
   if (!decision.ok) return Response.json({ error: decision.error }, { status: decision.status, headers: noStore });
 
-  const existing = await supabase
-    .from("chat_thread_pointers")
-    .select("conversation_id")
-    .eq("owner_id", user.id)
-    .eq("room_id", roomId)
-    .eq("surface", surface)
-    .maybeSingle();
-  if (existing.error) return Response.json({ error: "Could not save this chat." }, { status: 503, headers: noStore });
-  const saved = await supabase.from("chat_thread_pointers").upsert({
-    owner_id: user.id,
-    room_id: roomId,
-    surface,
-    conversation_id: decision.conversationId === undefined ? existing.data?.conversation_id ?? null : decision.conversationId,
-    cursor_index: decision.cursorIndex,
-    topic_ids: decision.topicIds,
-    updated_at: new Date().toISOString()
-  }, { onConflict: "owner_id,room_id,surface" });
-  if (saved.error) return Response.json({ error: "Could not save this chat." }, { status: 503, headers: noStore });
+  if (!await savePointer(supabase, { ownerId: user.id, roomId, surface }, decision)) return Response.json({ error: "Could not save this chat." }, { status: 503, headers: noStore });
   return Response.json({ saved: true }, { headers: noStore });
 }
