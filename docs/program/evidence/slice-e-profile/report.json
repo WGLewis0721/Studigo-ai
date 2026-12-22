@@ -1,0 +1,808 @@
+{
+ "provenance": "Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json). Days pass by moving saved answers back in time.",
+ "turns": [
+  {
+   "scene": "helped",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "I found problem 3 on synthetic-linear-equations-worksheet.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-linear-equations-worksheet.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "helped",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. What's your first move?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "helped",
+   "sent": "2x − 3 + 4 = 3x/2 − 1",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Hang on, I spotted something. Line 1 has a distributing slip. The number outside the parentheses multiplies every term inside, not just the first one. Go back to 2(x − 3) and multiply each part inside.\n\nYour own pages say: \"Distributive property: multiply every term inside the parentheses.\" 1",
+    "lines": [
+     {
+      "mark": "wrong",
+      "says": "Fix this line. 2 x minus 3 plus 4 equals 3 x over 2 minus 1"
+     }
+    ],
+    "buttons": [],
+    "sources": [
+     "synthetic-linear-equations-study-guide.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "helped",
+   "sent": "2x - 6 + 4 = 3x/2 - 1\n2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2",
+   "reply": {
+    "stage": "solved",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "That's the one! x = 2 is right. Put 2 back in and both sides make 2. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x over 2 equals 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 2"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  }
+ ],
+ "screenshots": [
+  "before-progress-390.webp",
+  "before-progress-1440.webp",
+  "fresh-320.webp",
+  "fresh-390.webp",
+  "with-help-390.webp",
+  "mixed-320.webp",
+  "mixed-390.webp",
+  "mixed-820.webp",
+  "mixed-1440.webp",
+  "caught-up-390.webp",
+  "home-caught-up-390.webp",
+  "check-ready-390.webp",
+  "stuck-320.webp",
+  "stuck-390.webp",
+  "stuck-820.webp",
+  "stuck-1440.webp",
+  "slipped-390.webp",
+  "slipped-1440.webp"
+ ],
+ "checks": [
+  {
+   "name": "fresh: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "fresh: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "fresh: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "fresh: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "fresh: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "fresh: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "fresh: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "fresh: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "fresh: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "fresh: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "fresh: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "fresh: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "A new room has no stamps and one clear first step",
+   "ok": true
+  },
+  {
+   "name": "Coach helps the student finish the problem",
+   "ok": true
+  },
+  {
+   "name": "with-help: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "with-help: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "with-help: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "with-help: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "with-help: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "with-help: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "with-help: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "with-help: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "with-help: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "with-help: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "with-help: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "with-help: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "Right with help is said in words and earns no stamp",
+   "ok": true
+  },
+  {
+   "name": "mixed: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "mixed: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "mixed: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "mixed: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "mixed: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "mixed: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "mixed: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "mixed: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "mixed: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "mixed: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "mixed: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "mixed: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "Doing it alone earns the first stamp, and only that one",
+   "ok": true
+  },
+  {
+   "name": "Being sure and wrong comes first",
+   "ok": true
+  },
+  {
+   "name": "before-progress: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "before-progress: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "mixed-again: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "mixed-again: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "mixed-again: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "The button opens a quiz on that topic",
+   "ok": true
+  },
+  {
+   "name": "caught-up: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "caught-up: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "With nothing left for today, Studigo says so and says when to come back",
+   "ok": true
+  },
+  {
+   "name": "Many right answers on one day are not memory",
+   "ok": true
+  },
+  {
+   "name": "Home agrees",
+   "ok": true
+  },
+  {
+   "name": "home-caught-up: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "check-ready: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "The next day a memory check is ready",
+   "ok": true
+  },
+  {
+   "name": "Home offers it too",
+   "ok": true
+  },
+  {
+   "name": "check-ready-again: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "check-ready-again: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "check-ready-again: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "stuck: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "stuck: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "stuck: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "stuck: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "stuck: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "stuck: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "stuck: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "stuck: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "stuck: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "stuck: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "stuck: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "stuck: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "Still knowing it after a night earns the second stamp, for that topic only",
+   "ok": true
+  },
+  {
+   "name": "slipped: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "slipped: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "slipped: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "slipped: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "slipped: what Studigo says and the button are in the clear at 320px",
+   "ok": true
+  },
+  {
+   "name": "slipped: Studigo is there and covers none of the words at 320px",
+   "ok": true
+  },
+  {
+   "name": "slipped: what Studigo says and the button are in the clear at 820px",
+   "ok": true
+  },
+  {
+   "name": "slipped: Studigo is there and covers none of the words at 820px",
+   "ok": true
+  },
+  {
+   "name": "slipped: what Studigo says and the button are in the clear at 1440px",
+   "ok": true
+  },
+  {
+   "name": "slipped: Studigo is there and covers none of the words at 1440px",
+   "ok": true
+  },
+  {
+   "name": "slipped: what Studigo says and the button are in the clear at 390px",
+   "ok": true
+  },
+  {
+   "name": "slipped: Studigo is there and covers none of the words at 390px",
+   "ok": true
+  },
+  {
+   "name": "Forgetting it later takes the memory stamp back and keeps the first one",
+   "ok": true
+  },
+  {
+   "name": "Studigo asks for that one next",
+   "ok": true
+  },
+  {
+   "name": "The app interface gives the same four facts",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "pages": {
+  "fresh": {
+   "title": "Let's earn your first stamp.",
+   "line": "Solving linear equations is a good place to start.",
+   "action": "Start the lesson",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [],
+     "line": "Not started yet."
+    },
+    "Adding fractions": {
+     "stamps": [],
+     "line": "Not started yet."
+    }
+   }
+  },
+  "with-help": {
+   "title": "Let's earn your first stamp.",
+   "line": "Adding fractions is a good place to start.",
+   "action": "Start the lesson",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [],
+     "line": "You got this with help. Now try one on your own."
+    },
+    "Adding fractions": {
+     "stamps": [],
+     "line": "Not started yet."
+    }
+   }
+  },
+  "mixed": {
+   "title": "Wait, I want to look at one with you.",
+   "line": "You felt sure about Adding fractions, and it didn't go your way. Those are the best ones to fix.",
+   "action": "Try it again",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Let it rest. Come back tomorrow and see if it stuck."
+    },
+    "Adding fractions": {
+     "stamps": [],
+     "line": "You've started. Get it right on your own for your first stamp."
+    }
+   }
+  },
+  "mixed-again": {
+   "title": "Wait, I want to look at one with you.",
+   "line": "You felt sure about Adding fractions, and it didn't go your way. Those are the best ones to fix.",
+   "action": "Try it again",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Let it rest. Come back tomorrow and see if it stuck."
+    },
+    "Adding fractions": {
+     "stamps": [],
+     "line": "You've started. Get it right on your own for your first stamp."
+    }
+   }
+  },
+  "caught-up": {
+   "title": "All caught up. Look at you!",
+   "line": "Your next memory check is tomorrow. Resting is part of it, so go do something fun.",
+   "action": null,
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Let it rest. Come back tomorrow and see if it stuck."
+    },
+    "Adding fractions": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Let it rest. Come back tomorrow and see if it stuck."
+    }
+   }
+  },
+  "check-ready": {
+   "title": "Did it stick?",
+   "line": "You did Solving linear equations on your own before. Let's see if you still have it.",
+   "action": "Start a memory check",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Ready for a memory check. Do you still have it?"
+    },
+    "Adding fractions": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Ready for a memory check. Do you still have it?"
+    }
+   }
+  },
+  "check-ready-again": {
+   "title": "Did it stick?",
+   "line": "You did Solving linear equations on your own before. Let's see if you still have it.",
+   "action": "Start a memory check",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Ready for a memory check. Do you still have it?"
+    },
+    "Adding fractions": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Ready for a memory check. Do you still have it?"
+    }
+   }
+  },
+  "stuck": {
+   "title": "Did it stick?",
+   "line": "You did Adding fractions on your own before. Let's see if you still have it.",
+   "action": "Start a memory check",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own",
+      "still"
+     ],
+     "line": "It stuck! I'll check again on Friday."
+    },
+    "Adding fractions": {
+     "stamps": [
+      "own"
+     ],
+     "line": "Ready for a memory check. Do you still have it?"
+    }
+   }
+  },
+  "slipped": {
+   "title": "One slipped. Let's get it back.",
+   "line": "You had Solving linear equations before, so it'll come back faster this time.",
+   "action": "Get it back",
+   "topics": {
+    "Solving linear equations": {
+     "stamps": [
+      "own"
+     ],
+     "line": "You had this one, then it slipped. It happens. Go get it back."
+    },
+    "Adding fractions": {
+     "stamps": [
+      "own",
+      "still"
+     ],
+     "line": "It stuck! I'll check again on Friday."
+    }
+   }
+  }
+ },
+ "before": "PROGRESS / SAVED PRACTICE\nWhat you have practiced\n\n2 of 2 topics practiced.\n\n100%\npracticed\nYOUR NEXT USEFUL ACTION\nAdding fractionsBLIND SPOT\n2 confident answers were wrong. That is a blind spot, not a gap you already know about. 2 of the last 2 quiz questions missed.\nPractice topic →\nSolving linear equations\nPractice topic →\nEVERY TOPIC\n2 topics on the map\nStrong\n0\nNeeds work\n1\nBlind spot\n1\nNot practiced\n0\nSolving linear equations\n89% saved practice score\nAdding fractions\n0% saved practice score\nGraded quiz answers\n3 / 5\ncorrect / answered\nCards due\n0\nWhere these numbers come from\nCONFIDENCE VS PERFORMANCE\nOverconfident\n\nYou were sure on 2 answers you got wrong. Check those topics without your notes before the test.\n\n38%\nself-read accuracy\nover 5 rated answers",
+ "homeRested": "All rooms\nSO\n\nThis beta account and everything in it, including uploads, is scheduled for deletion after December 27.\n\nstudigo\nUP NEXT\nAlgebra practice is up next.\n\nNo test date yet. Add one in Room Settings when you know it.\n\nNEXT UP · ALGEBRA PRACTICE\nYou're all caught up\n\nEverything you've done is resting. Coming back after a night away is what makes it stick.\n\n2 of 2 topics practiced\n\nContinue\n→\nYOUR STUDY ROOMS\nEach room holds one test.\nBLUEBERRY\nSTUDY ROOM\nAlgebra practice\n2 sources\nTEAL\nMath\nHelp from Coach\n2 sources\nNEW STUDY ROOM\nStart another room.\n\nName it now; add study materials after opening it. Other details can wait.\n\nRoom name\nOptional details\n▾\nCreate room\n→",
+ "homeDue": "All rooms\nSO\n\nThis beta account and everything in it, including uploads, is scheduled for deletion after December 27.\n\nstudigo\nUP NEXT\nAlgebra practice is up next.\n\nNo test date yet. Add one in Room Settings when you know it.\n\nNEXT UP · ALGEBRA PRACTICE\nSolving linear equations\n\nYou did this on your own before. Let's see if it stuck.\n\n2 of 2 topics practiced\n\nContinue\n→\nYOUR STUDY ROOMS\nEach room holds one test.\nBLUEBERRY\nSTUDY ROOM\nAlgebra practice\n2 sources\nTEAL\nMath\nHelp from Coach\n2 sources\nNEW STUDY ROOM\nStart another room.\n\nName it now; add study materials after opening it. Other details can wait.\n\nRoom name\nOptional details\n▾\nCreate room\n→",
+ "api": {
+  "schemaVersion": 1,
+  "asOf": "2026-12-22T12:47:31.495Z",
+  "plan": {
+   "schemaVersion": 1,
+   "policyVersion": "session-1",
+   "mode": "study",
+   "budgetMinutes": 30,
+   "status": "ready",
+   "topicId": "b12d9776-0a2f-4131-b467-2c462d883311",
+   "activity": "coach",
+   "stateRevision": 11,
+   "reasons": [
+    "practice_from_evidence"
+   ],
+   "offerTopicChange": true
+  },
+  "concepts": [
+   {
+    "topicId": "b12d9776-0a2f-4131-b467-2c462d883311",
+    "title": "Solving linear equations",
+    "revision": 11,
+    "stage": "independent",
+    "needsCheck": false,
+    "reviewAt": "2026-12-23T12:47:22.011Z",
+    "reviewDue": false,
+    "reasoningLevel": 2,
+    "scaffoldLevel": 3,
+    "profile": {
+     "stage": "independent",
+     "assisted": {
+      "times": 0,
+      "earned": false,
+      "lastAt": null
+     },
+     "independent": {
+      "times": 8,
+      "earned": true,
+      "lastAt": "2026-12-18T12:47:12.312Z"
+     },
+     "retained": {
+      "times": 0,
+      "earned": false,
+      "lastAt": null
+     },
+     "transfer": {
+      "times": 0,
+      "earned": false,
+      "lastAt": null
+     },
+     "needsCheck": true,
+     "checkAt": "2026-12-19T04:47:12.312Z",
+     "lastPracticedAt": "2026-12-22T12:47:22.745Z"
+    }
+   },
+   {
+    "topicId": "8c00ec2e-9103-4f09-a152-60ce98f7110e",
+    "title": "Adding fractions",
+    "revision": 9,
+    "stage": "independent",
+    "needsCheck": false,
+    "reviewAt": "2026-12-25T12:47:22.359Z",
+    "reviewDue": false,
+    "reasoningLevel": 2,
+    "scaffoldLevel": 0,
+    "profile": {
+     "stage": "retained",
+     "assisted": {
+      "times": 0,
+      "earned": false,
+      "lastAt": null
+     },
+     "independent": {
+      "times": 7,
+      "earned": true,
+      "lastAt": "2026-12-22T12:47:22.359Z"
+     },
+     "retained": {
+      "times": 2,
+      "earned": true,
+      "lastAt": "2026-12-22T12:47:22.359Z"
+     },
+     "transfer": {
+      "times": 0,
+      "earned": false,
+      "lastAt": null
+     },
+     "needsCheck": false,
+     "checkAt": "2026-12-25T04:47:22.359Z",
+     "lastPracticedAt": "2026-12-22T12:47:22.359Z"
+    }
+   }
+  ]
+ }
+}
