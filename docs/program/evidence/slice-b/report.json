@@ -1,0 +1,769 @@
+{
+ "provenance": "Real app, local Supabase, synthetic files, seeded test student. No language model: the PDF and the Word file are read by Studigo's own code. The two photos get readings written by hand (fixtures/math/scripted-answers.json), so this shows what Studigo does with a reading, not how well a model reads a photo.",
+ "turns": [
+  {
+   "scene": "before",
+   "sent": "Can you help me with problem 1?",
+   "reply": {
+    "stage": null,
+    "problem": null,
+    "words": "Add a study guide topic first. I need at least one active topic in this room before I can coach it.",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "Can you help me with problem 1?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "I found problem 1 on synthetic-typeset-practice.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-typeset-practice.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "[tapped] Yes",
+   "reply": {
+    "stage": "work",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. What's your first move?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "2x - 6 + 4 = 3x/2 - 1\n2x - 2 = 3x/2 - 1\nx/2 = 1\nx = 2",
+   "reply": {
+    "stage": "solved",
+    "problem": "2 open parenthesis x minus 3 close parenthesis plus 4 equals 3 x over 2 minus 1",
+    "words": "Look at you go! x = 2 is right. Put 2 back in and both sides make 2. Want to keep going?",
+    "lines": [
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 6 plus 4 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. 2 x minus 2 equals 3 x over 2 minus 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x over 2 equals 1"
+     },
+     {
+      "mark": "ok",
+      "says": "This line works. x equals 2"
+     }
+    ],
+    "buttons": [
+     "One more like it",
+     "Next problem",
+     "I'm done"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "Can you help me with problem 2?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "2 over 3 times x equals 8",
+    "words": "I found problem 2 on synthetic-typeset-practice.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-typeset-practice.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "unsupported",
+    "problem": "x^2 equals 9",
+    "words": "I found problem 3 on synthetic-typeset-practice.pdf, page 1. 1\n\nI can't check powers like squares yet, so I won't guess at this one. I can check equations with one letter, like 3x + 5 = 20, and number problems like \n1\n2\n + \n1\n3\n.",
+    "lines": [],
+    "buttons": [
+     "Pick another",
+     "I'm done"
+    ],
+    "sources": [
+     "synthetic-typeset-practice.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "Can you help me with problem 4?",
+   "reply": {
+    "stage": "choose",
+    "problem": null,
+    "words": "I found problem 4 on synthetic-typeset-practice.pdf, page 1. 1 That could be a whole number with a fraction, or one big fraction. Which one matches your page?",
+    "lines": [],
+    "buttons": [
+     "A 2 1 3 + 1 1 2",
+     "B 21 3 + 1 1 2"
+    ],
+    "sources": [
+     "synthetic-typeset-practice.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "pdf",
+   "sent": "Can you help me with problem 5?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "x plus 1 over 4 equals x minus 2 over 3",
+    "words": "I found problem 5 on synthetic-typeset-practice.pdf, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-typeset-practice.pdf"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "word",
+   "sent": "Can you help me with problem 1?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "5 x minus 3 equals 2 x plus 9",
+    "words": "I found problem 1 on synthetic-word-homework.docx, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-word-homework.docx"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "word",
+   "sent": "Can you help me with problem 2?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "x plus 1 over 4 equals x minus 2 over 3",
+    "words": "I found problem 2 on synthetic-word-homework.docx, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-word-homework.docx"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "word",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "unsupported",
+    "problem": "x^2 equals 9",
+    "words": "I found problem 3 on synthetic-word-homework.docx, page 1. 1\n\nI can't check powers like squares yet, so I won't guess at this one. I can check equations with one letter, like 3x + 5 = 20, and number problems like \n1\n2\n + \n1\n3\n.",
+    "lines": [],
+    "buttons": [
+     "Pick another",
+     "I'm done"
+    ],
+    "sources": [
+     "synthetic-word-homework.docx"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "word",
+   "sent": "Can you help me with problem 5?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "x over 2 equals 7",
+    "words": "I found problem 5 on synthetic-word-homework.docx, page 1. 1\n\nDid I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-word-homework.docx"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "Can you help me with problem 1?",
+   "reply": {
+    "stage": "choose",
+    "problem": null,
+    "words": "I found a problem 1 in 2 places. Which one do you want?",
+    "lines": [],
+    "buttons": [
+     "A synthetic-word-homework.docx, page 1 5x − 3 = 2x + 9",
+     "B synthetic-photo-warm-up.jpg, page 1 4x + 7 = 31"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "[tapped] synthetic-photo-warm-up.jpg",
+   "reply": {
+    "stage": "confirm",
+    "problem": "4 x plus 7 equals 31",
+    "words": "I found problem 1 on synthetic-photo-warm-up.jpg, page 1. 1\n\nI read it from a picture, so check each number and sign. Did I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "Can you help me with problem 2?",
+   "reply": {
+    "stage": "confirm",
+    "problem": "3 x minus 5 equals 16",
+    "words": "I found problem 2 on synthetic-photo-warm-up.jpg, page 1. 1\n\nThe 5 was hard to see. Did I read it right?",
+    "lines": [],
+    "buttons": [
+     "Yes, that's it",
+     "Not quite"
+    ],
+    "sources": [
+     "synthetic-photo-warm-up.jpg"
+    ]
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "[tapped] No",
+   "reply": {
+    "stage": "fix",
+    "problem": null,
+    "words": "My mistake. Type it the way it looks on your page, and I'll use that.",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "3x - 6 = 16",
+   "reply": {
+    "stage": "work",
+    "problem": "3 x minus 6 equals 16",
+    "words": "Get x all by itself on one side. Whatever you do to one side, do to the other. What's your first move?",
+    "lines": [],
+    "buttons": [],
+    "sources": []
+   },
+   "modelCalls": 0
+  },
+  {
+   "scene": "photo",
+   "sent": "Can you help me with problem 3?",
+   "reply": {
+    "stage": "fix",
+    "problem": null,
+    "words": "I found problem 3 on synthetic-photo-warm-up.jpg, page 1, but I can't read it clearly. 1 Can you type it for me?",
+    "lines": [],
+    "buttons": [],
+    "sources": [
+     "synthetic-photo-warm-up.jpg"
+    ]
+   },
+   "modelCalls": 0
+  }
+ ],
+ "screenshots": [
+  "before-pdf-390.webp",
+  "pdf-1-confirm-320.webp",
+  "pdf-1-confirm-390.webp",
+  "pdf-1-confirm-820.webp",
+  "pdf-1-confirm-1440.webp",
+  "word-2-confirm-390.webp",
+  "photo-1-which-file-320.webp",
+  "photo-1-which-file-390.webp",
+  "photo-1-which-file-820.webp",
+  "photo-1-which-file-1440.webp",
+  "photo-2-check-390.webp",
+  "photo-3-smudge-320.webp",
+  "photo-3-smudge-390.webp",
+  "photo-3-smudge-820.webp",
+  "photo-3-smudge-1440.webp",
+  "photo-4-hidden-390.webp",
+  "photo-5-too-blurry-320.webp",
+  "photo-5-too-blurry-390.webp",
+  "photo-5-too-blurry-820.webp",
+  "photo-5-too-blurry-1440.webp"
+ ],
+ "checks": [
+  {
+   "name": "before-pdf: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "before-pdf: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "Before: the PDF's problem 1 is not read correctly",
+   "ok": true
+  },
+  {
+   "name": "Before: the Word file loses its problem numbers and its equation",
+   "ok": true
+  },
+  {
+   "name": "The PDF is ready",
+   "ok": true
+  },
+  {
+   "name": "PDF problem 1 keeps both sides and its fraction",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "pdf-1-confirm: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "The student can solve it line by line",
+   "ok": true
+  },
+  {
+   "name": "PDF problem 2 is a fraction times x",
+   "ok": true
+  },
+  {
+   "name": "PDF problem 3 is read as x squared and gets a plain no",
+   "ok": true
+  },
+  {
+   "name": "PDF problem 4 asks about its mixed numbers instead of guessing",
+   "ok": true
+  },
+  {
+   "name": "PDF problem 5 has a fraction on each side",
+   "ok": true
+  },
+  {
+   "name": "The Word file is ready",
+   "ok": true
+  },
+  {
+   "name": "Word problem 1 keeps its automatic number",
+   "ok": true
+  },
+  {
+   "name": "Word problem 2 comes from an equation box",
+   "ok": true
+  },
+  {
+   "name": "word-2-confirm: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "word-2-confirm: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "Word problem 3 is read as x squared, not x2",
+   "ok": true
+  },
+  {
+   "name": "Word problem 5 is found inside a table",
+   "ok": true
+  },
+  {
+   "name": "The photo is ready",
+   "ok": true
+  },
+  {
+   "name": "Problem 1 is on two pages, so Coach asks which and names the files",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "photo-1-which-file: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "A photo is always checked with the student, and handwriting is not taken for the problem",
+   "ok": true
+  },
+  {
+   "name": "photo-2-check: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-2-check: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "A smudged number is named",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "photo-3-smudge: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Saying no lets the student type it",
+   "ok": true
+  },
+  {
+   "name": "Coach uses what the student typed",
+   "ok": true
+  },
+  {
+   "name": "A hidden problem is never filled in",
+   "ok": true
+  },
+  {
+   "name": "photo-4-hidden: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-4-hidden: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "A photo that is too blurry fails and says what to do",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: Studigo does not cover the math at 320px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: Studigo does not cover the math at 390px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: Studigo does not cover the math at 820px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "photo-5-too-blurry: Studigo does not cover the math at 1440px",
+   "ok": true
+  },
+  {
+   "name": "No verdict used a language model",
+   "ok": true
+  },
+  {
+   "name": "No turn ended in an error",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "wordText": {
+  "before": "SYNTHETIC TEST MATERIAL. Made for testing Studigo. Not from a real class.\n\n# Equations Homework\nSolve for x. Show each step.\n\n- 5x − 3 = 2x + 9\n- x2 = 9Extra practice\n4. 3x = 21\n| 5. x/2 = 7\n|",
+  "after": "SYNTHETIC TEST MATERIAL. Made for testing Studigo. Not from a real class.\n\n# Equations Homework\nSolve for x. Show each step.\n1. 5x − 3 = 2x + 9\n2. (x+1)/4=(x−2)/3\n3. x^2 = 9\nExtra practice\n\n4. 3x = 21\n5. x/2 = 7"
+ },
+ "blurry": {
+  "state": "failed",
+  "advice": "Page 1 needs a clearer copy."
+ },
+ "documents": [
+  {
+   "name": "synthetic-typeset-practice.pdf",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  },
+  {
+   "name": "synthetic-word-homework.docx",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  },
+  {
+   "name": "synthetic-typeset-practice.pdf",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  },
+  {
+   "name": "synthetic-word-homework.docx",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 0
+  },
+  {
+   "name": "synthetic-photo-warm-up.jpg",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 1
+  },
+  {
+   "name": "synthetic-photo-warm-up.jpg",
+   "status": "ready",
+   "error_message": null,
+   "page_count": 1,
+   "chunk_count": 1,
+   "ocr_page_count": 1
+  },
+  {
+   "name": "synthetic-photo-too-blurry.jpg",
+   "status": "failed",
+   "error_message": "Page 1 needs a clearer copy.",
+   "page_count": null,
+   "chunk_count": 0,
+   "ocr_page_count": 0
+  }
+ ],
+ "modelCalls": [
+  {
+   "at": "2026-12-22T11:35:05.915Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:35:05.946Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:35:05.950Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:35:41.023Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:35:41.051Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:35:41.055Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:35:44.274Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:35:44.308Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:35:44.310Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:39:31.533Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:39:31.556Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:39:31.559Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:41:38.644Z",
+   "kind": "scripted reading",
+   "file": "synthetic-photo-warm-up.jpg"
+  },
+  {
+   "at": "2026-12-22T11:41:38.648Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:41:38.672Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:41:38.674Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:42:52.777Z",
+   "kind": "scripted reading",
+   "file": "synthetic-photo-warm-up.jpg"
+  },
+  {
+   "at": "2026-12-22T11:42:52.781Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:42:52.800Z",
+   "kind": "scripted topics"
+  },
+  {
+   "at": "2026-12-22T11:42:52.811Z",
+   "kind": "embedding",
+   "count": 1
+  },
+  {
+   "at": "2026-12-22T11:45:06.614Z",
+   "kind": "scripted reading",
+   "file": "synthetic-photo-too-blurry.jpg"
+  }
+ ]
+}

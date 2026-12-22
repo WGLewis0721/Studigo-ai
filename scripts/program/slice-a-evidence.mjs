@@ -30,8 +30,9 @@ await studentRun({
   // --- Before: the same words with the math Coach switched off --------------------
   if (beforeUrl) {
     await freshChat(beforeUrl, room);
-    await say('Can you help me with problem 3?', 'before');
-    await say('2x − 3 + 4 = 3x/2 − 1', 'before');
+    const asked = await say('Can you help me with problem 3?', 'before');
+    const stepped = await say('2x − 3 + 4 = 3x/2 − 1', 'before');
+    check('Before: the old Coach answers, so there is something to compare with', () => assert.deepEqual([asked, stepped].map((turn) => turn.error ?? Boolean(turn.words)), [true, true]));
     await shots('before-coach', [[390, 844], [1440, 900]]);
   }
 
