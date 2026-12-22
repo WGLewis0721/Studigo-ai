@@ -48,6 +48,10 @@ What that means for every slice:
 |---|---|
 | #272 | `actions/setup-node` 6 |
 | #93 | mammoth 1.13.0: closes a high-severity advisory in DOCX parsing and turns CI on `main` green again |
+| #269 | Next.js 16.4.6: closes seven moderate advisories |
+| #273 | Program baseline, status record and local evidence stack |
+| #265, #267 | GitHub Actions `upload-artifact` 7 and `pnpm/action-setup` 5 |
+| #96 | `@supabase/supabase-js` 2.117.2 |
 
 ## Closed PRs
 
@@ -59,8 +63,7 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- Program baseline (this PR).
-- #269, brought up to date with `main`. Next.js 16.4.1 still carries seven moderate advisories that 16.4.5 patches, including a cross-user cache disclosure.
+- `packages/math`, the deterministic math engine (this PR). It is a pure package that nothing calls yet.
 
 - `fix/long-answers`: long quizzes, 20-question practice sets and long study guides were cut off at 1,200 tokens and failed. Live in production, so it lands on its own without a flag.
 
@@ -79,7 +82,7 @@ What that means for every slice:
 
 | # | Outcome | Before the run | Now |
 |---|---|---|---|
-| 1 | Mathematics engine | Single-digit arithmetic pictures | Unchanged |
+| 1 | Mathematics engine | Single-digit arithmetic pictures | Engine built and tested (`packages/math`). Students do not see it until its Coach integration lands |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Unchanged |
 | 3 | AI Coach | Pending-question Coach without math verdicts | Unchanged |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | Unchanged |

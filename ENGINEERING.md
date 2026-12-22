@@ -30,6 +30,7 @@ DETERMINISTIC SOFTWARE
 - challenge policy
 - scaffold policy
 - mastery/evidence transitions
+- math correctness: answers, step checks, practice problems
 - idempotency and retries
 - transactions and replay
 - release/security gates
@@ -82,6 +83,7 @@ What is in the system today. This is a map of the tree, not a decision log.
 | **OpenAI-compatible client** | `packages/ai/src/client.ts` | Chat, OCR, structured generation, semantic grading, embeddings. Transports: direct, Vercel AI Gateway, Ollama for chat only. Embeddings stay 1536-d on direct or gateway | Progression, authorization, or mastery writes |
 | **Deterministic director** | `packages/learning` | Challenge, scaffold, and progression from learner state. No model call | Prompt-owned progression |
 | **Mastery math** | `packages/mastery` | BKT, Elo, and a scheduler as pure functions. Eval harness is `evals/ml`, synthetic data | The production mastery write. That stays with the director and learning events |
+| **Math engine** | `packages/math` | Exact arithmetic (BigInt fractions), a bounded parser, a linear-equation solver, step-by-step checking of student work, and verified practice problems. Pure functions, no dependencies | A computer algebra system. Anything beyond arithmetic and one-variable linear equations returns "unsupported" |
 | **Postgres functions / learning events** | `supabase/migrations/`, `apps/web/lib/learning/` | Idempotent, transactional evidence | Best-effort chat state |
 | **Python retrieval service** | `services/retrieval/` | Local FAISS prototype. Uses LangChain splitters, Hugging Face embeddings, and unauthenticated room-ID endpoints | Production retrieval. ADR 001 keeps the TypeScript path until a matched benchmark says otherwise |
 | **Tauri shell** | `apps/desktop` | Scaffold. Bundling is disabled | A shipped desktop app |
@@ -106,6 +108,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Coach protocol | `packages/ai/src/coach.ts` | Stateful Coach interaction protocol |
 | Documents | `packages/documents/`, `apps/web/lib/ingest.ts` | Upload policy, parsing, OCR, chunking, ingestion |
 | Adaptive learning | `packages/learning/`, `apps/web/lib/learning/` | Deterministic challenge/scaffold/progression |
+| Math correctness | `packages/math/` | The only authority on whether a math answer or step is right |
 | Database/security | `supabase/migrations/` | Schema, RLS, pgvector, RPCs, transaction boundaries |
 | RAG evaluation | `evals/rag/` | Grounding, abstention, isolation, prompt-injection, latency/cost benchmark |
 | ML experiments | `evals/ml/` | Advisory BKT/calibration work |
@@ -122,6 +125,7 @@ A new dependency or AI layer still has to beat the current path on a measured qu
 | Change question/grading logic | `packages/ai/src/study.ts` | grader/question tests + semantic eval |
 | Change Coach behavior | `packages/ai/src/coach.ts` | Coach state, interaction IDs, learning-event path |
 | Change progression/scaffolding | `packages/learning/` | replay/determinism tests |
+| Change what math is checked or how a mistake is diagnosed | `packages/math/` | its golden, adversarial and property tests |
 | Change file ingestion | `packages/documents/`, `apps/web/lib/ingest.ts` | upload security, provenance, stale-source tests |
 | Change auth | `apps/web/lib/auth.ts`, middleware, Supabase config | RLS, OAuth/session tests |
 | Change DB state | `supabase/migrations/` | migration rollback, RLS, concurrent/retry behavior |
