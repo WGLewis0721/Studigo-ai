@@ -37,9 +37,18 @@ const readBody = async (request) => {
 const textOf = (content) =>
   typeof content === 'string' ? content : (content ?? []).map((part) => part.text ?? '').join('\n');
 
+/** A small model can repeat list items without end, so each list in an answer gets a limit. */
+const LIST_LIMIT = 6;
+const boundLists = (schema) => {
+  if (Array.isArray(schema)) return schema.map(boundLists);
+  if (!schema || typeof schema !== 'object') return schema;
+  const bounded = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, boundLists(value)]));
+  return schema.type === 'array' ? { ...bounded, maxItems: Math.min(schema.maxItems ?? LIST_LIMIT, LIST_LIMIT) } : bounded;
+};
+
 const reply = (text, status = 'completed') => ({
   id: `resp_${calls.length}`, object: 'response', created_at: Math.floor(Date.now() / 1000), status, model, error: null,
-  incomplete_details: null, parallel_tool_calls: false, tools: [],
+  incomplete_details: status === 'incomplete' ? { reason: 'max_output_tokens' } : null, parallel_tool_calls: false, tools: [],
   output: [{ id: `msg_${calls.length}`, type: 'message', role: 'assistant', status, content: [{ type: 'output_text', text, annotations: [] }] }],
   usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } }
 });
@@ -53,26 +62,28 @@ async function chat(body, onDelta) {
       model,
       stream: true,
       messages: body.input.map((message) => ({ role: message.role === 'developer' ? 'system' : message.role, content: textOf(message.content) })),
-      ...(format?.type === 'json_schema' ? { format: format.schema } : {}),
-      options: { temperature: 0, seed: 7, num_ctx: 8192, num_predict: Math.min(body.max_output_tokens ?? 700, 700) }
+      ...(format?.type === 'json_schema' ? { format: boundLists(format.schema) } : {}),
+      options: { temperature: 0, seed: 7, num_ctx: 8192, num_predict: body.max_output_tokens ?? 1200 }
     })
   });
   if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${(await response.text()).slice(0, 200)}`);
   let text = '';
   let rest = '';
+  let last = {};
   const decoder = new TextDecoder();
   for await (const part of response.body) {
     rest += decoder.decode(part, { stream: true });
     const lines = rest.split('\n');
     rest = lines.pop();
     for (const line of lines.filter(Boolean)) {
-      const delta = JSON.parse(line).message?.content ?? '';
+      last = JSON.parse(line);
+      const delta = last.message?.content ?? '';
       if (!delta) continue;
       text += delta;
       onDelta?.(delta);
     }
   }
-  return text;
+  return { text, status: last.done_reason === 'length' ? 'incomplete' : 'completed', tokens: last.eval_count ?? null };
 }
 
 const server = createServer(async (request, response) => {
@@ -99,18 +110,22 @@ const server = createServer(async (request, response) => {
     calls.push(call);
     if (!model) return json(503, { error: { message: 'The stand-in has no language model.', type: 'server_error' } });
     const started = Date.now();
+    const finish = ({ status, tokens }) => {
+      Object.assign(call, { ms: Date.now() - started, status, tokens });
+      console.log(JSON.stringify(call));
+    };
     if (!body.stream) {
-      const text = await chat(body);
-      call.ms = Date.now() - started;
-      return json(200, reply(text));
+      const answer = await chat(body);
+      finish(answer);
+      return json(200, reply(answer.text, answer.status));
     }
     response.writeHead(200, { 'content-type': 'text/event-stream' });
     let sequence = 0;
     const send = (type, value) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, sequence_number: (sequence += 1), ...value })}\n\n`);
     send('response.created', { response: reply('', 'in_progress') });
-    const text = await chat(body, (delta) => send('response.output_text.delta', { item_id: 'msg', output_index: 0, content_index: 0, delta }));
-    call.ms = Date.now() - started;
-    send('response.completed', { response: reply(text) });
+    const answer = await chat(body, (delta) => send('response.output_text.delta', { item_id: 'msg', output_index: 0, content_index: 0, delta }));
+    finish(answer);
+    send(answer.status === 'incomplete' ? 'response.incomplete' : 'response.completed', { response: reply(answer.text, answer.status) });
     response.end();
   } catch (error) {
     console.error(error);

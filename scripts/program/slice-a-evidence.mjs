@@ -180,6 +180,10 @@ try {
     const state = await upload(file, type);
     check(`${file} is read and ready`, () => assert.equal(state, 'ready'));
   }
+  report.documents = await service(`documents?room_id=eq.${room}&select=name,status,error_message,page_count,chunk_count,ocr_page_count&order=created_at`);
+  console.log('Documents:', JSON.stringify(report.documents));
+  report.modelCalls = await (await fetch(`${standin}/calls`)).json();
+  assert.ok(report.documents.every((document) => document.status === 'ready'), `Coach needs both files: ${JSON.stringify(report.documents)}`);
   report.topics = (await service(`topics?room_id=eq.${room}&select=title,objective,key_terms&order=order_index`));
   console.log('Topics:', report.topics.map((topic) => topic.title).join(' | '));
 
