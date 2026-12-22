@@ -113,3 +113,72 @@ test("near-duplicate OCR lines do not create repeated questions", () => {
   assert.ok(match);
   assert.equal(match.sentences.length, 3);
 });
+
+const votes = [
+  "Citizens vote to choose their leaders.",
+  "A voter must be at least eighteen years old.",
+  "People register before they vote in most states.",
+  "Each vote is secret, so nobody can see how you voted.",
+  "Leaders wrote the Constitution in Philadelphia in 1787.",
+  "Freedom of the press lets reporters write about the news.",
+  "Those words mean that the power comes from the citizens."
+];
+const asked = (sentences: string[], target = 0) => [...missionBeats("", sentences, target), ...supplementalMissionBeats("", sentences, target)];
+
+test("questions read like something a person would say", () => {
+  const prompts = votes.map((_, index) => missionBeats("", votes, index)[1]).map((beat) => beat.kind === "choice" ? beat.prompt : beat.kind);
+  assert.deepEqual(prompts.slice(0, 6), [
+    "What does your guide say citizens do?",
+    "What does your guide say about a voter?",
+    "What does your guide say people do?",
+    "How does your guide describe each vote?",
+    "What does your guide say leaders did?",
+    "What does your guide say Freedom of the press does?"
+  ]);
+});
+
+test("a sentence that points back at another one is never the question", () => {
+  const beats = asked(votes);
+  const answers = beats.map((beat) => beat.kind === "choice" ? beat.options[beat.answer] : beat.kind === "boxes" ? beat.options[beat.answers[0]] : beat.kind === "blank" ? beat.before + beat.answer + beat.after : beat.body);
+  assert.ok(!answers.includes(votes[6]));
+});
+
+test("a page heading is never an answer or an option", () => {
+  const match = tapCheck("Explain what each branch does.", [
+    "The Three Branches of Government",
+    "The legislative branch makes the laws for our country.",
+    "The executive branch carries out the laws.",
+    "The judicial branch decides what the laws mean."
+  ].join("\n"));
+  assert.ok(match);
+  assert.equal(match.sentences.length, 3);
+  assert.ok(!match.sentences.includes("The Three Branches of Government"));
+});
+
+test("a wrong option is never another true fact about the same thing", () => {
+  const facts = [
+    "The Constitution is the plan for our national government.",
+    "The Constitution has been changed twenty-seven times.",
+    "Leaders wrote the Constitution in Philadelphia in 1787.",
+    "An amendment is a change or an addition to the Constitution.",
+    "The Bill of Rights is the first ten amendments."
+  ];
+  const beat = missionBeats("", facts, 0)[1];
+  assert.equal(beat.kind, "choice");
+  if (beat.kind !== "choice") return;
+  assert.equal(beat.options[beat.answer], facts[0]);
+  assert.ok(!beat.options.includes(facts[1]), "that would be a second right answer");
+  assert.ok(beat.options.length >= 3);
+});
+
+test("a line with no plain subject becomes a missing-word question", () => {
+  const lines = ["Explain what the three branches of government do.", "Tell why the Constitution matters to our country.", "List freedoms that the Bill of Rights protects."];
+  const beats = missionBeats("", lines, 0);
+  assert.equal(beats.length, 4);
+  for (const beat of beats.slice(1)) {
+    assert.equal(beat.kind, "blank");
+    if (beat.kind !== "blank") continue;
+    assert.equal(beat.options.filter((option) => option === beat.answer).length, 1);
+    assert.ok(lines.includes(beat.before + beat.answer + beat.after));
+  }
+});
