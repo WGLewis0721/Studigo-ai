@@ -41,9 +41,12 @@ The two later films (V2 floating dock, V3 fixed strip) show him at interface siz
 | `lc/04-mood-meter` | Pure mood functions with tests | Meets the rule that a mistake never lowers mood | **Harvest**, in the later form found in #268. |
 | PR #164 | 21 documents: expressiveness plan, event list, two approved homes on the page | Useful intent, partly out of date | **Harvest** the child-safety guards and the two homes. Close it when the interface has merged. |
 | Local `polish-v1` | 289-frame 3D performance of V1 | Rejected by William as stiff. Confirmed on inspection, see below. | **Drop** the performance. Its frames stay as the "before" column in the face gate. |
-| Local `facial-rig` and `smile-pass` | The same character with separate controls for brows, lids, cheeks, corners, muzzle and jaw, exported to glTF | The only source where facial regions move independently. Identity and finish are not there yet, there is no concern, and there is no body rig. | **Keep** as the starting geometry. Rebuild what is listed below. |
+| Local `facial-rig` and `smile-pass` | The same character with separate controls for brows, lids, cheeks, corners, muzzle and jaw, exported to glTF | The only source where facial regions move independently. The mesh under it is the weakest likeness of all the 3D sources, there is no concern, and there is no body rig. | **Harvest** the control list, the corrective shapes it found necessary and its timing. **Drop** the mesh. |
+| Two unused meshes: `av2-3d/studigo.glb` (standing) and `av2-3d/studigo-apose.glb` (arms free, 24-bone body skeleton) | Made from the approved neutral frame with Higgsfield's Meshy model on 2026-11-21, about 31,000 triangles each. Set aside as "evaluation only" because they had no facial rig. | Closest likeness of any 3D source: carved ear fins with brown rims, a round muzzle, a plated belly. The eyes are painted on and the mouth does not open. | **Keep** the arms-free mesh as the base. It is the character we animate. |
 | Local head checkpoint, `native-head` v1 to v5 | Hand-built head sculpts | Failed their own first gate: bulging eyes, no lids, wire smile | **Drop**. |
-| `character-lab` V3 and V5 | Repaired and rebuilt full characters | Never passed a face review | **Drop**, except the front, side and back pictures used to generate the mesh. |
+| `character-lab` V3, V4 and V5 | V3 and V4 cut a mouth and eyes into the standing mesh above. V5 was built from nothing. | None passed a face review. V4 shows what to avoid: a hard-edged mouth cut across the whole face, small pupils, lid edges with corners, torn fin texture. | **Drop**. |
+
+![The approved film beside each 3D mesh, same light and lens](evidence/base-mesh-comparison.jpg)
 
 ![Rive rig states](evidence/rive-v2-behaviour.jpg)
 
@@ -59,7 +62,7 @@ It tracks the film's head turns and jaw openings, and it is still stiff. Looking
 
 ![Latest local rig beside the film](evidence/rig-smile-pass-vs-v1.jpg)
 
-The picture above shows the latest local rig (centre and right) beside V1 frame 249 (left). What has to change before any motion can pass:
+The picture above shows the latest local rig (centre and right) beside V1 frame 249 (left). Moving to the arms-free mesh fixes the fins and the likeness of the muzzle. Everything else in this table still has to be built on it before any motion can pass:
 
 | Region | Now | Needed |
 |---|---|---|
@@ -67,10 +70,10 @@ The picture above shows the latest local rig (centre and right) beside V1 frame 
 | Brows | Thick floating strips with a sheen | Slim, soft, matte, tapered at both ends, following the skin |
 | Lids | Boxy outline when shut, visible outer lower join | Rounded lids that blend into the cheek |
 | Skin | Pale, pinkish and waxy | Saturated warm orange with soft light falloff |
-| Fins and crest | Smooth | Carved grooves, crisp tips, brown rims |
+| Fins and crest | Smooth | Carved grooves, crisp tips, brown rims (already on the new base) |
 | Mouth | Pulled wide toward the cheeks | Shorter and rounder, with small rounded teeth |
 | Expressions | No concern | Inner brows up and together, lower lids up, small tight mouth |
-| Body | Head and jaw bones only | Arms, torso, legs and tail, after the face passes |
+| Body | Head and jaw bones only | Arms, torso, legs (skeleton already on the new base) and tail, after the face passes |
 
 ## Timing targets kept from the V1 study
 

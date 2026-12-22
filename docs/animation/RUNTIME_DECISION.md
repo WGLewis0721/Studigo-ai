@@ -17,14 +17,14 @@ Rive is not used. This is not presented as one component that runs everywhere: w
 
 | Question | Rive | Blender to glTF, shared | Separate engine rigs |
 |---|---|---|---|
-| Can brows, each lid, cheeks, corners, muzzle, mouth and jaw move on their own? | Only by redrawing the face as many meshes. The existing rig swaps whole-face patches. | Yes. The local rig already has 48 separate skin shapes plus lid, brow, tongue and jaw controls. | Yes, but built again for each engine |
+| Can brows, each lid, cheeks, corners, muzzle, mouth and jaw move on their own? | Only by redrawing the face as many meshes. The existing rig swaps whole-face patches. | Yes. The local facial rig proved it with 48 separate skin shapes plus lid, brow, tongue and jaw controls. | Yes, but built again for each engine |
 | Can the head turn? | Faked with offsets, fails past about 15 degrees | Yes, any angle | Depends on the engine |
 | Web | Good runtime | three.js, loaded only when he appears. Size is measured when it is built. | Same as shared |
 | Expo and React Native | Good native runtime | three.js on `expo-gl`. Workable, needs proof on real devices. | A second character to maintain |
 | Games (Phaser 3) | Canvas texture per frame | Same three.js view drawn into a Phaser texture, or an atlas baked from the asset | Sprite sheets that drift from the original |
 | Lip sync | Viseme states | Viseme weights on lips, corners, jaw and tongue | Built again for each engine |
 | Cosmetics | New art for every angle and mask | A mesh on an anchor, correct from every angle | New art for each engine |
-| Cost on a low-end tablet | Lowest | One skinned mesh of 7,262 triangles. Budget below. | Varies |
+| Cost on a low-end tablet | Lowest | One skinned mesh of about 31,000 triangles, reducible. Budget below. | Varies |
 | Authoring with the tools here | Needs the Rive editor by hand, and free-plan exports show a splash screen | Blender 5.2 headless, repeatable scripts | Most work |
 | Same identity everywhere | One flat view | One character | Hard to guarantee |
 
@@ -34,7 +34,7 @@ The first two rows decide it. The standard asks for regions that move separately
 
 - **Weight.** three.js and the asset must never delay a lesson. Both load after the page is interactive, and only when the companion is visible. Target: asset at most 3 MB, compressed renderer at most 200 KB (both are targets, not measurements), no change to page LCP.
 - **Speed.** Target 60 frames per second on a mid-range phone and at least 30 on a low-end tablet. Device pixel ratio is capped at 2, drawing pauses when he is hidden or off-screen, and rate drops when he is idle. If the frame time stays above 33 ms he falls back to the still WebP pose.
-- **Native risk.** Many shapes on one mesh use WebGL 2 array textures, and support in `expo-gl` has to be proved on real hardware. The adapter plan therefore includes applying shapes on the CPU, which is affordable at 4,685 vertices with mostly local shapes.
+- **Native risk.** Many shapes on one mesh use WebGL 2 array textures, and support in `expo-gl` has to be proved on real hardware. The adapter plan therefore includes applying shapes on the CPU, which is affordable because facial shapes touch only the head.
 
 ## The contract
 

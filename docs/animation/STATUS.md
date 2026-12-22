@@ -22,7 +22,7 @@ Step 3 of 5: the face gate. No full-body production starts until it passes.
 |---|---|---|
 | 2026-12-22 | V1 frames named in the reconciliation are the identity reference. `support.webp` stands in for concern. | The film has no concerned moment, and that drawing is already approved and live. |
 | 2026-12-22 | One 3D character (Blender to glTF), one shared behaviour package, thin adapters per platform. Rive is not used. | [RUNTIME_DECISION.md](RUNTIME_DECISION.md) |
-| 2026-12-22 | Rebuild from the local regional rig instead of generating a new mesh. | It is the only source with independent facial regions, and there is no generation credit for a new one. |
+| 2026-12-22 | Build the face on the arms-free Meshy mesh made on 2026-11-21, not on the mesh under the local facial rig. | It is the closest likeness to the film, it already has a body skeleton, and it is paid for. The facial rig's lessons carry over, its mesh does not. |
 | 2026-12-22 | Gate clips are rendered by the runtime that ships, not by Blender. | The evidence then shows what a student would see. |
 | 2026-12-22 | The WebP companion stays as the fallback. | It covers devices without WebGL and the flag-off state. |
 
