@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildExploreChapters, canSwitchExploreQuest, exploreStatus } from "./explore-journal";
+import { buildExploreChapters, canSwitchExploreQuest, exploreStatus, lessonCanContinue } from "./explore-journal";
 
 const topics = [
   { id: "a", title: "Three Branches", objective: "Identify the branches", order_index: 1 },
@@ -51,4 +51,18 @@ test("unfinished room cursor cannot be silently overwritten by another quest", (
   assert.equal(canSwitchExploreQuest("a", cursor), true);
   assert.equal(canSwitchExploreQuest("b", { ...cursor, phase: "done" }), true);
   assert.equal(canSwitchExploreQuest("b", null), true);
+});
+
+test("a lesson that cannot go on never keeps a student from the other topics", () => {
+  const cursor = { topic_id: "a", phase: "show" as const, paused: false };
+  assert.equal(lessonCanContinue(cursor, topics, { sourceCurrent: true, hasQuestions: true }), true);
+  const stuck = {
+    "the page changed": lessonCanContinue(cursor, topics, { sourceCurrent: false, hasQuestions: true }),
+    "the page says too little": lessonCanContinue(cursor, topics, { sourceCurrent: true, hasQuestions: false }),
+    "a new guide replaced the topic": lessonCanContinue({ ...cursor, topic_id: "gone" }, topics, { sourceCurrent: true, hasQuestions: true })
+  };
+  for (const [why, canContinue] of Object.entries(stuck)) {
+    assert.equal(canContinue, false, why);
+    assert.equal(canSwitchExploreQuest("b", cursor, canContinue), true, why);
+  }
 });
