@@ -37,12 +37,14 @@ const readBody = async (request) => {
 const textOf = (content) =>
   typeof content === 'string' ? content : (content ?? []).map((part) => part.text ?? '').join('\n');
 
-/** A small model can repeat list items without end, so each list in an answer gets a limit. */
-const LIST_LIMIT = 6;
-const boundLists = (schema) => {
-  if (Array.isArray(schema)) return schema.map(boundLists);
+/** A small model can repeat itself without end, so each list and sentence in an answer gets a limit. */
+const LIST_LIMIT = 4;
+const TEXT_LIMIT = 120;
+const boundAnswer = (schema) => {
+  if (Array.isArray(schema)) return schema.map(boundAnswer);
   if (!schema || typeof schema !== 'object') return schema;
-  const bounded = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, boundLists(value)]));
+  const bounded = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, boundAnswer(value)]));
+  if (schema.type === 'string' && !schema.enum) return { ...bounded, maxLength: Math.min(schema.maxLength ?? TEXT_LIMIT, TEXT_LIMIT) };
   return schema.type === 'array' ? { ...bounded, maxItems: Math.min(schema.maxItems ?? LIST_LIMIT, LIST_LIMIT) } : bounded;
 };
 
@@ -62,7 +64,7 @@ async function chat(body, onDelta) {
       model,
       stream: true,
       messages: body.input.map((message) => ({ role: message.role === 'developer' ? 'system' : message.role, content: textOf(message.content) })),
-      ...(format?.type === 'json_schema' ? { format: boundLists(format.schema) } : {}),
+      ...(format?.type === 'json_schema' ? { format: boundAnswer(format.schema) } : {}),
       options: { temperature: 0, seed: 7, num_ctx: 8192, num_predict: body.max_output_tokens ?? 1200 }
     })
   });
