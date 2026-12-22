@@ -180,11 +180,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const setXY = (x: number, y: number) => { rt.x = x; rt.y = y; el.style.setProperty("--x", `${x}px`); el.style.setProperty("--y", `${y}px`); };
   const makeRoom = (right: number, left: number, thread: number, page: number) => {
     ws.style.setProperty("--dock-r", `${right}px`); ws.style.setProperty("--dock-l", `${left}px`);
-    // The space he needs is added after the last message, so a chat resting at its end has to follow it.
-    const chat = ws.querySelector(".chatThread");
-    const atEnd = chat !== null && chat.scrollHeight - chat.clientHeight - chat.scrollTop < 2;
     ws.style.setProperty("--dock-thread", `${thread}px`); ws.style.setProperty("--dock-page", `${page}px`);
-    if (atEnd && chat.scrollHeight - chat.clientHeight - chat.scrollTop >= 2) chat.scrollTop = chat.scrollHeight;
   };
   /** The largest he can be and still fit the space he has. */
   function fit(scale: number, a: Area | null) {
