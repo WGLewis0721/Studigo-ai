@@ -59,8 +59,8 @@ export function buildExploreChapters(topics: readonly ExploreTopic[], guide: Exp
   return chapters;
 }
 
-export function exploreStatus(topicId: string, cursor: ExploreCursor | null, sourceCurrent: boolean | undefined): ExploreStatus {
-  if (!cursor || cursor.topic_id !== topicId) return "available";
+export function exploreStatus(topicId: string, cursor: ExploreCursor | null, sourceCurrent: boolean | undefined, finished: readonly string[] = []): ExploreStatus {
+  if (!cursor || cursor.topic_id !== topicId) return finished.includes(topicId) ? "reading_complete" : "available";
   if (sourceCurrent === false) return "source_changed";
   return cursor.phase === "done" ? "reading_complete" : "in_progress";
 }

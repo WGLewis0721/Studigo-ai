@@ -12,9 +12,11 @@ Slice B: reading math out of a student's own files. It is on `feat/math-from-doc
 
 Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
 
+Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey`, stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs in it are not behind the flag, because the faults are live now: a lesson whose pages changed or are too short no longer locks a student out of every other topic (also on its own branch, `fix/guided-learn-lockouts`), and lesson questions no longer offer a page heading or a second true answer as an option.
+
 ## Next slice
 
-Slice C: Guided Learn from the first topic to the last.
+Slice E: assessment, learner intelligence, customization and the ledger, the personalized companion, then the native client.
 
 ## North star
 
@@ -75,6 +77,7 @@ What that means for every slice:
 
 - #274: `packages/math`, the deterministic math engine.
 - #275: the math Coach, stacked on #274.
+- #285: reading math from a student's files, stacked on #275.
 - #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
@@ -86,6 +89,7 @@ What that means for every slice:
 - Run `vercel login` on this machine, so the program can refresh the model token.
 - Two migration files share the version `20261015010000` (`learn_mission_cursor` and `release_finished_ai_holds`). The Supabase CLI cannot apply both. Renaming one needs a check of what production has recorded, so it is left alone.
 - Give Vercel previews their own Supabase project or branch. Until then no signed-in testing can happen on a preview.
+- Before a large rollout of the guided journey: an index on `learn_mission_receipts (owner_id, room_id, created_at)`. The journey reads a student's own receipts, which is fast for a few classes and slow for many. It needs a migration, so it is not in the slice.
 - Physical iPhone, iPad and real Safari checks for the companion and the native app (list to be filled in by those slices).
 
 ## Outcome status
@@ -95,7 +99,7 @@ What that means for every slice:
 | 1 | Mathematics engine | Single-digit arithmetic pictures | Engine built and tested (`packages/math`). Coach uses it on `feat/math-coach` |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (in review, off in production) |
 | 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (in review, off in production) |
-| 4 | Guided Learn | Learn mission; no verified end-to-end run | Unchanged |
+| 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (in review, off in production) |
 | 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Unchanged |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | Unchanged |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |

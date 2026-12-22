@@ -45,6 +45,13 @@ test("status is reading-only and scoped to the exact current quest", () => {
   assert.equal(exploreStatus("a", cursor, false), "source_changed");
 });
 
+test("a topic finished earlier stays finished while another one is open", () => {
+  const cursor = { topic_id: "b", phase: "show" as const, paused: false };
+  assert.equal(exploreStatus("a", cursor, true, ["a"]), "reading_complete");
+  assert.equal(exploreStatus("b", cursor, true, ["a", "b"]), "in_progress", "going over a topic again shows it as open");
+  assert.equal(exploreStatus("c", cursor, true, ["a"]), "available");
+});
+
 test("unfinished room cursor cannot be silently overwritten by another quest", () => {
   const cursor = { topic_id: "a", phase: "show" as const, paused: true };
   assert.equal(canSwitchExploreQuest("b", cursor), false);

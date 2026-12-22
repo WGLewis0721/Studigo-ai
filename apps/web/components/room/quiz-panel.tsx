@@ -76,19 +76,21 @@ export function QuizPanel({
   roomId,
   topics,
   hasMaterials,
-  initialTopicId,
+  initialTopicIds,
   onGraded,
   phase3Ui
 }: {
   roomId: string;
   topics: Topic[];
   hasMaterials: boolean;
-  initialTopicId: string | null;
+  initialTopicIds: string[] | null;
   onGraded: () => void;
   phase3Ui?: boolean;
 }) {
-  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(() => initialTopicId && topics.some((topic) => topic.id === initialTopicId)
-    ? [initialTopicId] : topics.map((topic) => topic.id));
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(() => {
+    const asked = topics.filter((topic) => initialTopicIds?.includes(topic.id));
+    return (asked.length ? asked : topics).map((topic) => topic.id);
+  });
   const topicIds = topics.filter((topic) => selectedTopicIds.includes(topic.id)).map((topic) => topic.id);
   const [count, setCount] = useState<number>(5);
   const [modes, setModes] = useState<AssessmentMode[]>([...ASSESSMENT_MODES]);
