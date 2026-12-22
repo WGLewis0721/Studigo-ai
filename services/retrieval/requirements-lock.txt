@@ -45,7 +45,7 @@ langchain-huggingface==0.1.2
 langchain-text-splitters==0.3.5
 langcodes==3.5.1
 langsmith==0.2.11
-markdown-it-py==4.2.0
+markdown-it-py==4.4.0
 MarkupSafe==3.0.3
 marshmallow==3.26.2
 mdurl==0.1.2
