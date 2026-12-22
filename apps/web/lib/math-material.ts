@@ -85,11 +85,14 @@ export type MaterialReader = {
   byNumber(number: number): Promise<MaterialProblem[]>;
   /** The next problem to work on: after `after` on the same document, or the first one in the room. */
   next(args: { after?: { documentId: string; chunkId: string; number: number }; accept: (read: ProblemResult) => boolean }): Promise<MaterialProblem | null>;
+  /** Every numbered problem in the room that the engine can read, in reading order. */
+  all(): Promise<Array<MaterialProblem & { read: Extract<ProblemResult, { status: "ok" }> }>>;
   /** A sentence from the student's own pages, with its page. */
   sentence(wanted: { keyword: string; find: RegExp }): Promise<{ text: string; chunk: RetrievedChunk } | null>;
 };
 
 const PAGE = 60;
+const ANY_PROBLEM = "(^|[\\n\\s])\\d{1,3}\\s*[.):]\\s.*[=+×÷*]";
 type PageChunk = { chunk: RetrievedChunk; picture: boolean };
 
 export function materialReader(args: { supabase: SupabaseClient; roomId: string; fetchChunks: typeof fetchChunksByIds }): MaterialReader {
@@ -143,11 +146,14 @@ export function materialReader(args: { supabase: SupabaseClient; roomId: string;
       });
     },
     async next({ after, accept }) {
-      const all = problemsIn(await matching("(^|[\\n\\s])\\d{1,3}\\s*[.):]\\s.*[=+×÷*]"));
+      const all = problemsIn(await matching(ANY_PROBLEM));
       if (!after) return all.find((problem) => accept(problem.read)) ?? null;
       const here = all.filter((problem) => problem.chunk.documentId === after.documentId);
       const at = here.findIndex((problem) => problem.chunk.id === after.chunkId && problem.number === after.number);
       return here.slice(at + 1).find((problem) => accept(problem.read)) ?? null;
+    },
+    async all() {
+      return problemsIn(await matching(ANY_PROBLEM)).filter((problem): problem is MaterialProblem & { read: Extract<ProblemResult, { status: "ok" }> } => problem.read.status === "ok");
     },
     async sentence({ keyword, find }) {
       for (const { chunk } of await matching(`\\m${keyword}`)) {

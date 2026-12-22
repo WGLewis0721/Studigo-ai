@@ -16,6 +16,7 @@ export {
   type UnsupportedClass
 } from "./parse";
 export { add, eq, formatDecimal, formatFraction, formatMixed, isInteger, lcm, parseDecimal, rat, type Rational } from "./rational";
+export { likelySlips, type LikelySlip } from "./slips";
 export { simplify, solve, type Answer, type RuleId, type SimplifyResult, type SolveResult, type SolveStep } from "./solve";
 export {
   checkWork,
