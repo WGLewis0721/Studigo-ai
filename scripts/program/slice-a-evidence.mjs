@@ -260,12 +260,24 @@ try {
   });
   await shots('coach-5-related', [[390, 844]]);
 
-  // --- On their own: no help, so it counts as independent -------------------------
+  // --- A nudge at the start is help, and is saved as help --------------------------
   await freshChat(afterUrl, room);
   since = new Date().toISOString();
-  await say('problem 1', 'alone');
+  await say('problem 1', 'nudged');
+  const nudge = await tap('Yes', 'nudged');
+  check('After a hard problem, Coach opens the next one with a nudge', () => assert.match(nudge.words, /What could you take away from both sides/));
+  await say('3x = 15\nx = 5', 'nudged');
+  report.nudgedEvents = await eventsSince(room, since);
+  check('Saved evidence: the nudge counts as help', () => assert.deepEqual(facts(report.nudgedEvents), ['help:1', 'correct:1']));
+
+  // --- On their own: no help, so it counts as independent -------------------------
+  await freshChat(afterUrl, room);
+  await setMode('Challenge me');
+  await freshChat(afterUrl, room);
+  since = new Date().toISOString();
+  await say('problem 2', 'alone');
   await tap('Yes', 'alone');
-  const alone = await say('3x = 15\nx = 5', 'alone');
+  const alone = await say('3x - 3 = 9\n3x = 12\nx = 4', 'alone');
   check('A problem solved alone is solved', () => assert.equal(alone.stage, 'solved'));
   report.aloneEvents = await eventsSince(room, since);
   check('Saved evidence: right with no help', () => assert.deepEqual(facts(report.aloneEvents), ['correct:0']));

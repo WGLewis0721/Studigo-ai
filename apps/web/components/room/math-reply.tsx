@@ -43,7 +43,7 @@ export function showMathFromTop(thread: HTMLElement) {
   const view = thread.getBoundingClientRect();
   const newest = [...reply.querySelectorAll(".mathLines li")].at(-1)?.getBoundingClientRect().bottom ?? 0;
   const toReply = reply.getBoundingClientRect().top - view.top;
-  thread.scrollTop += Math.max(toReply, newest - view.bottom) - 8;
+  thread.scrollTop += Math.max(toReply - 8, newest - view.bottom + 8);
 }
 
 export function MathReply({ view, words, onSend, disabled, current }: {

@@ -4227,6 +4227,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle { padding: 0 9px; }
   .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle span { display: none; }
 }
+@media (max-width: 360px) {
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle { max-width: none; padding: 0 6px; }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep { width: 36px; }
+  .roomDevice .mhChipBar .coachTabs button { padding: 0 9px; }
+  .roomDevice .mhChipBar .coachTabCount { display: none; }
+}
 .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep:focus-visible {
   outline: 2px solid var(--th-ink, var(--ink)); outline-offset: 2px;
 }

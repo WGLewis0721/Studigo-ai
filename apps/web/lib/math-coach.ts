@@ -578,7 +578,9 @@ function slipped(state: MathState, problem: Problem, bad: Extract<LineVerdict, {
   const right = context.mode === "show" || wrong.slips >= 3 ? correctedLine(problem, state, diagnosis, context.level) : null;
   const quote = wrong.slips === 1 ? RULE_IN_MATERIAL[diagnosis.kind] : undefined;
   if (right) {
-    const fixed: MathState = { ...withLines(state, [{ text: right, by: "studigo", note: why }]), last: diagnosis };
+    // The note stays with the right line for good, so it says why that line is right, not what the wrong one did.
+    const step = nextStep(problem, state, context.level);
+    const fixed: MathState = { ...withLines(state, [{ text: right, by: "studigo", ...(step?.after === right ? { note: step.because } : {}) }]), last: diagnosis };
     const shown = diagnosis.kind === "unclassified" ? `Here's the step in between: \`${right}\`.` : `That line should be \`${right}\`.`;
     return {
       ...turn(fixed, viewOf(fixed, "work", chips, { lines: [...marked, { text: right, mark: "shown" }] }),

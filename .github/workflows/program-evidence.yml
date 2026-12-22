@@ -33,7 +33,7 @@ jobs:
       STANDIN_OLLAMA_MODEL: qwen2.5:1.5b
       EVIDENCE_DIR: artifacts/slice-a
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
