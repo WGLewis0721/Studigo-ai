@@ -54,6 +54,7 @@ What that means for every slice:
 | #273 | Program baseline, status record and local evidence stack |
 | #265, #267 | GitHub Actions `upload-artifact` 7 and `pnpm/action-setup` 5 |
 | #96 | `@supabase/supabase-js` 2.117.2 |
+| #276 | Long quizzes, 20-question practice sets and long study guides no longer stop at 1,200 tokens and fail. This was live in production |
 
 ## Closed PRs
 
@@ -67,8 +68,6 @@ What that means for every slice:
 
 - #274: `packages/math`, the deterministic math engine.
 - The math Coach on `feat/math-coach`, stacked on #274.
-
-- `fix/long-answers`: long quizzes, 20-question practice sets and long study guides were cut off at 1,200 tokens and failed. Live in production, so it lands on its own without a flag.
 
 ## Blockers
 
