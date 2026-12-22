@@ -49,6 +49,8 @@ const FX_COLORS = {
   zzz: ["var(--indigo)"]
 } as const;
 
+/** A question the student is answering. */
+const QUESTION = ".quizMode .quizPrompt, .testQuestion .testQuestionPrompt";
 const now = () => performance.now();
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -189,6 +191,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     const wide = window.innerWidth > 0 ? (window.innerWidth - 24) / WINDOW.w : MAX_SCALE;
     return clampScale(Math.max(MIN_SCALE, Math.min(scale, roomy, wide)));
   }
+  let steppedAsideFor: string | null = null;
   function place() {
     if (dead) return;
     const a = area();
@@ -219,24 +222,29 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     }
     const size = { w: W, h: H };
     // Math in the chat is what the student is reading and fixing, so he keeps off it in every version of the room.
-    const safeRoom = !a.inRow && (ws.closest('.roomDevice[data-ui="phase3"]') !== null || surface()?.querySelector(".mathReply") != null);
+    // The same goes for a question: he never sits on the prompt, an answer or the feedback.
+    const question = surface()?.querySelector(QUESTION)?.textContent ?? null;
+    const safeRoom = !a.inRow && (ws.closest('.roomDevice[data-ui="phase3"]') !== null || question !== null || surface()?.querySelector(".mathReply") != null);
     const targets = controls(a);
     if (safeRoom) {
       // Source text and section headings matter as much as clickable controls.
       // Keep the Materials title/status unobscured; if no safe corner remains,
       // controlSafeDock automatically seats Studigo in his existing header avatar.
-      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply)").forEach((node) => {
+      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply), .quizMode > *, .testQuestion > *").forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (rect.width > 0 && rect.bottom > a.top && rect.top < a.bottom) targets.push(rect);
       });
     }
-    const dock = safeRoom && !rt.drag && !rt.userSummoned
+    // Once he has stepped aside for a question he waits there for the next one, so he does not pop in and out as the page scrolls.
+    const waits = rt.autoSeated && question !== null && question === steppedAsideFor;
+    const dock = waits && !rt.drag ? null : safeRoom && !rt.drag && !rt.userSummoned
       ? controlSafeDock(rt.dock, a, targets, size)
       : rt.drag ? rt.dock : chooseDock(rt.dock, a, targets, canScrollClear(), size);
     if (dock === null) {
       // No safe corner. Temporarily seat him, but expose his normal edge tab
       // even if the header has retracted: the learner can always summon him.
       rt.autoSeated = true;
+      steppedAsideFor = question;
       positionSeatTab();
       el.hidden = true; el.inert = true; bubble.hidden = true;
       ws.dataset.seat = "occupied";
@@ -627,7 +635,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // needs to follow them outside chat, and in a chat that shows math, where he
   // steps aside for the line a student is fixing.
   ws.addEventListener("scroll", () => {
-    if (ws.querySelector(".mathReply") || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
+    if (ws.querySelector(`.mathReply, ${QUESTION}`) || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
   }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });
@@ -675,7 +683,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       activity();
       if (name === "correct" || name === "comeback") rt.streak += 1;
       else if (name === "wrong" || name === "blindspot") rt.streak = 0;
-      if (rt.mode !== "window") {
+      if (rt.mode !== "window" || rt.autoSeated) {
         // From his seat he still notices: the avatar gives a small bounce.
         if (name === "correct" || name === "comeback" || name === "setDone" || name === "cardGood") pulse("seatLand", 420, ws);
         return;

@@ -111,7 +111,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
             const onScreen = (node) => { const at = box(node); const middle = (at.top + at.bottom) / 2; return at.width > 0 && middle > 0 && middle < innerHeight; };
             const winBox = studigo ?? { left: 0, right: 0, top: 0, bottom: 0 };
             const under = (node) => { const at = box(node); return Math.min(at.right, winBox.right) - Math.max(at.left, winBox.left) > 1 && Math.min(at.bottom, winBox.bottom) - Math.max(at.top, winBox.top) > 1; };
-            return { shown: hit(question), answered: Boolean(document.querySelector('.quizFeedback')), hidden: parts.filter((node) => onScreen(node) && under(node)).map((node) => node.innerText?.trim().slice(0, 40) || node.className) };
+            return { shown: hit(question), answered: Boolean(document.querySelector('.quizFeedback')), reacts: Boolean(studigo?.width || box(document.querySelector('.quizFeedback .studigoFigure'))?.width), hidden: parts.filter((node) => onScreen(node) && under(node)).map((node) => node.innerText?.trim().slice(0, 40) || node.className) };
           })(document.querySelector('.quizPrompt, .testQuestion .testQuestionPrompt')),
           wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
         };
@@ -123,6 +123,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
       if (seenNow.cardReach !== null) check(`${name}: every button can be reached at ${width}px`, () => assert.deepEqual(seenNow.cardCut, []));
       if (seenNow.quiz && !seenNow.quiz.answered) check(`${name}: the question is on screen at ${width}px`, () => assert.ok(seenNow.quiz.shown));
       if (seenNow.quiz) check(`${name}: Studigo does not cover the question or its answers at ${width}px`, () => assert.deepEqual(seenNow.quiz.hidden, []));
+      if (seenNow.quiz?.answered) check(`${name}: Studigo is there to react at ${width}px`, () => assert.ok(seenNow.quiz.reacts));
       if (seenNow.wrongShown !== null) check(`${name}: the line to fix is on screen at ${width}px`, () => assert.ok(seenNow.wrongShown));
       const file = `${name}-${width}.png`;
       await view.screenshot({ path: output + file });

@@ -22,3 +22,9 @@
 
 /* Focus moves here when a new question opens. It is a starting point, not a control. */
 :is(.quizPrompt, .quizScoreCard strong, .testSessionTop h2):focus { outline: none; }
+
+/* Where his window would cover the answer he steps aside, so he reacts from inside the card instead. */
+.quizFeedback .studigoFigure { display: none; }
+.roomWorkspace[data-seat="occupied"] .quizFeedback .studigoFigure { display: block; float: right; margin: -6px -4px 6px 10px; animation: figureHopIn .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes figureHopIn { from { opacity: 0; transform: translateY(18px) scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .roomWorkspace[data-seat="occupied"] .quizFeedback .studigoFigure { animation: none; } }

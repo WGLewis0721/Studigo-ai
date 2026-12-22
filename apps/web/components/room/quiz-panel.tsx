@@ -362,6 +362,7 @@ export function QuizPanel({
 
       {result && (
         <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`} role="status">
+          <StudigoFigure pose={result.isCorrect ? "celebrate" : "read"} size={84} />
           <span className="answerKicker">
             {result.isCorrect ? "CORRECT" : "NOT QUITE"} · {result.score}%
           </span>
