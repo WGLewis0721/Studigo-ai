@@ -1,11 +1,11 @@
 import { POLICY, initialLearningState, orderLearningEvents, reduceLearningEvent } from './reducer';
 import type { CanonicalEvidenceName } from './semantics';
-import type { ReviewState } from './session';
-import { projectConcept } from './session';
+import { REVIEW_DAYS } from './session';
 import type { ConceptKey, LearningEvent } from './types';
 
-/** A student who studies at four today and at half past eight tomorrow morning is back the next day. */
-const NEXT_DAY_MS = 16 * 3_600_000;
+const HOUR_MS = 3_600_000;
+/** A student who studies at four today and at half past three tomorrow is back the next day. */
+const daysLater = (days: number): number => (days * 24 - 8) * HOUR_MS;
 
 export type EvidenceFact = {
   /** Different questions that showed it. */
@@ -24,17 +24,18 @@ export type LearnerProfile = {
   stage: CanonicalEvidenceName;
   assisted: EvidenceFact;
   independent: EvidenceFact;
-  /** Right on the first try after a night away. A miss after a night away takes it back. */
+  /** Could do it alone, went away for a night, and still could. A miss after a night away takes it back. */
   retained: EvidenceFact;
   transfer: EvidenceFact;
   /** The student had this, and recent answers say it slipped. */
   needsCheck: boolean;
   /** When a memory check is worth doing. Null until there is something to remember. */
   checkAt: string | null;
+  lastPracticedAt: string | null;
 };
 
-/** Picking the right option can be luck, so it takes two. Producing an answer takes one. */
-const weightOf = (event: LearningEvent): number => (event.challengeKind === 'recognize' ? 0.5 : 1);
+/** Picking the right option can be luck, so it takes two. Working an answer out takes one. */
+const weightOf = (event: LearningEvent): number => (event.challengeKind === 'recognize' && event.activity !== 'coach' ? 0.5 : 1);
 
 const nothing = () => ({ times: 0, weight: 0, lastAt: null as string | null });
 type Tally = ReturnType<typeof nothing>;
@@ -42,8 +43,13 @@ const add = (tally: Tally, event: LearningEvent, weight = 1): Tally =>
   ({ times: tally.times + 1, weight: tally.weight + weight, lastAt: new Date(event.createdAt).toISOString() });
 const fact = ({ times, weight, lastAt }: Tally): EvidenceFact => ({ times, earned: weight >= 1, lastAt });
 
-/** The reducer decides what each answer proves. This only counts its decisions. */
-export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[]): LearnerProfile {
+/**
+ * The reducer decides what each answer proves. This only counts its decisions.
+ * `reminders` are the times the student went over the topic without being asked
+ * anything, such as finishing its lesson. An answer soon after one is not memory.
+ */
+export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[], reminders: readonly string[] = []): LearnerProfile {
+  const reminded = reminders.map((at) => Date.parse(at)).filter(Number.isFinite);
   let state = initialLearningState(key);
   let assisted = nothing(), independent = nothing(), retained = nothing(), transfer = nothing();
   let forgot = false;
@@ -51,25 +57,29 @@ export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[]
     const before = state;
     state = reduceLearningEvent(before, event);
     if (state === before || event.evidence !== 'assessed') continue;
-    const rested = before.lastPracticedAt !== null && Date.parse(event.createdAt) - Date.parse(before.lastPracticedAt) >= NEXT_DAY_MS;
+    const at = Date.parse(event.createdAt);
+    const lastSeen = Math.max(before.lastPracticedAt ? Date.parse(before.lastPracticedAt) : -Infinity, ...reminded.filter((time) => time <= at));
+    const rested = Number.isFinite(lastSeen) && at - lastSeen >= daysLater(REVIEW_DAYS[0]);
+    const had = independent.weight >= 1;
     if (state.independentSuccessCount > before.independentSuccessCount) {
       independent = add(independent, event, weightOf(event));
-      if (rested) retained = add(retained, event, weightOf(event));
+      if (rested && had) retained = add(retained, event, weightOf(event));
       forgot = false;
     } else if (state.hintDependentSuccessCount > before.hintDependentSuccessCount) {
       assisted = add(assisted, event);
-    } else if (rested && (event.result === 'incorrect' || event.result === 'partial')) {
-      forgot = independent.weight >= 1;
+    } else if (rested && had && (event.result === 'incorrect' || event.result === 'partial')) {
+      forgot = true;
       retained = nothing();
     }
     if (state.successfulTransferCount > before.successfulTransferCount) transfer = add(transfer, event);
   }
-  const review: ReviewState = projectConcept(key, events).review;
-  const alone = fact(independent);
-  const profile = { assisted: fact(assisted), independent: alone, retained: fact(retained), transfer: fact(transfer) };
-  const needsCheck = state.masteryEvidence === 'reopened' || forgot || (alone.earned && state.failureStreak >= POLICY.failuresToSplit);
-  const stage: CanonicalEvidenceName = profile.retained.earned ? 'retained' : profile.transfer.earned ? 'transfer' : alone.earned ? 'independent'
-    : profile.assisted.earned ? 'assisted' : state.lastPracticedAt ? 'introduced' : 'unseen';
-  const checkAt = !alone.earned ? null : review.dueAt ?? new Date(Date.parse(alone.lastAt!) + NEXT_DAY_MS).toISOString();
-  return { stage, ...profile, needsCheck, checkAt };
+  const facts = { assisted: fact(assisted), independent: fact(independent), retained: fact(retained), transfer: fact(transfer) };
+  const alone = facts.independent.earned;
+  const needsCheck = state.masteryEvidence === 'reopened' || forgot || (alone && state.failureStreak >= POLICY.failuresToSplit);
+  const stage: CanonicalEvidenceName = facts.retained.earned ? 'retained' : facts.transfer.earned ? 'transfer' : alone ? 'independent'
+    : facts.assisted.earned ? 'assisted' : state.lastPracticedAt ? 'introduced' : 'unseen';
+  // Each time it stuck, the next check waits longer. A slip starts again at one day.
+  const wait = REVIEW_DAYS[Math.min(retained.times, REVIEW_DAYS.length - 1)]!;
+  const checkAt = alone ? new Date(Date.parse(facts.independent.lastAt!) + daysLater(wait)).toISOString() : null;
+  return { stage, ...facts, needsCheck, checkAt, lastPracticedAt: state.lastPracticedAt };
 }

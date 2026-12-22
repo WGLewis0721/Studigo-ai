@@ -44,6 +44,7 @@ test('One picked option could be luck. Two different ones, or one written answer
   assert.equal(stage(pick(0)), 'introduced');
   assert.equal(stage(pick(0), pick(0.1)), 'independent');
   assert.equal(stage(event(0)), 'independent');
+  assert.equal(stage(event(0, { activity: 'coach', challengeKind: 'recognize' })), 'independent', 'Coach never offers options to pick from');
 });
 
 test('Remembering needs a night away and nothing to jog it first', () => {
@@ -52,6 +53,17 @@ test('Remembering needs a night away and nothing to jog it first', () => {
   const jogged = learnerProfile(key, [event(0), event(17, { result: 'incorrect' }), event(17.1)]);
   assert.equal(jogged.retained.earned, false);
   assert.equal(jogged.needsCheck, false, 'a right answer straight after settles the doubt');
+});
+
+test('Right for the first time the day after a miss is "on your own", not yet "remembered"', () => {
+  const profile = learnerProfile(key, [event(0, { result: 'incorrect' }), event(20)]);
+  assert.equal(profile.stage, 'independent');
+  assert.equal(profile.retained.times, 0);
+});
+
+test('Going over the lesson just before the quiz is not a night away', () => {
+  assert.equal(learnerProfile(key, [event(0), event(20)], [at(19.9)]).stage, 'independent');
+  assert.equal(learnerProfile(key, [event(0), event(20)], [at(-3), at(21)]).stage, 'retained', 'a lesson long before or afterwards changes nothing');
 });
 
 test('A miss after a night away takes back "remembered" but not "on your own"', () => {
@@ -84,7 +96,15 @@ test('A memory check is offered the next day, and not before there is something 
   assert.equal(learnerProfile(key, [event(0, { result: 'incorrect' })]).checkAt, null);
   const picks = [event(0, { challengeKind: 'recognize' }), event(0.1, { challengeKind: 'recognize' })];
   assert.equal(learnerProfile(key, picks).checkAt, at(16.1));
-  assert.equal(learnerProfile(key, [event(0)]).checkAt, at(24));
+  assert.equal(learnerProfile(key, [event(0)]).checkAt, at(16));
+});
+
+test('Every time it sticks the next check waits longer, and a slip starts over', () => {
+  const stuck = [event(0), event(20), event(100)];
+  assert.equal(learnerProfile(key, stuck.slice(0, 2)).checkAt, at(20 + 64));
+  assert.equal(learnerProfile(key, stuck).checkAt, at(100 + 160));
+  const slipped = learnerProfile(key, [...stuck, event(300, { result: 'incorrect' }), event(301)]);
+  assert.equal(slipped.checkAt, at(301 + 16));
 });
 
 test('A repeated delivery of the same answer changes nothing, in any order', () => {
