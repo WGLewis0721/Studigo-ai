@@ -1,0 +1,603 @@
+/* Phase 3 interior treatment. The foundation flag on the device is the rollback. */
+.roomDevice:not([data-ui="phase3"]) .roomSectionIntro,
+.roomDevice:not([data-ui="phase3"]) .roomSettingsIntro,
+.roomDevice:not([data-ui="phase3"]) .roomStudioInstruction,
+.roomDevice:not([data-ui="phase3"]) .roomEvidence .masteryHeroText small { display: none; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup,
+.roomDevice[data-ui="phase3"] .roomStudioAttempt,
+.roomDevice[data-ui="phase3"] .roomStudioCards,
+.roomDevice[data-ui="phase3"] .roomStudioTest,
+.roomDevice[data-ui="phase3"] .roomStudioResults,
+.roomDevice[data-ui="phase3"] .roomEvidence,
+.roomDevice[data-ui="phase3"] .weakAreasPanel,
+.roomDevice[data-ui="phase3"] .studyPlanPanel,
+.roomDevice[data-ui="phase3"] .cramSetup,
+.roomDevice[data-ui="phase3"] .cramSession {
+  width: 100%; max-width: 1180px; margin-inline: auto;
+}
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupMain {
+  display: grid; gap: 14px; justify-items: start; align-content: start;
+  padding: clamp(20px, 3vw, 32px); border-radius: var(--r-xl);
+  background: var(--white);
+  box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), var(--lift-1);
+}
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupAside { display: grid; gap: 16px; min-width: 0; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupHeading { display: grid; gap: 8px; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupHeading h3 { font-family: var(--display); font-size: clamp(1.5rem, 2.4vw, 2.25rem); line-height: 1.08; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupLead { max-width: 42ch; font-size: 1.04rem; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupMain > .buttonPrimary { min-height: 52px; margin-top: 8px; }
+.roomDevice[data-ui="phase3"] .roomStudioSetup .setupAside .topicReadout,
+.roomDevice[data-ui="phase3"] .roomStudioSetup > .topicReadout,
+.roomDevice[data-ui="phase3"] .roomStudioSetup .savedTests { border-radius: 22px; }
+
+/* Keep the existing topic readout's bars and labels; add selection to the same rows. */
+.roomStudioSetup .topicReadout[data-selectable="true"] {
+  display: grid; gap: 8px; width: 100%; min-width: 0; padding: 16px 18px;
+  border-radius: var(--r-xl); background: var(--white);
+  box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), var(--lift-1);
+}
+.topicReadout[data-selectable="true"] .trHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topicReadout[data-selectable="true"] .trSelectAll { min-height: 36px; border: 0; border-radius: 9px; padding: 5px 10px; background: var(--snow-2); color: var(--ink); font-weight: 750; cursor: pointer; }
+.topicReadout[data-selectable="true"] .trSelectAll:disabled { opacity: .55; cursor: default; }
+.topicReadout[data-selectable="true"] .trCount { margin: 0; color: var(--muted); font-size: .8rem; }
+.topicReadout[data-selectable="true"] ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.topicReadout[data-selectable="true"] .trChoice {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(60px, 160px) 86px;
+  align-items: center; gap: clamp(8px, 1.3vw, 16px); width: 100%; min-height: 44px;
+  padding: 9px 12px; border-radius: 11px; cursor: pointer;
+}
+.topicReadout[data-selectable="true"] .trChoice:has(input:checked) { background: var(--tone-soft); }
+.topicReadout[data-selectable="true"] .trChoice:focus-within { outline: 3px solid var(--blueberry-ink); outline-offset: 2px; }
+.topicReadout[data-selectable="true"] .trChoice input { width: 18px; height: 18px; margin: 0; accent-color: var(--tone); }
+.topicReadout[data-selectable="true"] .trChoice .trMeter { width: 100%; }
+.roomStudioSetup .topicReadout[data-selectable="true"].topicReadoutMobile { display: none; }
+@container surface (max-width: 979px) {
+  .roomStudioSetup .topicReadout[data-selectable="true"].topicReadoutMobile { display: grid; box-shadow: none; background: var(--snow-2); padding: 12px; }
+  .roomStudioSetup .topicReadout[data-selectable="true"].topicReadoutDesktop { display: none; }
+}
+@media (max-width: 700px) {
+  .roomStudioSetup .topicReadout[data-selectable="true"].topicReadoutMobile { display: grid; box-shadow: none; background: var(--snow-2); padding: 12px; }
+  .roomStudioSetup .topicReadout[data-selectable="true"].topicReadoutDesktop { display: none; }
+  .topicReadout[data-selectable="true"] .trChoice { grid-template-columns: 20px minmax(0, 1fr) 75px; }
+  .topicReadout[data-selectable="true"] .trChoice .trMeter { grid-column: 2; }
+  .topicReadout[data-selectable="true"] .trChoice small { grid-column: 3; grid-row: 1 / 3; white-space: normal; }
+}
+
+.roomDevice[data-ui="phase3"] .roomStudioAttempt {
+  max-width: 820px; gap: 16px; padding: clamp(18px, 3vw, 30px); border-radius: var(--r-xl);
+  box-shadow: inset 0 5px 0 var(--dandelion), inset 0 0 0 1px var(--hairline), var(--lift-2);
+}
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .quizPrompt { font-family: var(--display); font-size: clamp(1.35rem, 2.5vw, 2rem); max-width: 30ch; }
+.roomStudioInstruction { color: var(--muted); line-height: 1.5; font-size: .9rem; margin: 0; }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceList { gap: 12px; }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceItem { min-height: 70px; border-radius: 16px; }
+
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceItem:has(.choiceVerdict)::after { content: none; }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceRow { padding: 18px; border-radius: 18px; background: var(--snow-2); }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButtons { max-width: none; }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton[aria-pressed="true"] { background: var(--dandelion-soft); box-shadow: inset 0 0 0 2px var(--dandelion-ink), 0 3px 0 var(--dandelion); }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .roomStudioSubmit { justify-self: start; min-width: 185px; min-height: 50px; }
+.roomDevice[data-ui="phase3"] .roomStudioAttempt .quizFeedback { border-radius: 18px; }
+.roomDevice[data-ui="phase3"] .roomStudioCards { max-width: 820px; justify-items: stretch; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .flashcard,
+.roomDevice[data-ui="phase3"] .roomStudioCards .flashcardInner { min-height: clamp(220px, 28vw, 340px); }
+.roomDevice[data-ui="phase3"] .roomStudioCards .flashcardFace { border-radius: 30px; border-top: 6px solid var(--grape); }
+.roomDevice[data-ui="phase3"] .roomStudioCards .ratingRow { margin-top: 24px; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .ratingButton { min-height: 58px; flex: 1 1 145px; }
+.roomStudioState { max-width: 600px; padding: 30px; border-radius: 22px; background: var(--white); box-shadow: var(--edge), var(--lift-1); }
+.roomStudioState h3 { font-family: var(--display); font-size: 1.6rem; margin: 12px 0 4px; }
+.roomStudioState p { color: var(--muted); margin: 0; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testQuestion { border-top: 6px solid var(--graphite-2); border-radius: 22px; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testQuestionNav button { min-width: 44px; min-height: 44px; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testChoice { min-height: 58px; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testChoice:has(input:checked)::after { content: "Selected"; margin-left: auto; font-size: .72rem; font-weight: 800; }
+.roomDevice[data-ui="phase3"] .roomStudioResults .testScore { border-radius: 24px; }
+
+.roomSectionIntro { max-width: 700px; margin-bottom: 22px; }
+.roomSectionIntro h2 { margin: 8px 0; font-family: var(--display); font-size: clamp(1.9rem, 3.3vw, 3rem); letter-spacing: -.035em; line-height: 1.08; }
+.roomSectionIntro p { color: var(--ink-2); margin: 0; line-height: 1.55; }
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryHero { border-radius: 30px; background: radial-gradient(circle at 90% 15%, #395b34 0%, transparent 37%), linear-gradient(125deg, var(--graphite), #263929); }
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryHeroText small { display: block; max-width: 55ch; margin-top: 12px; color: #d9e8d1; line-height: 1.45; }
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryHero .tinyLabel { color: #c5f594; }
+.roomDevice[data-ui="phase3"] .roomEvidence .weakSpots { padding: 22px; border-radius: 22px; background: var(--berry-soft); }
+.roomDevice[data-ui="phase3"] .roomEvidence .weakSpots li { align-items: start; flex-wrap: wrap; }
+.roomDevice[data-ui="phase3"] .roomEvidence .weakSpots button { min-height: 44px; }
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryDeck { border-radius: 22px; }
+.roomDevice[data-ui="phase3"] .weakAreaList { max-width: none; }
+.roomDevice[data-ui="phase3"] .weakAreaList > li { border-left: 6px solid var(--berry); border-radius: 22px; }
+.roomDevice[data-ui="phase3"] .weakAreaList > li:first-child { background: linear-gradient(120deg, var(--berry-soft), var(--white) 65%); }
+.roomDevice[data-ui="phase3"] .weakAreaList > li > button { min-height: 44px; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDay { border-radius: 22px; border-top: 5px solid var(--indigo); }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayActions article { padding: 14px 0 14px 18px; border-left: 3px solid var(--indigo-soft); }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planActionButtons { display: flex; gap: 10px; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planActionButtons button { min-height: 44px; padding-inline: 14px; }
+.roomDevice[data-ui="phase3"] .cramSetup .timeChoices { padding: 8px; border-radius: 20px; background: var(--tangerine-soft); }
+.roomDevice[data-ui="phase3"] .cramSetup .timeChoices button { min-height: 48px; }
+.roomDevice[data-ui="phase3"] .cramPreview li { border-left: 5px solid var(--tangerine); border-radius: 16px; }
+.roomDevice[data-ui="phase3"] .cramSession .cramTimerBar { border-radius: 22px; }
+.roomDevice[data-ui="phase3"] .roomSettings { border-radius: 26px; }
+.roomDevice[data-ui="phase3"] .roomSettingsIntro { grid-column: 1 / -1; margin: 0; padding: 12px 16px; border-radius: 12px; background: var(--snow-2); color: var(--ink-2); line-height: 1.5; }
+.roomDevice[data-ui="phase3"] .roomSettings .dangerZone { border-top: 2px solid var(--berry-soft); padding-top: 22px; }
+.roomDevice[data-ui="phase3"] :is(.roomStudioAttempt, .roomStudioCards, .roomStudioTest, .weakAreasPanel, .studyPlanPanel, .cramSetup, .cramSession, .roomEvidence) button:focus-visible,
+.roomDevice[data-ui="phase3"] .roomSettings button:focus-visible { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+@media (max-width: 700px) {
+  .roomDevice[data-ui="phase3"] .roomSectionIntro { margin-bottom: 10px; }
+  .roomDevice[data-ui="phase3"] .roomSectionIntro h2 { margin: 2px 0 0; font-size: 1.28rem; }
+  .roomDevice[data-ui="phase3"] .roomSectionIntro p { display: none; }
+  .roomDevice[data-ui="phase3"] .roomStudioSetup .setupMain { padding: 16px 14px; }
+  .roomDevice[data-ui="phase3"] .roomStudioSetup .setupHeading h3 { font-size: 1.35rem; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt { padding: 16px 14px; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceListBinary { grid-template-columns: 1fr; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 48px; text-align: left; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton::before { margin: 0; flex: none; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .roomStudioSubmit { width: 100%; }
+  .roomDevice[data-ui="phase3"] .roomStudioTest .testSessionTop { display: grid; gap: 4px; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHero { align-items: start; min-height: 0; padding: 16px; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .weakSpots li { display: grid; }
+  .roomDevice[data-ui="phase3"] .studyPlanPanel .planActionButtons { flex-wrap: wrap; }
+}
+
+/* Practice, evidence and planning use the established raised-key language.
+   Scope stays inside the opted-in room, including embedded Cram activities. */
+.roomDevice[data-ui="phase3"] :is(.roomStudioSetup, .roomStudioAttempt, .roomStudioCards, .roomStudioTest, .roomStudioResults, .roomEvidence, .weakAreasPanel, .studyPlanPanel, .cramSetup, .cramSession) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roomDevice[data-ui="phase3"] :is(.choiceItem, .testChoice, .ratingButton, .timeChoices button) {
+  border: 1px solid var(--hairline-strong);
+  box-shadow: inset 0 1px 0 var(--white), 0 4px 0 var(--snow-3), 0 6px 12px -10px var(--ink);
+}
+.roomDevice[data-ui="phase3"] :is(.choiceSelected, .testChoice:has(input:checked), .timeChoices button[aria-pressed="true"]) {
+  background: var(--tone-soft);
+  border-color: var(--tone-ink);
+  box-shadow: inset 0 0 0 1px var(--tone-ink), 0 3px 0 var(--tone);
+}
+.roomDevice[data-ui="phase3"] .choiceCorrect { border-color: var(--kiwi-ink); }
+.roomDevice[data-ui="phase3"] .choiceWrong { border-color: var(--berry-ink); }
+.roomDevice[data-ui="phase3"] :is(.choiceItem, .testChoice) > span { min-width: 0; }
+.roomDevice[data-ui="phase3"] :is(.roomStudioAttempt, .roomStudioCards, .roomStudioTest) :is(input, textarea) { font-size: 1rem; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .cardMetaRow { width: 100%; flex-wrap: wrap; gap: 12px; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .cardEditLink { min-height: 44px; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .flashcardSide { overflow-wrap: anywhere; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .ratingRow { width: 100%; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testChoice:focus-within { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+.roomDevice[data-ui="phase3"] .roomStudioResults .testTopicResults > div { flex-wrap: wrap; }
+.roomDevice[data-ui="phase3"] .roomStudioResults .testTopicResults button { min-height: 44px; }
+.roomDevice[data-ui="phase3"] .roomEvidenceStart { justify-self: start; min-height: 48px; max-width: 100%; white-space: normal; text-align: left; }
+.roomDevice[data-ui="phase3"] .roomEvidence .ringLabel span { color: #e1e8de; }
+.roomDevice[data-ui="phase3"] .roomEvidence .weakSpots button { white-space: normal; text-align: left; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayLabel { min-width: 0; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planActionButtons button:not(.buttonPrimary) {
+  padding: 10px 14px; border-radius: 12px; background: var(--snow-2);
+  text-decoration: none; box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+.roomDevice[data-ui="phase3"] .cramTrack { scroll-snap-type: x proximity; }
+.roomDevice[data-ui="phase3"] .cramTrack li { scroll-snap-align: start; }
+.roomDevice[data-ui="phase3"] .cramTrack li[aria-current] { background: var(--tangerine-soft); }
+.roomDevice[data-ui="phase3"] .cramClock button { min-height: 44px; }
+.roomDevice[data-ui="phase3"] .cramFooter .buttonPrimary { min-height: 48px; }
+@media (max-width: 700px) {
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceItem { flex-wrap: wrap; gap: 10px; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceItem > span { flex: 1 1 calc(100% - 70px); }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .choiceVerdict { margin-left: 0; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .flashcardFace { padding: 24px 18px; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .ratingButton { min-width: 0; }
+  .roomDevice[data-ui="phase3"] .roomStudioTest .testChoice { flex-wrap: wrap; padding: 14px 12px; gap: 10px; }
+  .roomDevice[data-ui="phase3"] .roomStudioTest .testChoice > span { flex: 1 1 calc(100% - 40px); }
+  .roomDevice[data-ui="phase3"] .roomStudioTest .testSessionActions { flex-wrap: wrap; gap: 10px; }
+  .roomDevice[data-ui="phase3"] .roomStudioTest .testSubmitReview { padding: 18px 14px; }
+  .roomDevice[data-ui="phase3"] .roomStudioResults .testScore { flex-wrap: wrap; gap: 12px; padding: 22px 18px; }
+  .roomDevice[data-ui="phase3"] .roomStudioResults .testTopicResults span { margin-left: 0; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHeroText { min-width: 0; flex: 1 1 100%; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHero h2 { font-size: 1.65rem; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .progressRing { width: 108px; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .statRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .roomDevice[data-ui="phase3"] .studyPlanPanel .planDayActions article { padding-left: 12px; }
+  .roomDevice[data-ui="phase3"] .cramSession .cramActivity { padding: 14px 10px; }
+  .roomDevice[data-ui="phase3"] .cramSession .cramFooter { align-items: stretch; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roomDevice[data-ui="phase3"] .roomStudioCards .flashcardInner { transition: none; transform: none; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .flashcardFace { transform: none; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .flashcardFace[aria-hidden="true"] { visibility: hidden; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .ringValue { transition: none; }
+}
+@media (forced-colors: active) {
+  .roomDevice[data-ui="phase3"] :is(.choiceItem, .testChoice, .ratingButton, .mdTile, .timeChoices button) { border: 1px solid ButtonText; }
+  .roomDevice[data-ui="phase3"] :is(.choiceSelected, .testChoice:has(input:checked), .confidenceButton[aria-pressed="true"], .timeChoices button[aria-pressed="true"]) { outline: 3px solid Highlight; outline-offset: 2px; }
+}
+
+/* V3: one native answer key and activity readout in both presentations. */
+.answerChoices { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.answerChoices .choiceItem { min-width: 0; grid-template-columns: 34px minmax(0, 1fr); }
+.answerChoices .choiceItem:has(:focus-visible) { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+.answerChoices:disabled .choiceItem { cursor: default; }
+.answerChoices .choiceVerdict { grid-column: 2; justify-self: start; white-space: normal; }
+.activityProgress { width: 100%; min-width: 0; }
+.roomDevice[data-ui="phase3"] .roomStudioTest .testQuestion fieldset { display: grid; gap: 12px; }
+.roomDevice[data-ui="phase3"] .roomStudioCards .flashcardInner { height: auto; }
+@media (max-width: 700px) {
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButtons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton { display: grid; gap: 4px; padding: 10px 4px; text-align: center; justify-content: stretch; justify-items: center; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton strong { font-size: .85rem; overflow-wrap: normal; }
+  .roomDevice[data-ui="phase3"] .roomStudioAttempt .confidenceButton small { display: none; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .ratingButton { flex-basis: 0; padding: 12px 6px; }
+  .roomDevice[data-ui="phase3"] .roomStudioCards .ratingButton small { font-size: .75rem; }
+  .roomDevice[data-ui="phase3"] .coachChat :is(.coachSkillSheet, .coachSettings.mobileOpen) { max-height: min(80dvh, 640px); }
+  .roomDevice[data-ui="phase3"] :is(.coachSkillSheet, .coachSettings.mobileOpen) button { min-height: 44px; }
+}
+
+/* V4: saved evidence and a compact, scannable daily plan. */
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryHero { min-height: 0; padding: clamp(20px, 3vw, 30px); gap: 24px; }
+.roomDevice[data-ui="phase3"] .roomEvidence .masteryHeroText h2 { font-size: clamp(1.5rem, 2.6vw, 2.25rem); }
+.evidenceGuide { padding: 16px 18px; border-radius: var(--r-lg); background: var(--white); box-shadow: inset 0 0 0 1px var(--hairline); }
+.evidenceGuide summary { min-height: 44px; display: list-item; align-content: center; font-weight: 700; cursor: pointer; }
+.evidenceGuide p { color: var(--ink-2); line-height: 1.55; }
+.statRow small { color: var(--muted); }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDay { display: block; padding: 0 20px; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayLabel { display: list-item; padding: 16px 0; min-height: 44px; cursor: pointer; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayLabel strong { font-size: 1.1rem; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayLabel small { display: block; margin-top: 6px; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .planDayActions { padding: 0 0 16px; }
+.roomDevice[data-ui="phase3"] .studyPlanPanel .roomSectionIntro p { display: block; font-size: .9rem; }
+@media (max-width: 700px) {
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHero { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHeroText { width: 100%; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .masteryHero h2 { font-size: 1.5rem; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .progressRing { width: 96px; justify-self: start; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .weakSpots { padding: 16px; }
+  .roomDevice[data-ui="phase3"] .roomEvidence .weakSpots li { gap: 10px; padding: 12px; }
+  .roomDevice[data-ui="phase3"] .studyPlanPanel .planDay { padding-inline: 14px; }
+}
+
+
+/* Assessment choices shared by Quiz and full Test, including the golden shell. */
+.assessmentModePicker { width: 100%; min-width: 0; margin: 6px 0 12px; border: 0; padding: 0; }
+.assessmentModePicker legend { font-weight: 800; font-size: 1rem; padding: 0; }
+.assessmentModePicker > p { margin: 4px 0 10px; font-size: .9rem; color: var(--muted); }
+.assessmentModeOptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.assessmentModeOptions label { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px; background: var(--white); border: 1px solid var(--hairline); cursor: pointer; }
+.assessmentModeOptions label.assessmentModeSelected { background: var(--tangerine-soft); box-shadow: inset 0 0 0 1px var(--graphite-2); }
+.assessmentModeOptions label:focus-within { outline: 3px solid var(--blueberry-ink); outline-offset: 2px; }
+.assessmentModeOptions input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--graphite-2); }
+.assessmentModeOptions span { font-weight: 700; line-height: 1.3; }
+.roomStudioAttempt .readAloudControl,
+.roomStudioTest .readAloudControl,
+.roomStudioResults .readAloudControl { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
+.roomStudioAttempt .readAloudControl button,
+.roomStudioTest .readAloudControl button,
+.roomStudioResults .readAloudControl button { min-height: 44px; border-radius: 12px; padding: 8px 14px; }
+@media (max-width: 480px) {
+  .assessmentModeOptions { grid-template-columns: 1fr; }
+}
+
+
+/* Full-test reviews reuse the active question treatment, not raw Markdown. */
+.testReviewToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 18px 0 14px; }
+.testReviewToolbar h3 { margin: 0; font-size: clamp(1.2rem, 2vw, 1.5rem); }
+.testReviewControls { display: flex; flex-wrap: wrap; gap: 8px; }
+.testReviewControls button { min-height: 44px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--hairline-strong); background: var(--white); font-weight: 700; cursor: pointer; }
+.testReviewControls .buttonPrimary { border: 0; background: var(--graphite-2); color: #fff; }
+.testResultsPrintHeading { display: none; }
+.testReviewSummaryTitle { display: grid; gap: 2px; min-width: 0; }
+.testReviewSummaryTitle small { font-weight: 500; color: var(--muted); font-size: .82rem; }
+.testReviewSummaryStatus { flex: none; font-size: .83rem; font-weight: 750; white-space: nowrap; }
+.testReview summary { align-items: center; min-height: 44px; }
+.testReview summary:focus-visible { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+.testReviewContent { padding-top: 16px; display: grid; gap: 12px; }
+.testQuestionPrompt .richText > :first-child { margin-top: 0; }
+.testQuestionPrompt .richText > :last-child { margin-bottom: 0; }
+.testQuestion .testQuestionPrompt { font-family: var(--display); font-size: clamp(1.25rem, 2.4vw, 1.6rem); font-weight: 700; line-height: 1.35; letter-spacing: -.025em; margin: 12px 0; }
+.testQuestion .testQuestionPrompt :is(p,h4) { font: inherit; line-height: inherit; letter-spacing: inherit; }
+.testReview .testQuestionPrompt { font-family: var(--display); font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.42; font-weight: 700; }
+.testReview .testQuestionPrompt :is(p,h4) { font: inherit; line-height: inherit; }
+.testReview .answerChoices { display: grid; gap: 8px; }
+.testReview .answerChoices:disabled .choiceItem { opacity: 1; cursor: default; }
+.testReview .choiceItem { min-height: 50px; }
+.testReviewWritten > span, .testReviewFeedback > strong, .testReviewExplanation > strong { display: block; margin-bottom: 6px; font-size: .88rem; font-weight: 800; }
+.testReviewWritten .blankInput, .testReviewWritten .shortAnswer { display: block; height: auto; min-height: 48px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.testReviewWritten .shortAnswer { min-height: 84px; }
+.testReviewWritten .richText > :last-child, .testReviewAnswer .richText > :last-child,
+.testReviewFeedback .richText > :last-child, .testReviewExplanation .richText > :last-child { margin-bottom: 0; }
+.testReviewAnswer, .testReviewFeedback, .testReviewExplanation { overflow-wrap: anywhere; }
+.testReviewAnswer > .richText { margin-top: 5px; }
+.testReviewBack { margin-top: 20px; }
+@media (max-width: 480px) {
+  .testReviewControls { width: 100%; }
+  .testReviewControls button { flex: 1 1 auto; }
+  .testReview summary { flex-wrap: wrap; }
+}
+
+/* Print the completed assessment only. Open details at beforeprint and restore
+   their screen state at afterprint; collapsed questions must never be omitted. */
+@media print {
+  @page { margin: 15mm; }
+  body:has(#studigo-test-print) { background: #fff !important; color: #111 !important; }
+  body:has(#studigo-test-print) * { visibility: hidden !important; }
+  body:has(#studigo-test-print) .appShell { display: block !important; min-height: 0 !important; }
+  body:has(#studigo-test-print) .appRail { display: none !important; }
+  body:has(#studigo-test-print) :is(.modeSurface, .roomDevice, .appMain, .modeStage, .modePanel) {
+    overflow: visible !important; height: auto !important; max-height: none !important;
+    min-height: 0 !important; transform: none !important;
+  }
+  body:has(#studigo-test-print) :is(.modeSurface, .roomDevice) { width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  body:has(#studigo-test-print) #studigo-test-print,
+  body:has(#studigo-test-print) #studigo-test-print * { visibility: visible !important; }
+  #studigo-test-print {
+    position: absolute !important; left: 0 !important; top: 0 !important;
+    width: 100% !important; max-width: none !important; padding: 0 !important;
+    margin: 0 !important; box-shadow: none !important; background: #fff !important;
+    color: #111 !important; font-size: 11pt !important;
+  }
+  #studigo-test-print .testResultsPrintHeading { display: block !important; margin-bottom: 10mm; }
+  #studigo-test-print .testResultsPrintHeading h2 { margin: 0; font-size: 18pt; }
+  #studigo-test-print .testResultsPrintHeading p { margin: 3px 0; font-size: 10pt; }
+  #studigo-test-print :is(.testReviewToolbar, .testReviewBack, .testTopicResults button, .readAloudControl) { display: none !important; }
+  #studigo-test-print .testScore { color: #111 !important; background: #fff !important; border: 1px solid #999; box-shadow: none !important; padding: 8px 12px; margin-bottom: 8mm; }
+  #studigo-test-print .testScore strong { font-size: 25pt; }
+  #studigo-test-print .testScore span { color: #333 !important; }
+  #studigo-test-print .testTopicResults { margin-bottom: 8mm; }
+  #studigo-test-print .testTopicResults > div { box-shadow: none !important; border-bottom: 1px solid #bbb; padding: 6px 0; }
+  #studigo-test-print .testReview { break-inside: avoid-page; page-break-inside: avoid; box-shadow: none !important; border: 1px solid #bbb; background: #fff !important; padding: 10px 12px; border-radius: 6px; margin-bottom: 5mm; }
+  #studigo-test-print .testReview summary { list-style: none; padding-bottom: 3mm; border-bottom: 1px solid #ddd; }
+  #studigo-test-print .testReview summary::-webkit-details-marker { display: none; }
+  #studigo-test-print .testReviewContent { padding-top: 3mm; gap: 7px; }
+  #studigo-test-print .testReview .choiceItem { background: #fff !important; color: #111 !important; box-shadow: none !important; border: 1px solid #ccc !important; min-height: 0; padding: 5px 8px; }
+  #studigo-test-print .testReview .choiceCorrect { border: 2px solid #444 !important; }
+  #studigo-test-print .testReview .choiceVerdict { color: #111 !important; }
+  #studigo-test-print .testReview .richText { color: #111 !important; }
+  #studigo-test-print .sourceChipLink { color: #111 !important; box-shadow: none !important; border: 1px solid #ccc; }
+  #studigo-test-print .sourceChipOpen { display: none !important; }
+}
+
+
+/* Test review legibility. Keep the rest of Studigo's visual baseline unchanged.
+   Reuse Quiz's kiwi/berry correctness tokens rather than introducing colors. */
+@media screen {
+  #studigo-test-print.roomStudioResults {
+    background: #f0f2f4;
+    padding: clamp(14px, 2.3vw, 28px);
+    border-radius: var(--r-xl);
+  }
+  #studigo-test-print .testReviewList { display: grid; gap: 12px; }
+  #studigo-test-print .testReview {
+    --review-accent: var(--ink-2);
+    --review-soft: var(--snow-2);
+    min-width: 0;
+    margin: 0;
+    padding: clamp(16px, 2vw, 22px);
+    border: 1px solid color-mix(in srgb, var(--review-accent) 23%, transparent);
+    background: var(--review-soft);
+    box-shadow: inset 5px 0 0 var(--review-accent), 0 1px 4px rgba(20, 27, 45, .035);
+  }
+  #studigo-test-print .testReviewCorrect {
+    --review-accent: var(--kiwi-ink);
+    --review-soft: linear-gradient(115deg, var(--kiwi-soft), #f8fcef);
+  }
+  #studigo-test-print .testReviewIncorrect {
+    --review-accent: var(--berry-ink);
+    --review-soft: linear-gradient(115deg, var(--berry-soft), #fff6f8);
+  }
+  #studigo-test-print .testReview summary {
+    gap: 18px;
+    min-height: 56px;
+    font-family: var(--sans);
+    color: var(--ink);
+    align-items: center;
+  }
+  #studigo-test-print .testReviewSummaryTitle {
+    display: grid;
+    gap: 5px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #studigo-test-print .testReviewSummaryTitle strong {
+    font: 800 clamp(1.2rem, 2.2vw, 1.42rem)/1.27 var(--sans);
+    letter-spacing: -.016em;
+  }
+  #studigo-test-print .testReviewSummaryTitle small {
+    color: var(--ink-2);
+    font: 650 .98rem/1.4 var(--sans);
+  }
+  #studigo-test-print .testReviewPromptPreview {
+    margin-top: 6px;
+    font: 650 clamp(1.03rem, 1.45vw, 1.13rem)/1.5 var(--sans);
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+  #studigo-test-print .testReviewPromptPreview .richText > * { margin: 0; font: inherit; }
+  #studigo-test-print .testReviewPromptPreview .richText {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  #studigo-test-print .testReview[open] .testReviewPromptPreview { display: none; }
+  #studigo-test-print .testReviewSummaryStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    border-radius: 999px;
+    padding: 9px 12px;
+    font: 800 clamp(.88rem, 1.3vw, 1rem)/1.3 var(--sans);
+    background: var(--review-accent);
+    color: #fff;
+    white-space: nowrap;
+  }
+  #studigo-test-print .testReviewSummaryStatus > span {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  #studigo-test-print .testReviewContent {
+    border-top: 1px solid color-mix(in srgb, var(--review-accent) 20%, transparent);
+    margin-top: 12px;
+    gap: 15px;
+  }
+  #studigo-test-print .testReview .testQuestionPrompt {
+    font: 750 clamp(1.22rem, 2.1vw, 1.5rem)/1.48 var(--sans);
+    color: var(--ink);
+    letter-spacing: -.018em;
+  }
+  #studigo-test-print .testReview .testQuestionPrompt :is(p,h4) { font: inherit; line-height: inherit; }
+  #studigo-test-print .testReview :is(.testReviewAnswer, .testReviewFeedback, .testReviewExplanation) {
+    font-size: 1rem;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+  #studigo-test-print .testReview :is(.choiceItem, .testReviewWritten) {
+    font-size: 1rem;
+  }
+  #studigo-test-print .testReview .choiceItem { background-color: rgba(255,255,255,.86); }
+  #studigo-test-print .testReview .choiceCorrect { background: var(--kiwi-soft); }
+  #studigo-test-print .testReview .choiceWrong { background: var(--berry-soft); }
+}
+@media screen and (max-width: 600px) {
+  #studigo-test-print .testReview summary { align-items: flex-start; gap: 10px; }
+  #studigo-test-print .testReviewSummaryStatus { padding: 8px 10px; font-size: .87rem; }
+  #studigo-test-print .testReviewSummaryTitle strong { font-size: 1.2rem; }
+  #studigo-test-print .testReviewSummaryTitle small { font-size: .94rem; }
+}
+
+/* The collapsed-row question preview is for screen scanning only.
+   Print already includes the full question underneath. */
+@media print {
+  #studigo-test-print .testReviewPromptPreview { display: none !important; }
+}
+
+
+/* A body-level print portal bypasses the Study Room's fixed-height, scroll-clipped
+   shell. This is intentionally isolated from the screen review design. */
+.studigoPrintSheet { display: none; }
+
+@media print {
+  @page { margin: 14mm; }
+  body:has(> #studigo-print-sheet) { display: block !important; min-height: 0 !important; background: #fff !important; }
+  body:has(> #studigo-print-sheet) > :not(#studigo-print-sheet) { display: none !important; }
+  body:has(> #studigo-print-sheet) #studigo-print-sheet,
+  body:has(> #studigo-print-sheet) #studigo-print-sheet * {
+    visibility: visible !important;
+  }
+  body:has(> #studigo-print-sheet) #studigo-print-sheet {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    color: #171b27 !important;
+    background: #fff !important;
+    font: 11pt/1.45 Arial, sans-serif !important;
+  }
+  #studigo-print-sheet :is(h1,h2,h3,p) { color: #171b27 !important; break-after: avoid; }
+  #studigo-print-sheet .studigoPrintHeader { margin: 0 0 12pt; padding-bottom: 10pt; border-bottom: 2px solid #252c3e; }
+  #studigo-print-sheet h1 { font-size: 19pt; margin: 0 0 5pt; }
+  #studigo-print-sheet h2 { font-size: 14pt; margin: 12pt 0 6pt; }
+  #studigo-print-sheet h3 { font-size: 12pt; margin: 0; }
+  #studigo-print-sheet p { margin: 3pt 0 6pt; }
+  #studigo-print-sheet .studigoPrintTopics { margin-bottom: 12pt; }
+  #studigo-print-sheet .studigoPrintQuestion {
+    display: block;
+    padding: 9pt 11pt;
+    border: 1px solid #c8cbd3;
+    border-radius: 5pt;
+    margin: 0 0 10pt;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+  #studigo-print-sheet .studigoPrintQuestionHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12pt;
+    margin-bottom: 7pt;
+    padding-bottom: 4pt;
+    border-bottom: 1px solid #dedfe3;
+  }
+  #studigo-print-sheet .richText :is(p,li,h4) { color: #171b27 !important; font-size: 11pt; line-height: 1.45; }
+  #studigo-print-sheet .richText :is(p,h4) { margin: 0 0 5pt; }
+  #studigo-print-sheet .studigoPrintChoices { padding-left: 22pt; margin: 5pt 0 8pt; }
+  #studigo-print-sheet .studigoPrintChoices li { margin: 3pt 0; padding-left: 3pt; }
+  #studigo-print-sheet .studigoPrintResponse { margin: 4pt 0; overflow-wrap: anywhere; }
+  #studigo-print-sheet .studigoPrintResponse .richText { display: inline; }
+  #studigo-print-sheet .studigoPrintResponse .richText p { display: inline; }
+  #studigo-print-sheet .studigoPrintExplanation { margin-top: 6pt; }
+  #studigo-print-sheet .studigoPrintSources { font-size: 9pt; }
+}
+
+/* Test topic map uses the same square score language as Progress. */
+@media screen {
+  #studigo-test-print .testTopicResults {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+    gap: 9px;
+  }
+  #studigo-test-print .testTopicTile {
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    gap: 9px;
+    min-height: 148px;
+    width: 100%;
+    padding: 15px 14px 27px;
+    border: 0;
+    border-radius: 16px;
+    text-align: left;
+    cursor: pointer;
+    color: #fff;
+    background: var(--graphite-2);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  #studigo-test-print .testTopicTile::after {
+    content: "";
+    position: absolute;
+    left: 14px; right: 14px; bottom: 11px;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--kiwi) var(--v), rgba(255,255,255,.22) var(--v));
+  }
+  #studigo-test-print .testTopicMissed::after {
+    background: linear-gradient(90deg, var(--berry) var(--v), rgba(255,255,255,.22) var(--v));
+  }
+  #studigo-test-print .testTopicTile strong { font: 750 1rem/1.3 var(--sans); }
+  #studigo-test-print .testTopicTile b { font: 800 1.8rem/1 var(--display); }
+  #studigo-test-print .testTopicTile span { margin: 0; font: 600 .8rem/1.3 var(--sans); color: rgba(255,255,255,.85); }
+  #studigo-test-print .testTopicTile:focus-visible { outline: 3px solid var(--blueberry-ink); outline-offset: 3px; }
+
+  #studigo-test-print .testReviewSummaryTitle {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    min-width: 0;
+  }
+  #studigo-test-print .testReviewSummaryTitle strong { flex: 0 0 auto; font-size: 1.2rem; }
+  #studigo-test-print .testReviewPromptPreview { min-width: 0; margin: 0; font-size: 1rem; }
+  #studigo-test-print .testReviewPromptPreview .richText {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media screen and (max-width: 600px) {
+  #studigo-test-print .testTopicResults { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #studigo-test-print .testReviewSummaryTitle { flex-wrap: wrap; gap: 3px 10px; }
+  #studigo-test-print .testReviewPromptPreview { flex-basis: 100%; }
+}
+
+.cramTopicPicker { margin: 0 0 20px; display: grid; gap: 10px; }
+.cramTopicPicker > label { font-weight: 800; }
+.cramTopicPicker > div { display: grid; grid-template-columns: repeat(auto-fill,minmax(200px,1fr)); gap: 8px; }
+.cramTopicPicker label { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--white); cursor: pointer; }
+.cramTopicPicker input { width: 18px; height: 18px; accent-color: var(--tangerine-ink); flex: none; }
+.cramNotes { display: grid; gap: 12px; line-height: 1.55; }
+.cramNotes h3 { margin: 0; font: 800 clamp(1.4rem,2vw,1.8rem)/1.2 var(--display); }
+.cramNotes .richText :is(p,li) { margin: 0 0 10px; font-size: clamp(1rem,1.4vw,1.12rem); }
+.cramNotes .readAloudControl { justify-self: start; }
+.cramFooter .ghostButton { min-height: 44px; }

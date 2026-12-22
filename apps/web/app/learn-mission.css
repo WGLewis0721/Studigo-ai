@@ -1,0 +1,239 @@
+/* The reading is the page under the orange rail. It is not the chat. */
+@media (max-width: 700px) {
+  .roomDevice:has(.learnReading) {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .roomDevice:has(.learnReading) > .roomWorkspace {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .roomDevice:has(.learnReading) .modeSurface {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 0 calc(var(--m-tabbar, 70px) + 14px + var(--m-safe-bottom, 0px));
+  }
+  .roomDevice:has(.learnReading) .modeSurface > .modeFrame { position: static; flex: none; }
+  .roomDevice:has(.learnReading) .modeSurface > .coachMode {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 calc(var(--m-tabbar, 78px) + 12px + var(--m-safe-bottom, 0px));
+    margin: 0;
+    gap: 0;
+    max-width: none;
+  }
+  .roomDevice:has(.learnReading) .learnReading {
+    max-height: calc(100dvh - 200px - var(--m-tabbar, 78px) - var(--m-safe-bottom, 0px));
+    overflow: auto;
+    padding-bottom: 76px;
+  }
+  .roomDevice:has(.learnReading) .learnChoices { overflow: visible; flex: none; }
+  .roomDevice:has(.learnReading) .learnGo {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    bottom: calc(var(--m-tabbar, 78px) + 8px + var(--m-safe-bottom, 0px));
+    z-index: 30;
+  }
+}
+@media (min-width: 701px) {
+  .appShell:has(.learnReading) .modeSurface { display: flex; flex-direction: column; overflow: hidden; }
+  .appShell:has(.learnReading) .modeSurface > .coachMode {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+body:has(.learnReading) .cmp,
+body:has(.learnReading) .cmpTab { display: none; }
+
+.learnReading {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 16px 12px;
+  background: var(--th-pane, var(--snow));
+}
+
+.learnBar {
+  flex: none;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--snow-3);
+  overflow: hidden;
+}
+.learnBar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+}
+
+.learnAsk {
+  flex: none;
+  max-height: 22vh;
+  overflow: auto;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.2rem;
+  line-height: 1.25;
+  font-weight: 800;
+}
+
+.learnTalk {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.learnTalkBody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.learnGap {
+  padding: 0 6px;
+  border-bottom: 2px solid var(--ink);
+  font-weight: 800;
+}
+.learnWords { display: flex; flex-wrap: wrap; gap: 8px; }
+.learnWord {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--snow, white);
+  box-shadow: inset 0 0 0 1.5px var(--hairline, rgba(20, 27, 45, .18));
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.learnWord[aria-pressed="true"] { background: var(--teal); color: white; box-shadow: none; }
+
+.learnLine {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.learnChoices {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.learnChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: left;
+}
+button.learnChoice { cursor: pointer; }
+
+.learnBox {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px var(--hairline, rgba(20, 27, 45, .18));
+  color: transparent;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: center;
+}
+.learnChoice[aria-pressed="true"] .learnBox {
+  background: var(--teal);
+  box-shadow: none;
+  color: white;
+}
+.learnChoice[data-result="hit"] .learnBox,
+.learnChoice[data-result="answer"] .learnBox {
+  background: var(--teal);
+  box-shadow: none;
+  color: white;
+}
+.learnChoice[data-result="miss"] .learnBox {
+  background: var(--berry);
+  box-shadow: none;
+  color: white;
+}
+
+.learnSheet {
+  flex: none;
+  max-height: 18vh;
+  overflow: auto;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--berry-soft);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.learnGo {
+  flex: none;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.learnGo:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--snow-3);
+  background-image: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+.learnSamples { display: flex; gap: 8px; flex: none; }
+.learnSamples button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--snow-2);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.learnSamples button[aria-pressed="true"] { background: var(--teal-soft); color: var(--teal-ink); }

@@ -11,9 +11,10 @@ import { createHash } from 'node:crypto';
 let db;
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';
+const PRE_MIGRATION = '00000000-0000-4000-8000-000000000004';
 const id = n => `10000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 async function as(role, uid, fn) {
-  await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid}', false);`);
+  await db.exec(`set role ${role}; select set_config('request.jwt.claim.sub', '${uid}', false); select set_config('request.jwt.claim.role', '${role}', false);`);
   try { return await fn(); } finally { await db.exec('reset role'); }
 }
 const one = async (q, args=[]) => (await db.query(q,args)).rows[0];
@@ -23,7 +24,9 @@ before(async () => {
     create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; create schema storage; create schema extensions;
     create table auth.users(id uuid primary key);
+    create function auth."role"() returns text language sql stable as $$ select current_setting('request.jwt.claim.role', true) $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
     create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text);
@@ -34,6 +37,9 @@ before(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   `);
   for (const file of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort()) {
+    if (file === '20261007180000_beta_retention.sql') {
+      await db.query('insert into auth.users(id) values($1)', [PRE_MIGRATION]);
+    }
     const sql = await readFile(new URL(`../supabase/migrations/${file}`,import.meta.url),'utf8');
     // Core PG has gen_random_uuid; the pgcrypto extension is not packaged in PGlite.
     await db.exec(sql.replace('create extension if not exists pgcrypto;', ''));
@@ -749,3 +755,230 @@ test('deleting a document removes its chunks so match_study_chunks cannot return
   });
 });
 
+test('a new account is wiped five days later and an older account is not', async () => {
+  const C = '00000000-0000-4000-8000-000000000003';
+  const room = id(9300);
+  const doc = id(9301);
+  assert.equal((await one('select count(*)::int as n from account_retention where user_id=$1', [PRE_MIGRATION])).n, 0);
+  await db.query('insert into auth.users(id) values($1)', [C]);
+  const enrolled = await one('select expires_at from account_retention where user_id=$1', [C]);
+  assert.ok(enrolled.expires_at);
+  assert.ok(new Date(enrolled.expires_at).getTime() > Date.now());
+  await db.query('insert into study_rooms(id,owner_id,title) values($1,$2,$3)', [room, C, 'Beta']);
+  await db.query(
+    `insert into documents(id,room_id,owner_id,name,mime_type,size_bytes,storage_path,status)
+     values($1,$2,$3,'notes.pdf','application/pdf',10,$4,'ready')`,
+    [doc, room, C, `${C}/${room}/notes.pdf`]
+  );
+  await db.query(
+    `insert into document_chunks(id,document_id,room_id,owner_id,chunk_index,content)
+     values($1,$2,$3,$4,0,'Beta notes about cells.')`,
+    [id(9302), doc, room, C]
+  );
+  await db.query(`insert into storage.objects(bucket_id,name) values('study-materials',$1)`, [`${C}/${room}/notes.pdf`]);
+  await as('service_role', null, async () => {
+    assert.equal((await one('select public.purge_expired_accounts() as n')).n, 0);
+  });
+  await assert.rejects(
+    as('authenticated', C, () => db.query('select public.purge_expired_accounts()')),
+    (error) => error.code === '42501'
+  );
+  await db.query(`update account_retention set expires_at = now() - interval '1 minute' where user_id=$1`, [C]);
+  await as('service_role', null, async () => {
+    assert.equal((await one('select public.purge_expired_accounts() as n')).n, 1);
+  });
+  assert.equal((await one('select count(*)::int as n from auth.users where id=$1', [C])).n, 0);
+  assert.equal((await one('select count(*)::int as n from study_rooms where owner_id=$1', [C])).n, 0);
+  assert.equal((await one('select count(*)::int as n from documents where owner_id=$1', [C])).n, 0);
+  assert.equal((await one('select count(*)::int as n from document_chunks where owner_id=$1', [C])).n, 0);
+  assert.equal((await one("select count(*)::int as n from storage.objects where name like $1", [`${C}/%`])).n, 1);
+  assert.equal((await one('select count(*)::int as n from storage_cleanup_jobs where owner_id=$1 and storage_path=$2', [C, `${C}/${room}/notes.pdf`])).n, 1);
+  assert.equal((await one('select count(*)::int as n from auth.users where id=$1', [A])).n, 1);
+  assert.equal((await one('select count(*)::int as n from study_rooms where id=$1', [id(1)])).n, 1);
+});
+
+
+// Sprint 1 admission controls use the actual additive SQL migration in this PGlite harness.
+const admissionSql = 'select public.admit_studigo_ai_resource($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::bigint,$7::integer,$8::integer,$9::integer,$10::integer,$11::integer,$12::integer,$13::bigint,$14::bigint) as decision';
+const SAMPLE_IP = 'f'.repeat(64);
+const GUARD_LIMITS = { userMinute: 10, ipMinute: 10, globalMinute: 20,
+  userConcurrent: 1, ipConcurrent: 5, globalConcurrent: 10, userDaily: 1000, globalDaily: 5000 };
+async function aiAdmit(owner, lease, key, cost=100, limits=GUARD_LIMITS, ip=SAMPLE_IP) {
+  return (await one(admissionSql, [
+    lease, owner, ip, 'chat', key, cost,
+    limits.userMinute, limits.ipMinute, limits.globalMinute,
+    limits.userConcurrent, limits.ipConcurrent, limits.globalConcurrent,
+    limits.userDaily, limits.globalDaily
+  ])).decision;
+}
+async function resetAdmission() {
+  await db.exec("delete from public.studigo_ai_guard_leases; delete from public.studigo_ai_guard_windows; update public.studigo_ai_guard_state set paused = false where id=true;");
+}
+
+test('AI admission tables and RPC are not available to authenticated or anonymous browser roles', async () => {
+  await as('authenticated', A, async () => {
+    await assert.rejects(db.query('select * from public.studigo_ai_guard_windows'), error => error.code === '42501');
+    await assert.rejects(db.query('select * from public.studigo_ai_guard_leases'), error => error.code === '42501');
+    await assert.rejects(db.query(admissionSql, [
+      id(99001),A,SAMPLE_IP,'chat','browser',100,10,10,20,1,5,10,1000,5000
+    ]), error => error.code === '42501');
+  });
+  await as('anon', A, async () => {
+    await assert.rejects(db.query('select * from public.studigo_ai_guard_windows'), error => error.code === '42501');
+  });
+});
+
+test('AI admission atomically gates active work, duplicate IDs and per-minute rates', async () => {
+  await resetAdmission();
+  await as('service_role', null, async () => {
+    const limits = { ...GUARD_LIMITS, userMinute: 1 };
+    assert.equal((await aiAdmit(A, id(99002), 'first', 100, limits)).allowed, true);
+    assert.equal((await aiAdmit(A, id(99003), 'second', 100, limits)).reason, 'concurrent');
+    assert.equal((await one('select public.finish_studigo_ai_resource($1::uuid) as released', [id(99002)])).released, true);
+    assert.equal((await aiAdmit(A, id(99003), 'second', 100, limits)).reason, 'rate');
+    assert.equal((await aiAdmit(A, id(99002), 'first', 100, limits)).reason, 'duplicate');
+    assert.equal((await aiAdmit(B, id(99004), 'other-user', 100, limits)).allowed, true);
+  });
+});
+
+test('AI admission enforces shared IP and global daily reservation ceilings', async () => {
+  await resetAdmission();
+  await as('service_role', null, async () => {
+    const limits = { ...GUARD_LIMITS, ipMinute: 1, globalDaily: 150 };
+    assert.equal((await aiAdmit(A, id(99005), 'first', 100, limits)).allowed, true);
+    const ipBlocked = await aiAdmit(B, id(99006), 'second', 100, limits);
+    assert.equal(ipBlocked.reason, 'rate');
+    const otherIp = 'e'.repeat(64);
+    const capped = await aiAdmit(B, id(99006), 'second', 100, limits, otherIp);
+    assert.equal(capped.reason, 'global_budget');
+  });
+});
+
+test('AI admission pause fails closed and expired concurrency lease can recover', async () => {
+  await resetAdmission();
+  await as('service_role', null, async () => {
+    assert.equal((await aiAdmit(A, id(99007), 'one')).allowed, true);
+    await db.query("update public.studigo_ai_guard_leases set expires_at=now()-interval '1 minute' where id=$1", [id(99007)]);
+    assert.equal((await aiAdmit(A, id(99008), 'two')).allowed, true);
+    await db.exec('update public.studigo_ai_guard_state set paused=true where id=true');
+    assert.equal((await aiAdmit(B, id(99009), 'three')).reason, 'paused');
+    await db.exec('update public.studigo_ai_guard_state set paused=false where id=true');
+  });
+});
+test('AI admission rejects all NULL privileged limit inputs instead of disabling checks', async () => {
+  const sql = 'select public.admit_studigo_ai_resource($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::bigint,$7::integer,$8::integer,$9::integer,$10::integer,$11::integer,$12::integer,$13::bigint,$14::bigint) as d';
+  await as('service_role', null, async () => {
+    for (let index = 6; index <= 13; index++) {
+      const args = [id(99500+index), A, 'a'.repeat(64), 'chat', 'null-check-'+index, 100, 10, 10, 10, 2, 3, 5, 10_000, 100_000];
+      args[index] = null;
+      const response = (await one(sql, args)).d;
+      assert.equal(response.allowed, false, 'NULL parameter ' + index);
+      assert.equal(response.reason, 'invalid');
+    }
+  });
+});
+
+test('forced reindex row claim owns status and cooldown in one DB transition', async () => {
+  const doc = id(11);
+  const sql = 'select public.claim_forced_studigo_reindex($1::uuid,$2::uuid,$3::integer) as d';
+  await db.query("update documents set source_type='study_guide', status='ready', last_forced_reindex_at=null where id=$1", [doc]);
+  await as('service_role', null, async () => {
+    assert.equal((await one(sql, [doc, A, 900])).d.claimed, true);
+    const first = await one('select status, attempts, last_forced_reindex_at from documents where id=$1', [doc]);
+    assert.equal(first.status, 'processing');
+    assert.equal(first.attempts, 1);
+    assert.ok(first.last_forced_reindex_at);
+    assert.equal((await one(sql, [doc, A, 900])).d.reason, 'processing');
+    await db.query("update documents set status='ready' where id=$1", [doc]);
+    assert.equal((await one(sql, [doc, A, 900])).d.reason, 'cooldown');
+    assert.equal((await one(sql, [doc, B, 900])).d.reason, 'not_found');
+    assert.equal((await one(sql, [doc, A, null])).d.reason, 'invalid');
+  });
+  await assert.rejects(as('authenticated', A, () => db.query(sql, [doc, A, 900])), error => error.code === '42501');
+});
+
+test('Learn mission resumes the saved step and writes no mastery', async () => {
+  // Use a dedicated owned source: earlier topic-map and forced-reindex tests intentionally
+  // deactivate/mutate their shared fixture, which must not affect this security contract.
+  const room = id(1801);
+  const document = id(1811);
+  const chunk = id(1821);
+  const topic = id(1831);
+  await db.query('insert into study_rooms(id,owner_id,title) values($1,$2,$3)', [room, A, 'Mission security fixture']);
+  await db.query(`insert into documents(id,room_id,owner_id,name,mime_type,size_bytes,storage_path,status)
+    values($1,$2,$3,'chapter.pdf','application/pdf',10,$4,'ready')`,
+    [document, room, A, `${A}/${room}/chapter.pdf`]);
+  await db.query(`insert into document_chunks(id,document_id,room_id,owner_id,chunk_index,content,page_number)
+    values($1,$2,$3,$4,0,'Photosynthesis uses sunlight.',2)`, [chunk, document, room, A]);
+  await db.query(`insert into topics(id,room_id,owner_id,title,objective,source_document_ids)
+    values($1,$2,$3,'Photosynthesis','Explain photosynthesis',array[$4::uuid])`, [topic, room, A, document]);
+  const beforeMastery = await one('select mastery_score, status from topics where id=$1', [topic]);
+  const beforeAttempts = Number((await one('select count(*)::int as n from quiz_attempts where room_id=$1', [room])).n);
+  await assert.rejects(as('authenticated', A, () => db.query(
+    `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5)`,
+    [A, room, topic, id(8801), chunk]
+  )), error => error.code === '42501');
+  await as('service_role', null, async () => {
+    const started = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5) as d`,
+      [A, room, topic, id(8801), chunk]
+    )).d;
+    assert.equal(started.mission.phase, 'brief');
+    assert.equal(started.sourceCurrent, true);
+    assert.match(started.source.excerpt, /Photosynthesis/);
+    const replay = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5) as d`,
+      [A, room, topic, id(8801), chunk]
+    )).d;
+    assert.equal(replay.mission.phase, 'brief');
+    assert.equal(Number(replay.mission.revision), Number(started.mission.revision));
+    const shown = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,$5,'advance',null,null) as d`,
+      [A, room, topic, id(8802), started.mission.revision]
+    )).d;
+    assert.equal(shown.mission.phase, 'show');
+    const paused = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,$5,'pause',null,null) as d`,
+      [A, room, topic, id(8803), shown.mission.revision]
+    )).d;
+    assert.equal(paused.mission.paused, true);
+    const restored = (await one('select public.read_learn_mission($1,$2) as d', [A, room])).d;
+    assert.equal(restored.mission.phase, 'show');
+    assert.equal(restored.mission.paused, true);
+    assert.equal(Number(restored.mission.revision), Number(paused.mission.revision));
+    assert.equal(restored.source.documentName, 'chapter.pdf');
+  });
+  await assert.rejects(as('service_role', null, () => db.query(
+    'select public.read_learn_mission($1,$2)', [B, room]
+  )), error => error.code === '42501');
+  const afterMastery = await one('select mastery_score, status from topics where id=$1', [topic]);
+  const afterAttempts = Number((await one('select count(*)::int as n from quiz_attempts where room_id=$1', [room])).n);
+  assert.equal(afterMastery.mastery_score, beforeMastery.mastery_score);
+  assert.equal(afterMastery.status, beforeMastery.status);
+  assert.equal(afterAttempts, beforeAttempts);
+});
+
+test('AI admission prunes old windows and completed leases without touching current work', async () => {
+  const oldLease = id(99731), newLease = id(99732);
+  await as('service_role', null, async () => {
+    await db.query(`insert into public.studigo_ai_guard_windows(scope,scope_key,window_start,requests)
+      values('global_minute','old-retention',now()-interval '3 hours',1),
+            ('global_day','old-retention',now()-interval '3 days',1)`);
+    await db.query(`insert into public.studigo_ai_guard_leases
+      (id,owner_id,ip_hash,operation,request_key,reserved_micro_usd,expires_at,completed_at)
+      values($1,$2,$3,'retention','old-retention',100,now()-interval '40 days',now()-interval '40 days')`,
+      [oldLease,A,'b'.repeat(64)]);
+    const args = [newLease,A,'a'.repeat(64),'retention','current-retention',100,
+      500,500,500,500,500,500,10_000_000,10_000_000];
+    const admitted = (await one(`select public.admit_studigo_ai_resource(
+      $1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::bigint,
+      $7::integer,$8::integer,$9::integer,$10::integer,$11::integer,
+      $12::integer,$13::bigint,$14::bigint) as decision`,args)).decision;
+    assert.equal(admitted.allowed, true);
+    assert.equal((await one("select count(*)::integer as n from public.studigo_ai_guard_windows where scope_key='old-retention'")).n, 0);
+    assert.equal((await one('select count(*)::integer as n from public.studigo_ai_guard_leases where id=$1',[oldLease])).n,0);
+    assert.equal((await one('select count(*)::integer as n from public.studigo_ai_guard_leases where id=$1',[newLease])).n,1);
+    const ttl = await one('select extract(epoch from (expires_at - started_at))::integer as seconds from public.studigo_ai_guard_leases where id=$1',[newLease]);
+    assert.equal(ttl.seconds, 600, 'lease must outlast five-minute Vercel execution');
+  });
+});

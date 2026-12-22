@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { StudigoMascot, type MascotState } from "@/components/studigo-mascot";
 
@@ -117,12 +117,109 @@ export function StudigoRail({ tone }: { tone: string }) {
   );
 }
 
-/** A page's header: its options row (children) with the Studigo rail beneath. */
-export function ModeFrame({ tone, children }: { tone: string; children: ReactNode }) {
+/**
+ * Desktop Study Room drawer: starts open and closes after three idle seconds.
+ * Pointer and keyboard interaction with the controls pauses dismissal. Phones
+ * keep their fixed, full-size mode controls and never enter this state.
+ */
+export function ModeFrame({ tone, children, frameRef, accessory }: { tone: string; children: ReactNode; frameRef?: Ref<HTMLDivElement>; accessory?: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [desktop, setDesktop] = useState(false);
+  const [activity, setActivity] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const [pointerInside, setPointerInside] = useState(false);
+  const [hasMoved, setHasMoved] = useState(false);
+  const controlsId = useId();
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 700px)");
+    const handleWidth = () => {
+      setDesktop(!mobile.matches);
+      if (mobile.matches) {
+        setCollapsed(false);
+        setFocused(false);
+      }
+    };
+    handleWidth();
+    mobile.addEventListener("change", handleWidth);
+    return () => mobile.removeEventListener("change", handleWidth);
+  }, []);
+
+  // Switching pages makes its controls discoverable, then begins a fresh delay.
+  useEffect(() => {
+    setCollapsed(false);
+    setHasMoved(false);
+  }, [tone]);
+
+  useEffect(() => {
+    if (!desktop || collapsed || focused || pointerInside) return;
+    const timer = window.setTimeout(() => {
+      // Opening the drawer removes its handle under the pointer. Browser hover
+      // can move to a control without a new enter event on the outer frame.
+      if (document.getElementById(controlsId)?.matches(":hover")) {
+        setPointerInside(true);
+        return;
+      }
+      setHasMoved(true);
+      setCollapsed(true);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [desktop, collapsed, focused, pointerInside, activity, tone, controlsId]);
+
+  function showControls() {
+    if (!desktop) return;
+    setHasMoved(true);
+    setCollapsed(false);
+  }
+
   return (
-    <div className="modeFrame" data-tone={tone}>
-      {children}
+    <div className="modeFrame" data-tone={tone} data-collapsed={collapsed ? "true" : "false"} data-drawer-animated={hasMoved ? "true" : undefined} ref={frameRef}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") setPointerInside(true); }}
+      onPointerLeave={() => setPointerInside(false)}>
+      <div
+        className="modeStrip"
+        id={controlsId}
+        aria-hidden={collapsed || undefined}
+        inert={collapsed}
+        onPointerEnter={(event) => { if (event.pointerType === "mouse" || event.pointerType === "pen") setPointerInside(true); }}
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse" || event.pointerType === "pen") setPointerInside(true);
+          setActivity((n) => n + 1);
+        }}
+        onPointerDown={() => setActivity((n) => n + 1)}
+        onChangeCapture={() => setFocused(false)}
+        // Pointer-selected Coach/Practice tabs keep DOM focus after navigation,
+        // but should not suspend the idle drawer indefinitely. Only visible
+        // keyboard focus holds it open; pointer activity already resets 3s.
+        onFocusCapture={(event) => {
+          const target = event.target;
+          setFocused(target instanceof HTMLElement && (target.matches(":focus-visible") || target.matches("select")));
+        }}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+        }}
+      >
+        <div className="modeStripInner">{children}</div>
+      </div>
+      {accessory}
       <StudigoRail tone={tone} />
+      {desktop && collapsed && (
+        <button
+          type="button"
+          className="modeCollapseToggle"
+          aria-controls={controlsId}
+          aria-expanded={false}
+          aria-label="Show controls"
+          title="Show controls"
+          onClick={showControls}
+        >
+          <span className="modeTabLed" aria-hidden="true" />
+          <svg className="modeTabChevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+            <path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="modeCollapseText">Show controls</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -151,6 +248,7 @@ export function ModeHeader({
   chipRef: (node: HTMLDivElement | null) => void;
   chipBarRef: (node: HTMLDivElement | null) => void;
 }) {
+  const descriptionId = useId();
   return (
     <>
     <ModeFrame tone={frameTone}>
@@ -161,9 +259,12 @@ export function ModeHeader({
         {modes.length > 1 ? (
           <div className="chatModes" role="group" aria-label={`${groupName} modes`}>
             {modes.map((mode) => (
-              <button key={mode.id} type="button" data-tone={mode.id} aria-pressed={mode.id === current} onClick={() => onSelect(mode.id)}>
+              <button key={mode.id} type="button" data-tone={mode.id}
+                aria-label={mode.name} title={mode.name}
+                aria-describedby={`${descriptionId}-${mode.id}`}
+                aria-pressed={mode.id === current} onClick={() => onSelect(mode.id)}>
                 <strong>{mode.name}</strong>
-                <small>{mode.sub}</small>
+                <small id={`${descriptionId}-${mode.id}`}>{mode.sub}</small>
               </button>
             ))}
           </div>

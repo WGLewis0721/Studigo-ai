@@ -1,0 +1,810 @@
+/* Guided Learn review surface. Reuses the existing Study Room tokens and
+   controls; the canonical mascot is owned by Coach/Companion. */
+.learnInvitation {
+  max-width: min(820px, 100%);
+  margin: clamp(8px, 2vw, 24px) auto;
+  padding: clamp(20px, 4vw, 36px);
+  display: grid; gap: 16px; min-width: 0;
+  border: 1px solid color-mix(in oklab, var(--teal, #19b8b0) 35%, white);
+  border-radius: 24px; background: var(--white, white);
+  box-shadow: var(--edge), var(--lift-1);
+}
+.learnInvitation .tinyLabel {
+  font-size: 12px; letter-spacing: .1em; font-weight: 800;
+  color: var(--tone-ink, #087e78);
+}
+.learnInvitation h2 {
+  font-family: var(--display, inherit);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.16; letter-spacing: -.025em; margin: 0;
+}
+.learnInvitation p { max-width: 65ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.5; margin: 0; }
+.learnInvitationMeta { display: flex; flex-wrap: wrap; gap: 8px; }
+.learnInvitationMeta span {
+  padding: 8px 12px; background: var(--snow-2, #f4f6f9);
+  border-radius: 12px; color: var(--ink-2, #37445c);
+  font-size: 13px;
+}
+.learnInvitationStart { width: min(100%, 380px); min-height: 52px; }
+.learnSamples { display: flex; flex-wrap: wrap; gap: 10px; }
+.learnSamples button {
+  min-height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--hairline-strong, #b7c6cc);
+  background: var(--white, white); color: var(--ink, #17223a);
+}
+.learnSamples button[aria-pressed="true"] {
+  background: var(--tone-soft, #e8faf8);
+  border-color: var(--tone, #12bcb5); font-weight: 750;
+}
+.learnLessonLabel { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: var(--ink-2, #37445c); }
+@media (prefers-reduced-motion: reduce) {
+  .learnInvitation *, .learnInvitation::before, .learnInvitation::after { animation: none !important; transition: none !important; }
+}
+
+.learnMissionActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin: 10px 0; }
+.learnMissionActions button {
+  min-height:44px; padding:8px 15px; border-radius:12px;
+  border:1px solid var(--th-line, #cce7e6); background:var(--white, white);
+  color:var(--tone-ink, #087e78); font-weight:750; cursor:pointer;
+}
+.learnAssistanceNote { font-size:13px; color:var(--ink-2, #45516b); font-weight:650; }
+.learnMissionControls { display:flex; gap:8px; justify-content:flex-end; margin-bottom:8px; }
+.learnMissionControls .ghostButton { min-height:44px; }
+.learnSourceDialog {
+  position:fixed; inset:auto 20px 20px auto;
+  margin:0; width:min(430px, calc(100vw - 40px));
+  max-height:min(75vh, 760px); overflow:auto; box-sizing:border-box;
+  padding:24px; border:1px solid var(--th-line, #cce7e6);
+  border-radius:22px; background:var(--white,white); color:var(--ink,#17223a);
+  box-shadow:0 22px 70px rgba(22,42,63,.22);
+}
+.learnSourceDialog::backdrop { background:rgba(15,25,45,.38); }
+.learnSourceHeading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.learnSourceHeading h2 { font-size:23px; margin:6px 0 0; line-height:1.2; }
+.learnSourceClose { width:44px; height:44px; border-radius:12px; border:1px solid var(--th-line,#ddd); background:white; font-size:24px; cursor:pointer; }
+.learnSourceMeta { display:flex; flex-direction:column; gap:5px; margin:22px 0 10px; font-size:14px; }
+.learnSourceMeta span { color:var(--ink-2,#526078); }
+.learnSourceQuote {
+  margin:0 0 14px; padding:20px; border:1px solid var(--th-line,#d2e5e8);
+  border-left:4px solid var(--teal,#19b8b0); border-radius:12px;
+  background:var(--snow-2,#f4f8fa); white-space:pre-wrap;
+  overflow-wrap:anywhere; font-size:17px; line-height:1.65;
+}
+.learnSourceNote { color:var(--ink-2,#526078); font-size:13px; line-height:1.5; }
+.learnSourceOriginal { display:flex; align-items:center; justify-content:center; min-height:44px; text-decoration:none; }
+.learnSourceDialog .ghostButton { margin-top:10px; min-height:44px; width:100%; }
+@media (max-width:700px) {
+  .learnSourceDialog { inset:auto 0 0 0; width:100%; max-width:100%;
+    max-height:min(82dvh,850px); padding:20px 18px max(20px,env(safe-area-inset-bottom));
+    border-radius:22px 22px 0 0;
+  }
+}
+
+/* The floating canonical companion supplies the character. No duplicate mascot
+   takes instructional-card space or blocks the action row. */
+.learnReading .learnTalk { grid-template-columns: minmax(0, 1fr); }
+.readAloudControl { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; }
+.readAloudControl button {
+  min-height:44px; padding:0 14px; border:1px solid var(--th-line,#c6dcdc);
+  background:var(--white,white); color:var(--tone-ink,#087e78);
+  border-radius:12px; font-size:14px; font-weight:750; cursor:pointer;
+}
+.readAloudControl span { font-size:13px; color:var(--ink-2,#4c5970); }
+.learnOptionalVoice { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:14px 0 0; font-size:13px; color:var(--ink-2,#4c5970); }
+.learnOptionalVoice > p { width:100%; overflow-wrap:anywhere; }
+.chatRow { position:relative; }
+.voiceAnswerControl { display:inline-flex; align-items:center; flex:none; position:relative; }
+.voiceMicButton {
+  display:grid; place-items:center; flex:none; width:44px; height:44px;
+  border:1px solid var(--th-line,#bfd6d5); border-radius:12px;
+  color:var(--tone-ink,#087e78); background:var(--white,white);
+  cursor:pointer;
+}
+.voiceMicButton:disabled { opacity:.45; cursor:not-allowed; }
+.voiceAnswerReview {
+  position:absolute; bottom:calc(100% + 10px); right:0; z-index:60;
+  width:min(370px, calc(100vw - 36px)); max-height:70dvh; overflow:auto;
+  box-sizing:border-box; padding:20px; display:grid; gap:12px;
+  color:var(--ink,#17223a); background:var(--white,white);
+  border:1px solid var(--th-line,#b7d6d5); border-radius:20px;
+  box-shadow:0 15px 50px rgba(12,25,50,.20);
+}
+.voiceConsent { display:flex; gap:9px; align-items:flex-start; font-size:13px; line-height:1.45; }
+.voiceConsent input { min-width:20px; min-height:20px; }
+.voiceReviewActions { display:flex; flex-wrap:wrap; gap:8px; }
+.voiceAnswerReview button {
+  min-height:44px; border:1px solid var(--th-line,#b7d6d5);
+  border-radius:11px; padding:0 12px; background:var(--snow-2,#f0f8f7); cursor:pointer;
+}
+.voiceAnswerReview button:disabled { opacity:.45; cursor:not-allowed; }
+.voiceAnswerReview textarea {
+  width:100%; box-sizing:border-box; min-height:80px; padding:12px;
+  border:1px solid var(--th-line,#b7d6d5); border-radius:12px;
+  font:inherit; font-size:16px; resize:vertical;
+}
+.voiceAnswerReview strong { font-size:17px; }
+.voiceAnswerReview p { margin:0; font-size:13px; line-height:1.45; }
+.voiceReviewNote { color:var(--ink-2,#4c5970); }
+@media (max-width:700px) {
+  .learnReading .voiceAnswerReview { right:auto; left:0; }
+  .chatRow .voiceAnswerReview { right:-50px; }
+}
+
+.learnHandoff { gap:14px; }
+.learnHandoffActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.learnHandoffActions .buttonPrimary, .learnHandoffActions .ghostButton {
+  min-height:48px; padding-inline:18px;
+}
+.learnHandoff .learnAssistanceNote { padding:8px 12px; border-radius:10px; background:var(--snow-2,#f4f6f9); }
+@media (max-width:700px) {
+  .learnHandoffActions { display:grid; grid-template-columns:minmax(0,1fr); }
+  .learnHandoffActions button { width:100%; }
+}
+
+/* Fix original mission preview's desktop flex collapse: interactive choices
+   must always have real height rather than a flex-basis:0 child squeezed below
+   the read-aloud and optional voice toolbar. */
+@media (min-width:701px) {
+  .learnReading { overflow-y:auto; }
+  .learnReading .learnTalk { flex:0 0 auto; min-height:min-content; }
+  .learnReading .learnTalkBody { flex:1 1 auto; min-width:0; }
+  .learnReading .learnChoices { flex:0 0 auto; min-height:min-content; max-height: min(40vh, 420px); overflow-y:auto; }
+  .learnReading .learnGo { margin-top:auto; }
+}
+
+/* The mission uses the canonical Studigo art (not another mascot controller).
+   The floating window is intentionally hidden on the mission surface so the
+   small lesson-side expression is its single stage presence. */
+.learnTeachingMascot { flex:0 0 44px; display:flex; align-items:flex-start; justify-content:center; }
+.learnTeachingMascot svg, .learnTeachingMascot img { max-width:100%; }
+@media (max-width:390px) {
+  .learnReading .learnTalk { gap:8px; }
+  .learnTeachingMascot { flex-basis:38px; }
+}
+
+/* Chapter 02/03 visual acceptance: one purposeful teaching canvas, a single
+   horizontal action dock, no detached buttons or false blank vertical lanes.
+   Use existing Study Room tokens; never alter lesson state or answer semantics. */
+.learnReading:has(.learnLessonLabel) {
+  gap: clamp(8px, 1.1vh, 12px);
+  padding: clamp(12px, 1.6vw, 20px);
+  min-height: 0;
+  overflow: hidden;
+}
+.learnReading .learnLessonLabel {
+  display: flex; align-items: baseline; flex-wrap: wrap;
+  gap: 8px 14px; flex: none;
+  margin: 0; line-height: 1.3;
+}
+.learnReading .learnLessonTopic {
+  font-size: 13px; font-weight: 550;
+  color: var(--ink-2, #526078);
+}
+.learnReading .learnBar {
+  flex: none; height: 7px;
+}
+.learnReading .learnTalk {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: clamp(14px, 2vw, 24px);
+  gap: clamp(8px, 1.2vw, 15px);
+  background: var(--white, white);
+  border: 1px solid var(--th-line, #d6e4e6);
+  border-radius: 20px;
+  box-shadow: 0 3px 18px rgba(20, 40, 65, .045);
+}
+.learnReading .learnTalkBody {
+  flex: 1 1 auto; min-width: 0;
+  display: flex; flex-direction: column;
+  align-items: stretch; gap: 12px;
+}
+.learnReading .learnAsk {
+  max-height: none; overflow: visible;
+  font-size: clamp(20px, 1.9vw, 26px);
+  line-height: 1.22;
+}
+.learnReading .learnLine {
+  padding: 2px 0; margin: 0;
+  font-size: clamp(17px, 1.5vw, 19px);
+}
+.learnReading .learnLessonAudio {
+  display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; min-width: 0;
+}
+.learnReading .learnLessonAudio .readAloudControl { margin: 0; }
+.learnReading .learnOptionalVoice {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0; min-width: 0;
+}
+.learnReading .learnVoiceExplanation { font-size: 13px; line-height: 1.25; }
+.learnReading .learnChoices {
+  flex: 0 0 auto;
+  min-height: max-content;
+  max-height: none;
+  overflow: visible;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.learnReading .learnChoice {
+  min-height: 54px;
+  padding: 11px 14px;
+  border: 1px solid var(--th-line, #dbe6e9);
+  background: var(--snow-2, #f7fafb);
+  border-radius: 13px;
+  align-items: center;
+}
+.learnReading .learnChoice:hover:not(:disabled) { border-color: var(--teal, #13b9b2); }
+.learnReading .learnSpokenDraft {
+  background: var(--snow-2, #f5f8fb); border-radius: 11px;
+  padding: 10px 12px; margin: 0;
+  overflow-wrap: anywhere; line-height: 1.45;
+}
+.learnReading .learnAssistanceNote { flex: none; margin: 0; }
+.learnReading .learnActionDock {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  margin-top: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 31;
+  border: 1px solid var(--th-line, #dbe5e9);
+  border-radius: 16px;
+  background: var(--white, white);
+  box-shadow: 0 5px 20px rgba(22, 42, 63, .065);
+}
+.learnReading .learnActionDock button {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.learnReading .learnActionDock .learnGo {
+  flex: 1 1 auto;
+  min-width: 100px;
+  position: static;
+  inset: auto;
+  height: 48px;
+  width: auto;
+  margin: 0;
+  z-index: 1;
+}
+.learnActionCompact { display: none; }
+.learnActionWide { display: inline; }
+/* 820px tablets have the sidebar and a narrower content column: the compact
+   text-free utilities preserve one line while each remains 44px+ reachable. */
+@media (max-width: 1100px) {
+  .learnReading .learnActionDock { gap: 5px; padding: 6px; }
+  .learnReading .learnActionDock .ghostButton {
+    display: grid; place-items: center; flex: 0 0 44px;
+    width: 44px; height: 44px;
+    min-height: 44px; padding: 0;
+    font-size: 22px;
+  }
+  .learnActionCompact { display: inline; }
+  .learnActionWide { display: none; }
+  .learnReading .learnActionDock .learnGo {
+    min-height: 44px; height: 44px;
+    min-width: 84px; padding: 0 8px; font-size: 14px;
+  }
+}
+@media (min-width: 701px) {
+  .learnReading:has(.learnLessonLabel) { overflow: hidden; }
+  .learnReading .learnTalk { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .learnReading .learnChoices { flex: none; overflow: visible; max-height: none; }
+  .learnReading .learnGo { margin-top: 0; }
+  .learnSourceDialog {
+    width: min(500px, calc(100vw - 48px));
+    min-height: min(570px, calc(100dvh - 180px));
+    max-height: calc(100dvh - 90px);
+    bottom: 24px; right: 24px;
+  }
+  .learnSourceDialog[open] {
+    display: flex; flex-direction: column;
+    gap: 12px;
+  }
+  .learnSourceDialog .learnSourceMeta { margin: 7px 0 0; }
+  .learnSourceDialog .learnSourceQuote { margin: 0; min-height: 125px; }
+  .learnSourceDialog .ghostButton { margin-top: auto; }
+}
+@media (max-width: 700px) {
+  .roomDevice:has(.learnReading) .learnReading {
+    max-height: calc(100dvh - 145px - var(--m-tabbar, 78px) - var(--m-safe-bottom, 0px));
+    overflow: hidden;
+    /* The action dock is fixed above the room tabs. Reserve its full lane
+       inside the scrolling lesson so no last answer is hidden behind it. */
+    padding: 11px 11px 76px;
+    gap: 8px;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnTalk {
+    min-height: 0; flex: 1 1 auto; overflow-y: auto;
+    padding: 12px 10px; gap: 8px; border-radius: 16px;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnChoices {
+    flex: none; min-height: max-content; overflow: visible;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnChoice {
+    min-height: 51px; padding: 10px 9px;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnActionDock {
+    position: fixed;
+    bottom: calc(var(--m-tabbar, 78px) + 7px + var(--m-safe-bottom, 0px));
+    left: 8px; right: 8px; width: auto;
+    padding: 5px; gap: 4px;
+    border-radius: 13px;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnActionDock .ghostButton {
+    flex: 0 0 43px; width: 43px; height: 44px;
+    min-height: 44px; padding: 0;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnActionDock .learnGo {
+    position: static; inset: auto;
+    flex: 1 1 auto; min-width: 80px;
+    min-height: 44px; width: auto; height: 44px;
+    padding: 0 6px; z-index: 1;
+  }
+  .learnReading .learnVoiceExplanation { font-size: 12px; }
+  .learnReading .learnLessonAudio { gap: 7px; }
+}
+
+/* The transcript review is an actual <dialog> top layer, not an absolutely
+   positioned popover clipped by lesson scrolling. Keyboard Escape and Close
+   preserve the existing no-auto-submit contract. */
+.voiceAnswerReview:not([open]) { display: none; }
+.voiceAnswerReview[open],
+.learnReading .voiceAnswerReview[open],
+.chatRow .voiceAnswerReview[open] {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: min(420px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: min(520px, calc(100dvh - 32px));
+  margin: auto;
+  overflow-y: auto;
+  z-index: 100;
+  border-radius: 20px;
+}
+.voiceAnswerReview::backdrop { background: rgba(17, 30, 50, .44); }
+
+/* Final density pass: phones previously reserved the Study Room bottom tabs
+   twice (once on modeSurface, again on coachMode). Reclaim the second reserve
+   and keep the dock's own safety lane so lesson choices extend almost to it. */
+@media (max-width:700px) {
+  .roomDevice:has(.learnReading) .modeSurface > .coachMode {
+    padding-bottom: calc(20px + var(--m-safe-bottom, 0px));
+  }
+  .roomDevice:has(.learnReading) .learnReading {
+    padding-bottom: 50px;
+  }
+}
+@media (min-width: 701px) {
+  /* Larger, easier targets fill the broad lesson canvas instead of leaving
+     three tiny answers stranded against its top edge. */
+  .learnReading .learnChoices {
+    grid-auto-rows: minmax(clamp(68px, 8vh, 96px), auto);
+    gap: 13px;
+  }
+  .learnReading .learnTalkBody { justify-content: center; }
+}
+/* Large monitors: task/instructions sit left; generous interactive choices
+   take the right. This uses existing content, not new filler copy or UI. */
+@media (min-width:1200px) {
+  .learnReading .learnTalkBody:has(> .learnChoices) {
+    display: grid;
+    grid-template-columns: minmax(240px, .85fr) minmax(380px, 1.3fr);
+    grid-template-rows: auto auto;
+    gap: 12px clamp(20px, 3vw, 38px);
+    align-content: center;
+    min-height: 100%;
+  }
+  .learnReading .learnTalkBody:has(> .learnChoices) > .learnAsk {
+    grid-column: 1; grid-row: 1; align-self: end;
+  }
+  .learnReading .learnTalkBody:has(> .learnChoices) > .learnLessonAudio {
+    grid-column: 1; grid-row: 2; align-self: start;
+  }
+  .learnReading .learnTalkBody:has(> .learnChoices) > .learnChoices {
+    grid-column: 2; grid-row: 1 / span 2;
+  }
+}
+
+/* Live source inspector: one bounded scroll region. The extracted document is
+   untrusted in length and must never escape its panel or cover footer actions. */
+.learnSourceDialog[open] {
+  display:flex; flex-direction:column; overflow:hidden;
+  box-sizing:border-box; overscroll-behavior:contain;
+  height:min(80dvh, 720px); max-height:calc(100dvh - 20px);
+  min-height:0;
+}
+.learnSourceDialog .learnSourceHeading,
+.learnSourceDialog .learnSourceMeta,
+.learnSourceDialog .learnSourceNote,
+.learnSourceDialog .learnSourceOriginal,
+.learnSourceDialog > .ghostButton,
+.learnSourceDialog > .readAloudControl { flex:0 0 auto; }
+.learnSourceDialog .learnSourceQuote {
+  flex:1 1 auto; min-height:0 !important; max-height:none;
+  overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain; overflow-wrap:anywhere;
+  word-break:normal; white-space:pre-wrap;
+  font-size:clamp(15px,1.1vw,17px); line-height:1.52;
+}
+.learnSourceDialog .learnSourceOriginal { margin-top:0; }
+.learnSourceDialog > .ghostButton { margin-top:0 !important; }
+@media (max-width:700px) {
+  .learnSourceDialog[open] {
+    inset:auto 0 0 0; width:100%; max-width:100%;
+    height:min(86dvh,760px); max-height:86dvh;
+    margin:0; padding:16px 18px max(18px, env(safe-area-inset-bottom));
+    border-radius:22px 22px 0 0;
+  }
+  .learnSourceDialog .learnSourceQuote { font-size:16px; line-height:1.45; padding:12px 14px; }
+}
+.learnAnswerFeedback {
+  flex:0 0 auto; border-radius:12px; margin:0;
+  padding:12px 16px; font-size:16px; line-height:1.45;
+  border:1px solid var(--th-line,#ceddda);
+  background:var(--snow-2,#f6f9fa);
+}
+.learnAnswerFeedback[data-outcome="correct"] { border-color:#15b8a7; background:#e7f8f4; }
+.learnAnswerFeedback[data-outcome="incorrect"] { border-color:#e6b18c; background:#fff3eb; }
+.learnAnswerFeedback strong { display:block; margin-bottom:3px; font-size:17px; }
+.learnReading .learnChoice[data-result="hit"] { border-color:#13b9a5; background:#e7f8f4; }
+.learnReading .learnChoice[data-result="miss"] { border-color:#c97951; background:#fff0e7; }
+
+/* Learn → Explore: narrative is a single source-grounded teaching surface.
+   Uses established Learn teal, Study Room type, buttons and source affordances. */
+.learnReading .learnJourneyDialogue {
+  margin: 8px 0 12px;
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.5;
+}
+.learnReading .learnSourceReading {
+  display: grid;
+  gap: 10px;
+  padding: clamp(12px, 1.8vw, 18px);
+  background: var(--teal-soft);
+  border: 1px solid color-mix(in oklab, var(--teal) 30%, transparent);
+  border-radius: var(--r-md);
+  max-height: min(39vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.learnReading .learnSourceReading p { margin: 0; }
+.learnReading .learnSourceReading .learnLine { white-space: pre-wrap; overflow-wrap: anywhere; }
+.learnReading [data-journey-stage="first-check"] .learnAsk { margin-top: 8px; }
+@media (max-width: 390px) {
+  .learnReading .learnSourceReading { max-height: 30vh; }
+}
+
+/* Phase 3: action-glyph toolbar, based on official Studigo personal device keys.
+   All icon-only controls have real names/titles; painted glyphs are decorative.
+   No changes to the mission/revision engine. */
+.learnControlGlyph {
+  display: block;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  pointer-events: none;
+}
+.learnReading .learnActionDock .learnIconKey {
+  display: grid;
+  place-items: center;
+  flex: 0 0 50px;
+  width: 50px;
+  min-width: 50px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  line-height: 1;
+}
+.learnReading .learnActionDock .learnDockJournal {
+  color: var(--tone-ink, #087e78);
+}
+
+.learnReading .learnActionDock .learnGo {
+  flex: 1 1 auto;
+  min-width: 60px;
+}
+.learnReading .learnActionDock .learnGoIconOnly {
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+}
+.learnReading .learnActionDock .learnGoIconOnly .learnControlGlyph {
+  width: 31px;
+  height: 31px;
+  stroke-width: 2.25px;
+}
+.learnReading .learnActionDock .learnHelpGlyph {
+  width: 23px; height: 23px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font: 800 16px/1 var(--sans);
+}
+.learnReading .learnActionDock button:focus-visible {
+  outline: 3px solid var(--tone-ink, #087e78);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .roomDevice:has(.learnReading) .learnReading .learnActionDock .learnIconKey {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .roomDevice:has(.learnReading) .learnReading .learnActionDock .learnGo {
+    flex: 1 1 auto;
+    min-width: 48px;
+    width: auto;
+  }
+}
+
+/* Explore: the active source lesson fills the reclaimed quest-tracker lane.
+   Original Guided Learn's fixed fixture layout remains unchanged. */
+.learnReading:has(.learnJourneyProgress) {
+  gap: clamp(7px, .85vh, 11px);
+  padding: clamp(7px, 1vw, 12px);
+  min-height: 0;
+  overflow: hidden;
+}
+.learnReading .learnJourneyProgress {
+  display: block;
+  flex: none;
+  padding: 3px 2px 4px;
+  margin: 0;
+  min-width: 0;
+}
+.learnReading .learnBarAnimated {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  height: 13px;
+  margin: 0;
+  overflow: visible;
+  background: var(--snow-3);
+  border: 1px solid color-mix(in oklab, var(--ink) 7%, transparent);
+  border-radius: 999px;
+}
+.learnReading .learnBarAnimated .learnBarFill {
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  width: 12%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tangerine) 0%, var(--progress-heat, var(--tangerine)) 100%);
+  box-shadow: 0 0 9px color-mix(in oklab, var(--progress-heat, var(--tangerine)) 35%, transparent),
+              inset 0 2px 2px rgba(255,255,255,.32);
+  transition: width 820ms cubic-bezier(.16,1,.3,1), background-color 680ms ease;
+}
+.learnReading .learnBarAnimated .learnBarFill::after {
+  content: "";
+  position: absolute;
+  inset: 1px 6px auto 6px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.46);
+  pointer-events: none;
+}
+.learnReading .learnProgressEmber {
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  z-index: 2;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: var(--progress-heat, var(--tangerine));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--progress-heat, var(--tangerine)) 24%, transparent),
+              0 0 16px 5px color-mix(in oklab, var(--progress-heat, var(--tangerine)) 45%, transparent);
+  animation: learnEmberPulse 2.2s ease-in-out infinite;
+}
+.learnReading .learnTalk[data-journey-stage] {
+  padding: clamp(12px, 1.5vw, 20px);
+  gap: 0;
+}
+.learnReading .learnTalk[data-journey-stage] .learnTalkBody { gap: 10px; justify-content: flex-start; }
+.learnReading .learnTalk .learnSectionTitle {
+  font-family: var(--display);
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.learnReading .learnTalk[data-journey-stage] .learnJourneyDialogue { margin: 0 0 5px; }
+@keyframes learnEmberPulse {
+  0%,100% { opacity: .82; box-shadow: 0 0 0 2px color-mix(in oklab, var(--progress-heat) 20%, transparent), 0 0 9px 3px color-mix(in oklab, var(--progress-heat) 26%, transparent); }
+  50% { opacity: 1; box-shadow: 0 0 0 6px color-mix(in oklab, var(--progress-heat) 20%, transparent), 0 0 20px 8px color-mix(in oklab, var(--progress-heat) 48%, transparent); }
+}
+/* Portal overlay follows the meter tip. Escapes overflow-hidden lesson
+   containers and local stacking contexts without intercepting clicks. */
+/* Compact color-matched luminescent burst at the progress bar's leading edge.
+   Portaled above clipped lesson panes, with no flame shapes or additional art. */
+.learnProgressGlowOverlay {
+  position: fixed;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  user-select: none;
+}
+.learnProgressGlowBurst {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    color-mix(in oklab, white 76%, var(--learn-glow-color, var(--tangerine))) 0%,
+    var(--learn-glow-color, var(--tangerine)) 30%,
+    color-mix(in oklab, var(--learn-glow-color, var(--tangerine)) 52%, transparent) 65%,
+    transparent 86%);
+  box-shadow: 0 0 10px 2px color-mix(in oklab, var(--learn-glow-color, var(--tangerine)) 55%, transparent);
+  animation: learnGlowGrowFade 1.15s ease-out both;
+}
+@keyframes learnGlowGrowFade {
+  0% { opacity: .3; transform: scale(.4); }
+  28% { opacity: 1; transform: scale(1); }
+  63% { opacity: .92; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learnReading .learnBarAnimated .learnBarFill { transition: none; }
+  .learnReading .learnProgressEmber { animation: none; }
+  .learnProgressGlowOverlay { display: none; }
+  .learnProgressGlowBurst { animation: none; }
+}
+
+/* Explore source reading — approved Materials hierarchy.
+   Format the same verified passage on both screens without double cards or
+   an extra AI generation path. Scroll belongs to the lesson or source sheet,
+   never to a nested box around the learner's words. */
+.learnReading .learnSourceReading {
+  gap: 12px;
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+  min-width: 0;
+  background: var(--white);
+  border: 0;
+  border-top: 1px solid var(--snow-3);
+  border-radius: 0;
+  padding: clamp(14px, 2vw, 20px) 0 0;
+}
+.learnReading .learnSourceReading > .tinyLabel {
+  font-size: .72rem;
+  font-weight: 800;
+  color: var(--teal-ink);
+  letter-spacing: .08em;
+}
+.learnSourceFormatted {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ink);
+}
+.learnSourceFormatted :is(h3, p, ul, li) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.learnSourceFormatted .learnSourceSubheading {
+  color: var(--teal-ink);
+  font: 800 clamp(1rem, 1.6vw, 1.18rem)/1.4 var(--display);
+  letter-spacing: -.01em;
+  padding: 0 0 7px;
+  border-bottom: 1px solid color-mix(in oklab, var(--teal) 22%, white);
+}
+.learnSourceFormatted .learnSourceParagraph {
+  font-size: clamp(.98rem, 1.4vw, 1.09rem);
+  line-height: 1.55;
+  max-width: none;
+}
+.learnSourceFormatted .learnSourceFacts {
+  display: grid;
+  gap: 9px;
+  list-style: disc;
+  padding-inline-start: 1.3rem;
+}
+.learnSourceFormatted .learnSourceFacts li {
+  padding-inline-start: .15rem;
+  font-size: clamp(.98rem, 1.4vw, 1.09rem);
+  line-height: 1.58;
+}
+.learnSourceFormatted .learnSourceFacts li::marker { color: var(--teal-ink); }
+@media (max-width: 390px) {
+  .learnReading .learnSourceReading { max-height: none; }
+}
+.learnSourceDialog[open] { gap: 12px; }
+.learnSourceDialog .learnSourceBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: var(--white);
+  border-top: 1px solid var(--snow-3);
+  padding: 14px 2px 16px 0;
+}
+.learnSourceDialog .learnSourceBody .learnSourceFormatted { gap: 13px; }
+.learnSourceDialog .learnSourceBody .learnSourceSubheading { font-size: 1.08rem; }
+.learnSourceDialog .learnSourceBody .learnSourceFacts li,
+.learnSourceDialog .learnSourceBody .learnSourceParagraph {
+  font-size: clamp(.98rem, 1.35vw, 1.08rem);
+}
+.learnSourceDialog .learnSourceRaw {
+  border-top: 1px solid var(--snow-3);
+  margin-top: 18px;
+  padding-top: 9px;
+}
+.learnSourceDialog .learnSourceRaw > summary {
+  color: var(--teal-ink);
+  font-size: .84rem;
+  font-weight: 800;
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 12px;
+}
+.learnSourceDialog .learnSourceRaw > summary:focus-visible {
+  outline: 3px solid var(--teal-ink);
+  outline-offset: 2px;
+}
+.learnSourceDialog .learnSourceRaw .learnSourceQuote {
+  display: block;
+  flex: none;
+  margin-top: 5px;
+  padding: 12px 14px;
+  min-height: 0 !important;
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  border-left: 3px solid var(--teal);
+  border-radius: 0;
+  background: var(--snow-2);
+  font-size: .93rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.learnSourceDialog .learnSourceNote {
+  font-size: .78rem;
+  line-height: 1.4;
+}
+.learnSourceDialog .learnSourceMeta {
+  overflow-wrap: anywhere;
+  gap: 2px;
+}
+@media (max-width: 700px) {
+  .learnSourceDialog[open] { padding-inline: clamp(14px, 4vw, 20px); }
+  .learnSourceDialog .learnSourceBody { padding-block: 12px; }
+  .learnReading .learnSourceReading > .tinyLabel { font-size: .68rem; }
+}

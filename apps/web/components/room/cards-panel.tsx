@@ -1,12 +1,16 @@
 "use client";
 
+import { ActivityProgress } from "./activity-progress";
+import { StudyRoomEmptyState } from "./study-room-empty-state";
 import { TopicReadout } from "./topic-readout";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import type { Topic } from "@/lib/rooms";
 import { CitationChips, type Citation } from "./citations";
-import { ChipSelect, HeaderChip, HeaderMascot } from "./mode-header";
+import { HeaderMascot } from "./mode-header";
 import { useCompanion } from "@/components/companion/companion";
+import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { StudigoFigure } from "@/components/companion/figure";
+import "./phase3-rooms.css";
 
 type Card = {
   id: string;
@@ -40,22 +44,35 @@ export function CardsPanel({
   const [cards, setCards] = useState<Card[]>([]);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [topicId, setTopicId] = useState(initialTopicId ?? "");
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(() => initialTopicId && topics.some((topic) => topic.id === initialTopicId)
+    ? [initialTopicId] : topics.map((topic) => topic.id));
+  const topicIds = topics.filter((topic) => selectedTopicIds.includes(topic.id)).map((topic) => topic.id);
+  const topicKey = topicIds.join(",");
+  const initialTopicKey = useRef(topicKey);
+  const cardCount = Math.min(20, Math.max(10, topicIds.length));
+  const [showSetup, setShowSetup] = useState(false);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const reviewRef = useRef<{ cardId: string; requestId: string; rating: 1 | 2 | 3 } | null>(null);
   const savingRef = useRef(false);
+  const gestures = useRef(createGestureBook());
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState({ front: "", back: "" });
   const [, startTransition] = useTransition();
   const companion = useCompanion();
+  const topicSelector = (className: string) => <TopicReadout topics={topics} selectedIds={topicIds} heading="TOPICS AND PRACTICE" className={className} disabled={generating}
+    onToggle={(id) => { setShowSetup(true); setSelectedTopicIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]); }}
+    onSelectAll={() => { setShowSetup(true); setSelectedTopicIds(topics.map((topic) => topic.id)); }} />;
 
-  const loadDue = useCallback(async () => {
+  const loadDue = useCallback(async (scopeKey: string) => {
     setLoading(true);
+    setError(null);
     try {
-      const response = await fetch(`/api/flashcards?roomId=${roomId}${topicId ? `&topicId=${encodeURIComponent(topicId)}` : ""}`);
+      if (topics.length && !scopeKey) { setCards([]); setIndex(0); return; }
+      const scope = scopeKey && scopeKey.split(",").length !== topics.length ? `&topicIds=${encodeURIComponent(scopeKey)}` : "";
+      const response = await fetch(`/api/flashcards?roomId=${encodeURIComponent(roomId)}${scope}`);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Could not load your cards.");
       setCards(payload.cards as Card[]);
@@ -66,26 +83,34 @@ export function CardsPanel({
     } finally {
       setLoading(false);
     }
-  }, [roomId, topicId]);
+  }, [roomId, topics.length]);
 
   useEffect(() => {
-    void loadDue();
+    void loadDue(initialTopicKey.current);
   }, [loadDue]);
 
   async function generate() {
+    if (!topicIds.length) return;
+    const body = JSON.stringify({ roomId, topicIds, count: cardCount });
+    const attempt = gestures.current.begin("flashcards-generate", body);
+    if (!attempt.started) return;
     setGenerating(true);
     setError(null);
     try {
-      const response = await fetch("/api/flashcards", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomId, topicId: topicId || null, count: 10 })
-      });
+      const response = await fetch("/api/flashcards", { method: "POST", headers: operationHeaders(attempt.id), body });
+      gestures.current.finish("flashcards-generate", response.status);
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Could not build cards.");
-      await loadDue();
+      if (response.status === 202 || response.status === 409 || !response.ok) {
+        throw new Error(payload.error || "Could not build cards.");
+      }
+      if (!payload.cards?.length) { setError(payload.note || "No new cards could be made from those topics."); return; }
+      setCards(payload.cards as Card[]);
+      setIndex(0);
+      setFlipped(false);
+      setShowSetup(false);
       startTransition(onReviewed);
     } catch (generateError) {
+      gestures.current.abort("flashcards-generate");
       setError(generateError instanceof Error ? generateError.message : "Something went wrong.");
     } finally {
       setGenerating(false);
@@ -186,19 +211,21 @@ export function CardsPanel({
 
   if (!hasMaterials) {
     return (
-      <div className="modeEmpty">
+      <>
         <HeaderMascot state="sources" />
-        <h3>Nothing to drill yet.</h3>
-        <p>Add and process a document first, then Studigo pulls the terms worth drilling.</p>
-      </div>
+        <StudyRoomEmptyState
+          title="Nothing to drill yet."
+          description="Add and process a document first, then Studigo can find terms to review."
+        />
+      </>
     );
   }
 
-  if (loading) return <p className="hintText">Loading your deck…</p>;
+  if (loading) return <div className="roomStudioState" role="status"><span className="tinyLabel">PRACTICE STUDIO / CARDS</span><h3>Finding cards due now…</h3><p>Your review schedule is loading.</p></div>;
 
-  if (!cards.length || done) {
+  if (!cards.length || done || showSetup) {
     return (
-      <div className="quizSetup">
+      <div className="quizSetup roomStudioSetup">
         <div className="setupMain">
         {done && (
           <div className="quizScoreCard">
@@ -209,28 +236,12 @@ export function CardsPanel({
           </div>
         )}
 
-        <HeaderChip>
-          <ChipSelect
-            label={topicId ? (topics.find((topic) => topic.id === topicId)?.title ?? "Topic") : "Everything in this room"}
-            ariaLabel="Flashcard topic"
-            value={topicId}
-            onChange={setTopicId}
-            disabled={generating}
-          >
-            <option value="">Everything in this room</option>
-            {topics.map((topic) => (
-              <option key={topic.id} value={topic.id}>
-                {topic.title}
-              </option>
-            ))}
-          </ChipSelect>
-        </HeaderChip>
-
         <div className="setupHeading">
-          <span className="tinyLabel">NEXT DECK</span>
-          <h3>{topicId ? (topics.find((topic) => topic.id === topicId)?.title ?? "Topic") : "Everything in this room"}</h3>
+          <span className="tinyLabel">PRACTICE STUDIO / SPACED REVIEW</span>
+          <h3>{topicIds.length === 1 ? topics.find((topic) => topic.id === topicIds[0])?.title : `${topicIds.length} topics selected`}</h3>
         </div>
-        <p className="setupLead">{done ? "Nothing else due right now." : "Terms worth drilling, on a schedule."}</p>
+        <p className="setupLead">{done && !showSetup ? "Nothing else due right now." : `Add ${cardCount} cards covering up to ${Math.min(cardCount, topicIds.length)} selected topics.`}</p>
+        {topicSelector("topicReadoutMobile")}
 
         {error && (
           <p className="formError" role="alert">
@@ -238,20 +249,22 @@ export function CardsPanel({
           </p>
         )}
 
-        <button className="buttonPrimary" type="button" onClick={() => void generate()} disabled={generating}>
-          {generating ? "Writing cards…" : "Add 10 cards"} <span aria-hidden="true">→</span>
+        {error && <button className="ghostButton" type="button" onClick={() => void loadDue(topicKey)} disabled={generating}>Retry loading due cards</button>}
+        {showSetup && cards.length > 0 && !done && <button className="ghostButton" type="button" onClick={() => setShowSetup(false)}>Resume current deck</button>}
+        <button className="buttonPrimary" type="button" onClick={() => void generate()} disabled={generating || topicIds.length === 0}>
+          {generating ? "Writing cards…" : `Add ${cardCount} cards`} <span aria-hidden="true">→</span>
         </button>
         </div>
-        <TopicReadout topics={topics} selectedId={topicId} onSelect={setTopicId} heading="TOPICS AND MASTERY" allLabel="Everything in this room" allHint="All topics" />
+        {topicSelector("topicReadoutDesktop")}
       </div>
     );
   }
 
   return (
-    <div className="cardsMode">
-      <span className="tinyLabel">
-        CARD {index + 1} OF {cards.length} DUE
-      </span>
+    <div className="cardsMode roomStudioCards">
+      <button className="ghostButton" type="button" onClick={() => setShowSetup(true)}>Choose topics or add cards</button>
+      <ActivityProgress current={index+1} total={cards.length} label="Card"/>
+      <p className="roomStudioInstruction">Recall the answer first. Flip to check it, then rate how it went to schedule your next review.</p>
 
       {editing ? (
         <div className="cardEditor">
@@ -292,6 +305,8 @@ export function CardsPanel({
         <button
           className={`flashcard ${flipped ? "flashcardFlipped" : ""}`}
           type="button"
+          aria-pressed={flipped}
+          disabled={saving}
           onClick={() => setFlipped((value) => !value)}
         >
           <span className="srOnly">{flipped ? "Answer side. Press to show the question." : "Question side. Press to show the answer."}</span>
@@ -314,6 +329,7 @@ export function CardsPanel({
           <CitationChips citations={card.citations ?? []} />
           <button
             className="cardEditLink"
+            disabled={saving || reviewRef.current !== null}
             type="button"
             onClick={() => {
               setDraft({ front: card.front, back: card.back });
@@ -338,10 +354,10 @@ export function CardsPanel({
               key={rating.value}
               type="button"
               className={`ratingButton rating-${rating.value}`}
-              disabled={saving}
+              disabled={saving || (reviewRef.current !== null && reviewRef.current.rating !== rating.value)}
               onClick={() => void rate(rating.value)}
             >
-              <strong>{rating.label}</strong>
+              <strong>{saving && reviewRef.current?.rating === rating.value ? "Saving review…" : reviewRef.current?.rating === rating.value ? "Retry review" : rating.label}</strong>
               <small>{rating.hint}</small>
             </button>
           ))

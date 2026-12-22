@@ -1,13 +1,21 @@
 "use client";
 
+import { AnswerChoices } from "./answer-choices";
+import { AssessmentModePicker } from "./assessment-mode-picker";
+import { ReadAloudControl } from "./read-aloud-control";
+import { ASSESSMENT_MODES, QUIZ_QUESTION_COUNTS, spokenQuestion, type AssessmentMode } from "@/lib/practice-assessment";
+import { ActivityProgress } from "./activity-progress";
+import { StudyRoomEmptyState } from "./study-room-empty-state";
 import { TopicReadout } from "./topic-readout";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { Topic } from "@/lib/rooms";
+import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { CitationChips, type Citation } from "./citations";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { ChipSelect, HeaderChip, HeaderMascot } from "./mode-header";
 import { useCompanion } from "@/components/companion/companion";
 import { StudigoFigure } from "@/components/companion/figure";
+import "./phase3-rooms.css";
 
 const BLANK_MARKER = "____";
 
@@ -36,8 +44,8 @@ type Result = {
 type Answered = { score: number; confidence: number | null; isCorrect: boolean };
 
 /**
- * Rating the answer is the submit action, so the confidence signal costs the
- * learner no extra step and Studigo can tell a gap from a blind spot.
+ * Confidence is collected alongside an answer. Phase 3 uses a separate submit
+ * action; the legacy presentation keeps confidence-as-submit for rollback.
  */
 const CONFIDENCE_LEVELS = [
   { value: 1 as const, label: "Guessing", hint: "No real idea" },
@@ -69,24 +77,32 @@ export function QuizPanel({
   topics,
   hasMaterials,
   initialTopicId,
-  onGraded
+  onGraded,
+  phase3Ui
 }: {
   roomId: string;
   topics: Topic[];
   hasMaterials: boolean;
   initialTopicId: string | null;
   onGraded: () => void;
+  phase3Ui?: boolean;
 }) {
-  const [topicId, setTopicId] = useState<string>(initialTopicId ?? "");
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(() => initialTopicId && topics.some((topic) => topic.id === initialTopicId)
+    ? [initialTopicId] : topics.map((topic) => topic.id));
+  const topicIds = topics.filter((topic) => selectedTopicIds.includes(topic.id)).map((topic) => topic.id);
+  const [count, setCount] = useState<number>(5);
+  const [modes, setModes] = useState<AssessmentMode[]>([...ASSESSMENT_MODES]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [confidenceDraft, setConfidenceDraft] = useState<1 | 2 | 3 | null>(null);
   const [written, setWritten] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const [loading, setLoading] = useState(false);
   const [grading, setGrading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const gestures = useRef(createGestureBook());
   const [, startTransition] = useTransition();
   const companion = useCompanion();
 
@@ -94,26 +110,35 @@ export function QuizPanel({
   const finished = questions.length > 0 && index >= questions.length;
   const usesChoices = current?.kind === "multiple_choice" || current?.kind === "true_false";
   const hasAnswer = usesChoices ? selected !== null : written.trim().length > 0;
+  const phase3 = phase3Ui ?? process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1";
+  const topicSelector = (className: string) => <TopicReadout topics={topics} selectedIds={topicIds} heading="TOPICS AND PRACTICE" className={className} disabled={loading}
+    onToggle={(id) => setSelectedTopicIds((ids) => ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id])}
+    onSelectAll={() => setSelectedTopicIds(topics.map((topic) => topic.id))} />;
 
   async function build() {
+    if (!modes.length || !topicIds.length) return;
+    const body = JSON.stringify({ roomId, topicIds, count, kinds: modes });
+    const attempt = gestures.current.begin("quiz-build", body);
+    if (!attempt.started) return;
     setLoading(true);
     setError(null);
     setAnswered([]);
     try {
-      const response = await fetch("/api/quiz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomId, topicId: topicId || null, count: 5 })
-      });
+      const response = await fetch("/api/quiz", { method: "POST", headers: operationHeaders(attempt.id), body });
+      gestures.current.finish("quiz-build", response.status);
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Could not build a quiz.");
+      if (response.status === 202 || response.status === 409 || !response.ok) {
+        throw new Error(payload.error || "Could not build a quiz.");
+      }
 
       setQuestions(payload.questions as Question[]);
       setIndex(0);
       setSelected(null);
+      setConfidenceDraft(null);
       setWritten("");
       setResult(null);
     } catch (buildError) {
+      gestures.current.abort("quiz-build");
       setError(buildError instanceof Error ? buildError.message : "Something went wrong.");
     } finally {
       setLoading(false);
@@ -122,22 +147,24 @@ export function QuizPanel({
 
   async function submit(confidence: 1 | 2 | 3) {
     if (!current || grading || !hasAnswer) return;
+    const body = JSON.stringify({
+      questionId: current.id,
+      selectedChoice: usesChoices ? selected : null,
+      response: usesChoices ? null : written,
+      confidence
+    });
+    const attempt = gestures.current.begin(`quiz-grade:${current.id}`, body);
+    if (!attempt.started) return;
 
     setGrading(true);
     setError(null);
     try {
-      const response = await fetch("/api/quiz/attempt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          questionId: current.id,
-          selectedChoice: usesChoices ? selected : null,
-          response: usesChoices ? null : written,
-          confidence
-        })
-      });
+      const response = await fetch("/api/quiz/attempt", { method: "POST", headers: operationHeaders(attempt.id), body });
+      gestures.current.finish(`quiz-grade:${current.id}`, response.status);
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Could not grade that answer.");
+      if (response.status === 202 || response.status === 409 || !response.ok) {
+        throw new Error(payload.error || "Could not grade that answer.");
+      }
 
       setResult(payload as Result);
       setAnswered((previous) => [
@@ -147,6 +174,7 @@ export function QuizPanel({
       companion.event(payload.isCorrect ? "correct" : confidence === 3 ? "blindspot" : "wrong");
       startTransition(onGraded);
     } catch (gradeError) {
+      gestures.current.abort(`quiz-grade:${current.id}`);
       setError(gradeError instanceof Error ? gradeError.message : "Something went wrong.");
     } finally {
       setGrading(false);
@@ -157,17 +185,20 @@ export function QuizPanel({
     if (index + 1 >= questions.length) companion.event("setDone");
     setIndex((value) => value + 1);
     setSelected(null);
+    setConfidenceDraft(null);
     setWritten("");
     setResult(null);
   }
 
   if (!hasMaterials) {
     return (
-      <div className="modeEmpty">
+      <>
         <HeaderMascot state="sources" />
-        <h3>Nothing to quiz on yet.</h3>
-        <p>Add and process a document, then Studigo writes questions only from what&apos;s in it.</p>
-      </div>
+        <StudyRoomEmptyState
+          title="Nothing to quiz on yet."
+          description="Add and process a document, then Studigo can build source-grounded questions."
+        />
+      </>
     );
   }
 
@@ -179,7 +210,7 @@ export function QuizPanel({
     const luckyGuesses = answered.filter((item) => item.confidence === 1 && item.isCorrect).length;
 
     return (
-      <div className="quizSetup">
+      <div className="quizSetup roomStudioSetup">
         <div className="setupMain">
         {finished && average !== null && (
           <div className="quizScoreCard">
@@ -207,26 +238,23 @@ export function QuizPanel({
 
         <HeaderChip>
           <ChipSelect
-            label={topicId ? (topics.find((topic) => topic.id === topicId)?.title ?? "Topic") : "Where I'm weakest"}
-            ariaLabel="Quiz topic"
-            value={topicId}
-            onChange={setTopicId}
+            label={`${count} questions`}
+            ariaLabel="Number of quiz questions"
+            value={String(count)}
+            onChange={(value) => setCount(Number(value))}
             disabled={loading}
           >
-            <option value="">Where I&apos;m weakest</option>
-            {topics.map((topic) => (
-              <option key={topic.id} value={topic.id}>
-                {topic.title} · {Math.round(topic.mastery_score)}%
-              </option>
-            ))}
+            {QUIZ_QUESTION_COUNTS.map((n) => <option key={n} value={n}>{n} questions</option>)}
           </ChipSelect>
         </HeaderChip>
 
         <div className="setupHeading">
-          <span className="tinyLabel">NEXT SET</span>
-          <h3>{topicId ? (topics.find((topic) => topic.id === topicId)?.title ?? "Topic") : "Where you\u2019re weakest"}</h3>
+          <span className="tinyLabel">PRACTICE STUDIO / INDEPENDENT RECALL</span>
+          <h3>{topicIds.length === 1 ? topics.find((topic) => topic.id === topicIds[0])?.title : `${topicIds.length} topics selected`}</h3>
         </div>
-        <p className="setupLead">{finished ? "Go again with a new set." : "Five questions, written only from your materials."}</p>
+        <p className="setupLead">{finished ? "Go again with a new set." : `${count} questions from up to ${Math.min(count, topicIds.length)} selected topics. Your answers are checked only after you submit each one.`}</p>
+        {topicSelector("topicReadoutMobile")}
+        <AssessmentModePicker value={modes} onChange={setModes} disabled={loading} />
 
         {error && (
           <p className="formError" role="alert">
@@ -234,25 +262,19 @@ export function QuizPanel({
           </p>
         )}
 
-        <button className="buttonPrimary" type="button" onClick={() => void build()} disabled={loading}>
+        <button className="buttonPrimary" type="button" onClick={() => void build()} disabled={loading || modes.length === 0 || topicIds.length === 0}>
           {loading ? "Writing questions…" : "Start quiz"} <span aria-hidden="true">→</span>
         </button>
         </div>
-        <TopicReadout topics={topics} selectedId={topicId} onSelect={setTopicId} heading="TOPICS AND MASTERY" allLabel="Where I'm weakest" allHint="Studigo picks" />
+        {topicSelector("topicReadoutDesktop")}
       </div>
     );
   }
 
   return (
-    <div className="quizMode">
-      <div className="quizProgress">
-        <span className="tinyLabel">
-          QUESTION {index + 1} OF {questions.length} · {KIND_LABELS[current.kind]}
-        </span>
-        <div className="quizBar">
-          <i style={{ width: `${(index / questions.length) * 100}%` }} />
-        </div>
-      </div>
+    <div className="quizMode roomStudioAttempt">
+      <ActivityProgress current={index + 1} total={questions.length} label="Question" />
+      <span className="tinyLabel">{KIND_LABELS[current.kind]}</span>
 
       <h2 className="quizPrompt">
         {current.kind === "fill_blank" ? (
@@ -261,55 +283,11 @@ export function QuizPanel({
           current.prompt
         )}
       </h2>
+      <ReadAloudControl key={current.id} text={spokenQuestion(current)} label="Read question and choices aloud" />
+      {phase3 && !result && <p className="roomStudioInstruction">{usesChoices ? "Choose one answer. You can change it until you submit." : "Write your answer, then choose how sure you feel before submitting."}</p>}
 
-      {usesChoices && (
-        <div
-          className={`choiceList ${current.kind === "true_false" ? "choiceListBinary" : ""}`}
-          role="radiogroup"
-          aria-label="Answer choices"
-        >
-          {current.choices.map((choice, choiceIndex) => {
-            const state = !result
-              ? selected === choiceIndex
-                ? "choiceSelected"
-                : ""
-              : choiceIndex === result.correctChoice
-                ? "choiceCorrect"
-                : choiceIndex === selected
-                  ? "choiceWrong"
-                  : "";
-
-            return (
-              <button
-                key={choice}
-                type="button"
-                role="radio"
-                aria-checked={selected === choiceIndex}
-                className={`choiceItem ${state}`}
-                disabled={Boolean(result)}
-                onClick={() => setSelected(choiceIndex)}
-              >
-                <i>
-                  {current.kind === "true_false"
-                    ? choiceIndex === 0
-                      ? "T"
-                      : "F"
-                    : String.fromCharCode(65 + choiceIndex)}
-                </i>
-                <span>{choice}</span>
-                {result && choiceIndex === result.correctChoice && (
-                  <b className="choiceVerdict">
-                    {choiceIndex === selected ? "✓ Your answer" : "✓ Correct answer"}
-                  </b>
-                )}
-                {result && choiceIndex === selected && choiceIndex !== result.correctChoice && (
-                  <b className="choiceVerdict">✕ Your answer</b>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {usesChoices && <AnswerChoices choices={current.choices} selected={selected} onSelect={setSelected}
+        disabled={Boolean(result) || grading} result={result} binary={current.kind === "true_false"} />}
 
       {current.kind === "fill_blank" && (
         <input
@@ -320,18 +298,19 @@ export function QuizPanel({
           aria-label="Fill in the blank"
           maxLength={120}
           autoComplete="off"
-          disabled={Boolean(result)}
+          disabled={Boolean(result) || grading}
         />
       )}
 
       {current.kind === "short_answer" && (
         <textarea
           className="shortAnswer"
+          aria-label="Your answer"
           value={written}
           onChange={(event) => setWritten(event.target.value)}
           placeholder="Answer in a sentence or two…"
           rows={4}
-          disabled={Boolean(result)}
+          disabled={Boolean(result) || grading}
         />
       )}
 
@@ -342,10 +321,11 @@ export function QuizPanel({
       )}
 
       {result && (
-        <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`}>
+        <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`} role="status">
           <span className="answerKicker">
             {result.isCorrect ? "CORRECT" : "NOT QUITE"} · {result.score}%
           </span>
+          <ReadAloudControl key={`feedback-${current.id}`} text={[result.feedback, result.explanation].filter(Boolean).join(" ")} label="Read answer feedback aloud" />
           {result.confidence === 3 && !result.isCorrect && (
             <p className="blindSpotFlag">
               You were confident here. This is a blind spot worth a second look.
@@ -353,7 +333,7 @@ export function QuizPanel({
           )}
           {result.confidence === 1 && result.isCorrect && (
             <p className="blindSpotFlag">
-              You knew that one. You just didn't trust it yet.
+              A correct guess is a good start. Try this idea again to check your recall.
             </p>
           )}
           <p>{result.feedback}</p>
@@ -380,22 +360,26 @@ export function QuizPanel({
             <span className="tinyLabel">
               {hasAnswer ? "HOW SURE ARE YOU?" : "ANSWER TO CONTINUE"}
             </span>
-            <div className="confidenceButtons">
+            <div className="confidenceButtons" role={phase3 ? "group" : undefined} aria-label={phase3 ? "How sure are you?" : undefined}>
               {CONFIDENCE_LEVELS.map((level) => (
                 <button
                   key={level.value}
                   type="button"
                   className={`confidenceButton confidence-${level.value}`}
                   disabled={grading || !hasAnswer}
-                  onClick={() => void submit(level.value)}
+                  aria-pressed={phase3 ? confidenceDraft === level.value : undefined}
+                  onClick={() => phase3 ? setConfidenceDraft(level.value) : void submit(level.value)}
                 >
                   <strong>{level.label}</strong>
                   <small>{level.hint}</small>
                 </button>
               ))}
             </div>
+            {phase3 && <button className="buttonPrimary roomStudioSubmit" type="button" disabled={grading || !hasAnswer || confidenceDraft === null} onClick={() => { if (confidenceDraft !== null) void submit(confidenceDraft); }}>
+              {grading ? "Checking your answer…" : "Submit answer"} <span aria-hidden="true">→</span>
+            </button>}
             <small className="hintText">
-              {grading ? "Checking…" : "Your answer is checked when you rate it."}
+              {grading ? "Checking…" : phase3 ? "Your selection is not graded until you press Submit answer." : "Your answer is checked when you rate it."}
             </small>
           </div>
         )}
