@@ -7,6 +7,8 @@ import { parseTestDate } from "@/lib/validation";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { memoryOn } from "@/lib/companion-memory";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { serverLocalSession } from '../local-beta-context';
 import { createLocalRoom,updateLocalRoom,deleteLocalRoom } from '../local-beta-room-actions';
@@ -28,6 +30,14 @@ function readExplainLevel(formData: FormData) {
 function optional(formData: FormData, key: string) {
   const value = String(formData.get(key) || "").trim();
   return value ? value.slice(0, 160) : null;
+}
+
+/** How the student likes to be taught, taken from the room they used last. A new room still opens if it cannot be read. */
+async function teachingHabits(supabase: SupabaseClient, userId: string) {
+  if (!await memoryOn()) return {};
+  const { data } = await supabase.from("study_rooms").select("explain_level, coach_preferences, learn_preferences")
+    .eq("owner_id", userId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  return data ?? {};
 }
 
 async function insertRoom(
@@ -56,7 +66,8 @@ async function insertRoom(
       title,
       subject: optional(formData, "subject"),
       course_name: optional(formData, "courseName"),
-      test_date: testDate
+      test_date: testDate,
+      ...await teachingHabits(supabase, user.id)
     })
     .select("id")
     .single();

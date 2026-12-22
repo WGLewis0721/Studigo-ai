@@ -6,9 +6,10 @@
 //
 // - /v1/embeddings: hashed word counts, 1536 numbers. The same text always gives the same vector.
 // - /v1/responses:  passed to a local Ollama model when STANDIN_OLLAMA_MODEL is set, otherwise 503.
-//                   With STANDIN_SCRIPT set, topic lists, page photos, explanations and quizzes get the
+//                   With STANDIN_SCRIPT set, topic lists, page photos, explanations, quizzes and Coach questions get the
 //                   answers written in that file.
 // - /calls:         every call so far, so a run can show which replies used a model.
+//                   /calls?find=word adds `found`: did the app send that word to the model?
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -19,6 +20,9 @@ const ollama = (process.env.STANDIN_OLLAMA_URL ?? 'http://127.0.0.1:11434').repl
 const model = process.env.STANDIN_OLLAMA_MODEL ?? '';
 const DIMENSIONS = 1536;
 const calls = [];
+/** What the app sent with each call. Kept here and never returned: a run asks whether a word is in it. */
+const sent = new Map();
+const note = (call, body) => { calls.push(call); sent.set(call, JSON.stringify(body).toLowerCase()); };
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const scriptPath = process.env.STANDIN_SCRIPT ?? '';
@@ -40,6 +44,10 @@ function scripted(body) {
   if (body.text?.format?.name === 'studigo_quiz') {
     const quiz = titled(script.quizzes);
     return quiz ? { kind: 'scripted quiz', text: JSON.stringify({ questions: quiz.questions.map((question) => ({ ...question, source_markers: [marker(quiz.from)] })) }) } : null;
+  }
+  if (body.text?.format?.name === 'studigo_coach_question') {
+    const coach = titled(script.coach);
+    return coach ? { kind: 'scripted coach question', text: JSON.stringify({ question: coach.question, expected_concepts: coach.concepts, source_markers: [marker(coach.from)] }) } : null;
   }
   const lesson = body.text?.format ? null : titled(script.explanations);
   if (lesson) return { kind: 'scripted explanation', text: lesson.text.replaceAll('[page]', `[${marker(lesson.from)}]`) };
@@ -129,12 +137,16 @@ const server = createServer(async (request, response) => {
     response.end(JSON.stringify(value));
   };
   try {
-    if (request.url === '/calls') return json(200, calls);
+    const asked = new URL(request.url, 'http://standin');
+    if (asked.pathname === '/calls') {
+      const word = asked.searchParams.get('find')?.toLowerCase();
+      return json(200, word ? calls.map((call) => ({ ...call, found: sent.get(call).includes(word) })) : calls);
+    }
     if (request.method !== 'POST') return json(404, { error: { message: 'Not found' } });
     const body = await readBody(request);
     if (request.url === '/v1/embeddings') {
       const inputs = [body.input].flat();
-      calls.push({ at: new Date().toISOString(), kind: 'embedding', count: inputs.length });
+      note({ at: new Date().toISOString(), kind: 'embedding', count: inputs.length }, body);
       // The SDK asks for base64 unless told otherwise, and reads little-endian floats.
       const encode = (vector) => (body.encoding_format === 'base64' ? Buffer.from(new Float32Array(vector).buffer).toString('base64') : vector);
       return json(200, {
@@ -145,11 +157,11 @@ const server = createServer(async (request, response) => {
     if (request.url !== '/v1/responses') return json(404, { error: { message: 'Not found' } });
     const written = scripted(body);
     if (written) {
-      calls.push({ at: new Date().toISOString(), kind: written.kind, ...(written.file ? { file: written.file } : {}) });
+      note({ at: new Date().toISOString(), kind: written.kind, ...(written.file ? { file: written.file } : {}) }, body);
       return json(200, reply(written.text));
     }
     const call = { at: new Date().toISOString(), kind: 'response', purpose: body.text?.format?.name ?? 'words', served: Boolean(model) };
-    calls.push(call);
+    note(call, body);
     if (!model) return json(503, { error: { message: 'The stand-in has no language model.', type: 'server_error' } });
     const started = Date.now();
     const finish = ({ status, tokens }) => {

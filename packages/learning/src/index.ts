@@ -5,3 +5,4 @@ export * from './director';
 export * from './session';
 export * from './profile';
 export * from './preferences';
+export * from './companion-memory';

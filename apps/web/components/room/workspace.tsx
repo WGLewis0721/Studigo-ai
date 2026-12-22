@@ -27,6 +27,7 @@ import { useCollapsingTabBar } from "./use-collapsing-tab-bar";
 import type { MascotState } from "@/components/studigo-mascot";
 import { useCoachPreferences } from "./use-coach-preferences";
 import { CompanionContext, useCompanionWindow } from "@/components/companion/companion";
+import { recallLines, type Recall } from "@studigo/learning";
 
 // Each mode's id doubles as its color tone (see [data-tone] in globals.css):
 // Learn blueberry, Ask/Materials teal, Coach/Cram tangerine, Quiz dandelion,
@@ -80,12 +81,16 @@ function SectionNav({ current, onSelect, className, navRef }: { current: string;
   );
 }
 
+/** A longer topic name than this does not fit his speech bubble. */
+const LONGEST_TOPIC_ALOUD = 60;
+
 export function RoomWorkspace({
   room,
   documents,
   topics,
   readiness,
   initialMode,
+  recall = null,
   evidence, planEvents, asOf,
   phase3Learn = false,
   explorePreview = false,
@@ -96,6 +101,8 @@ export function RoomWorkspace({
   topics: Topic[];
   readiness: RoomReadiness;
   initialMode?: string;
+  /** The last thing the student did here. Null when Studigo is not remembering, or there is nothing to say. */
+  recall?: Recall | null;
   evidence: PracticeEvidence[];
   planEvents: PlanEvent[];
   asOf: number;
@@ -170,7 +177,19 @@ export function RoomWorkspace({
   // Studigo sits in his window on every page of the room, unless the learner sends him to his seat.
   const workspaceRef = useRef<HTMLDivElement>(null);
   const companion = useCompanionWindow({ roomId: room.id, workspaceRef, tone: mode });
-  const { thinking: companionThinking } = companion.api;
+  const { thinking: companionThinking, tell: companionTell } = companion.api;
+  // Said once, when the student walks in. He waits until he has landed in his window.
+  const welcome = useRef(recall);
+  useEffect(() => {
+    const seen = welcome.current;
+    if (!seen || seen.topic.length > LONGEST_TOPIC_ALOUD) return;
+    const timer = window.setTimeout(() => {
+      welcome.current = null;
+      const { happened, next } = recallLines(seen, new Date());
+      companionTell(`${happened} ${next}`);
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [companionTell]);
   useEffect(() => { companionThinking(mascotState === "thinking"); }, [mascotState, companionThinking]);
   function navigate(target: NavTarget, topicId: string | null = null) {
     const nextMode: Mode = target === "ask" || target === "learn" ? "coach" : target;
@@ -263,6 +282,7 @@ export function RoomWorkspace({
           <CoachPanel
             coaching={coaching}
             roomId={room.id}
+            recall={recall}
             readyCount={readyDocuments.length}
             topics={topics}
             areas={areas}

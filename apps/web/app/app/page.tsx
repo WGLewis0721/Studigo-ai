@@ -6,6 +6,8 @@ import { buildHomeNext, pickFocusRoom, type HomeNext } from "@/lib/home-next";
 import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
 import { RoomCardLink } from "@/components/room-card-link";
+import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
+import { requireUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Study rooms · Studigo" };
 export const dynamic = "force-dynamic";
@@ -46,10 +48,13 @@ export default async function RoomsPage() {
   }
 
   const next = await loadNext(rooms);
+  const hello = next && await memoryOn()
+    ? { about: aboutMe(await requireUser()), recall: await listTopics(next.roomId).then((topics) => recallRoom(next.roomId, topics)).catch(() => null) }
+    : null;
 
   return (
     <div className="pageWrap">
-      {next && <HomeHero next={next} />}
+      {next && <HomeHero next={next} hello={hello} />}
 
       <div className="roomsHeading">
         <div>

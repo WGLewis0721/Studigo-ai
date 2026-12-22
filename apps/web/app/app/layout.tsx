@@ -5,13 +5,16 @@ import { betaDeletionLabel } from "@/lib/account-retention";
 import { listRooms } from "@/lib/rooms";
 import { signOutAction } from "@/lib/actions/auth";
 import { RAIL_COLLAPSED, RAIL_COOKIE } from "@/lib/rail";
+import { aboutMe, memoryOn } from "@/lib/companion-memory";
 import { AppShell } from "@/components/app-shell";
+import { AboutMeProvider } from "@/components/memory/about-me";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const rooms = await listRooms();
   const collapsed = (await cookies()).get(RAIL_COOKIE)?.value === RAIL_COLLAPSED;
   const retention = await betaDeletionLabel(user.id);
+  const about = await memoryOn() ? aboutMe(user) : null;
 
   return (
     <AppShell
@@ -29,7 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       }
     >
       {retention ? <p className="betaRetention">{retention}</p> : null}
-      {children}
+      <AboutMeProvider about={about}>{children}</AboutMeProvider>
     </AppShell>
   );
 }

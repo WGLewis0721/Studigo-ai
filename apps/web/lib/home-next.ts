@@ -35,6 +35,8 @@ export type HomeNext = {
   title: string;
   /** Studigo's one line about the test date. */
   line: string;
+  /** There is a test date and it has not passed. */
+  testAhead: boolean;
   /** The heading of the next-up card. */
   heading: string;
   note: string;
@@ -82,7 +84,8 @@ export function buildHomeNext(
   /** Every topic was done alone and is waiting for its memory check. */
   resting = false
 ): HomeNext {
-  const base = { roomId: room.id, title: room.title, line: testLine(daysUntil(room.test_date, now)), progress: progressLine(readiness) };
+  const days = daysUntil(room.test_date, now);
+  const base = { roomId: room.id, title: room.title, line: testLine(days), testAhead: days !== null && days >= 0, progress: progressLine(readiness) };
   if (!readiness.topicCount) {
     return { ...base, heading: "Add your study guide", note: "Studigo teaches only from what you add. Topics appear once it has read the guide.", mode: "materials" };
   }

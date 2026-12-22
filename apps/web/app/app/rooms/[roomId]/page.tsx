@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getRoom, getRoomReadiness, listDocuments, listTopics } from "@/lib/rooms";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
+import { memoryOn, recallRoom } from "@/lib/companion-memory";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,8 @@ export default async function RoomPage({
     loadStudyEvidence(roomId)
   ]);
 
+  const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
+
   // Learn → Explore is the production default for every authenticated,
   // owned Study Room. No query parameter or per-room enrollment is required.
   // The mission API/SQL independently enforce ownership, source revision,
@@ -54,6 +57,7 @@ export default async function RoomPage({
       topics={topics}
       readiness={readiness}
       initialMode={mode}
+      recall={recall}
       phase3Learn={phase3Learn}
       phase3FoundationUi={phase3FoundationUi}
       {...studyEvidence}
