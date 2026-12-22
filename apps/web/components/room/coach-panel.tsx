@@ -31,7 +31,7 @@ import { comboForDisplay } from "@/lib/math-combo";
 import { MathModelView } from "./math-model-view";
 import { MathComboView } from "./math-combo-view";
 import { parseMathMessage, type MathView } from "@/lib/math-view";
-import { MathReply } from "./math-reply";
+import { MathReply, showMathFromTop } from "./math-reply";
 import { MathStepEntry } from "./math-step-entry";
 
 type ChatMode = "coach" | "learn";
@@ -315,6 +315,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     const thread = threadRef.current;
     if (!thread) return;
     thread.scrollTop = thread.scrollHeight;
+    if (messages.at(-1)?.role === "assistant") showMathFromTop(thread);
     scrollPositions.current[chatMode] = thread.scrollTop;
   }, [messages, chatMode, view]);
 

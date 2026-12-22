@@ -224,7 +224,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       // Source text and section headings matter as much as clickable controls.
       // Keep the Materials title/status unobscured; if no safe corner remains,
       // controlSafeDock automatically seats Studigo in his existing header avatar.
-      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide").forEach((node) => {
+      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply)").forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (rect.width > 0 && rect.bottom > a.top && rect.top < a.bottom) targets.push(rect);
       });
@@ -622,10 +622,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // He rides along whenever the page under him changes: a new page, the keyboard, a resize.
   window.addEventListener("resize", schedulePlace, { signal });
   window.addEventListener("scroll", schedulePlace, { signal, passive: true });
-  // Internal page scrollers do not bubble scroll events. Only the new non-chat
-  // collision policy needs to follow them; leave Coach's locked geometry alone.
+  // Internal page scrollers do not bubble scroll events. The collision policy
+  // needs to follow them outside chat, and in a chat that shows math, where he
+  // steps aside for the line a student is fixing.
   ws.addEventListener("scroll", () => {
-    if (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer"))) schedulePlace();
+    if (ws.closest('.roomDevice[data-ui="phase3"]') && (!shown(ws.querySelector(".chatComposer")) || ws.querySelector(".mathReply"))) schedulePlace();
   }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });
