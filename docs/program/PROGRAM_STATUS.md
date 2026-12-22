@@ -68,6 +68,8 @@ What that means for every slice:
 - #274: `packages/math`, the deterministic math engine.
 - The math Coach on `feat/math-coach`, stacked on #274.
 
+- `fix/long-answers`: long quizzes, 20-question practice sets and long study guides were cut off at 1,200 tokens and failed. Live in production, so it lands on its own without a flag.
+
 ## Blockers
 
 - **Live model calls.** The only model credential on this machine, the Vercel OIDC token, expired on 2026-09-12, and the Vercel CLI is signed out, so it cannot be refreshed. Slices are built so that correctness never depends on a model. Evidence that needs real model output is marked as missing until the token is refreshed.
