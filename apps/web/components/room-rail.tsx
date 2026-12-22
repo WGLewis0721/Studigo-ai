@@ -33,7 +33,8 @@ export function RoomRail({ rooms }: { rooms: Array<{ id: string; title: string }
             <path d="M8 5.6a2 2 0 1 1 2 2v1.6" />
             <path d="M10 9.2 2.9 13.6c-.9.6-.5 1.9.5 1.9h13.2c1 0 1.4-1.3.5-1.9Z" />
           </svg>
-          <span className="railText">Studigo&apos;s closet</span>
+          <span className="railText railLong">Studigo&apos;s closet</span>
+          <span className="railText railShort">Closet</span>
         </Link>
       )}
 

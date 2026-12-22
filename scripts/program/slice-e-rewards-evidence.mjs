@@ -174,7 +174,7 @@ await studentRun({
   await other.goto(`${afterUrl}/app/rooms/${room}?mode=mastery`, { waitUntil: 'networkidle' });
   await other.waitForFunction(() => document.querySelector('.cmp')?.dataset.outfit === 'reader', null, { timeout: 30_000 });
   await other.waitForTimeout(1500);
-  await other.screenshot({ path: new URL(`../../${process.env.EVIDENCE_DIR ?? 'artifacts/slice-e-rewards'}/another-device-1440.png`, import.meta.url) });
+  await other.screenshot({ path: `${process.env.EVIDENCE_DIR ?? 'artifacts/slice-e-rewards'}/another-device-1440.png` });
   report.screenshots.push('another-device-1440.png');
   const there = await other.locator('dialog.reveal[open]').count();
   check('On another device he has the same thing on, and nothing is announced again', () => assert.equal(there, 0));

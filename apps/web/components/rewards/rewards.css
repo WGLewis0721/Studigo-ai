@@ -56,5 +56,8 @@ label.closetItem:hover { background: var(--grape-soft); }
   .closetMirror .stageScreen { height: 250px; }
   .closetLine { min-height: 0; font-size: 1.15rem; }
 }
+.railShort { display: none; }
+@media (max-width: 480px) { .railLong { display: none; } .railShort { display: inline; } }
+@media (max-width: 359px) { .railItem .modeGlyph { display: none; } }
 @media (max-width: 480px) { .closetRack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .closetItem { padding: 12px 8px 14px; } }
 @media (prefers-reduced-motion: reduce) { .reveal[open], .revealStage::before, .revealStage img { animation: none; } }
