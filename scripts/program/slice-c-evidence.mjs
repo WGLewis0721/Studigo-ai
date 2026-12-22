@@ -72,7 +72,7 @@ await studentRun({
 
   // --- Before: the journey is off ------------------------------------------------------
   const oldRoom = await signIn(beforeUrl, { title: 'Before', subject: 'Government' });
-  await upload(GUIDE, 'teacher_study_guide');
+  await upload(GUIDE, 'study_guide');
   await learn(page, beforeUrl, oldRoom);
   await seen(page.getByRole('button', { name: 'Start quest →' })).click();
   await go().waitFor();
@@ -93,7 +93,7 @@ await studentRun({
 
   // --- The journal, and the first lesson --------------------------------------------------
   const room = await newRoom(afterUrl, 'Our government');
-  const guideState = await upload(GUIDE, 'teacher_study_guide');
+  const guideState = await upload(GUIDE, 'study_guide');
   check('The guide is ready', () => assert.equal(guideState, 'ready'));
   const topics = await topicsIn(room);
   check('Every topic in the guide is there, in the guide\'s order', () => assert.deepEqual(topics.map((topic) => topic.title), TOPICS));
@@ -225,7 +225,7 @@ await studentRun({
 
   // --- The guide is replaced in the middle of a lesson ---------------------------------------------
   const swap = await newRoom(afterUrl, 'New guide');
-  await upload(GUIDE, 'teacher_study_guide');
+  await upload(GUIDE, 'study_guide');
   await learn(page, afterUrl, swap);
   answer = moved();
   await seen(page.getByRole('button', { name: 'Start quest →' })).click();
@@ -234,7 +234,7 @@ await studentRun({
   await openMaterials(afterUrl, swap);
   await page.getByRole('button', { name: `Remove original file ${GUIDE}` }).click();
   await page.waitForFunction(() => !document.querySelector('.documentRow'), null, { timeout: 60_000 });
-  await upload(GUIDE, 'teacher_study_guide');
+  await upload(GUIDE, 'study_guide');
   await learn(page, afterUrl, swap);
   const open = seen(page.getByRole('button', { name: /^(Start again|Start quest|Continue lesson) →$/ }));
   await open.waitFor();
