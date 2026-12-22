@@ -432,6 +432,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
       <p>{!journey ? `You're at ${mission.phase}. Continue exactly where you stopped.` : place.total ? `You're on step ${place.at} of ${place.total}. I saved your spot.` : "I saved your spot."}</p>
       <button className="buttonPrimary" type="button" disabled={busy}
         onClick={() => void act("resume")}>Continue lesson →</button>
+      {trip && <button className="ghostButton" type="button" onClick={() => setJournalOpen(true)}>See all topics</button>}
     </div>}
 
     {mission && !mission.paused && !integratedJourney && <div className="learnLessonLabel" aria-label={`Lesson ${lessonNumber} of ${topics.length}`}>
@@ -471,6 +472,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
           {trip.covered.length === 1 ? "Practice this topic" : trip.next ? `Practice the ${trip.covered.length} topics you finished` : `Practice all ${trip.covered.length} topics →`}</button>}
         {onTryCoach && currentTopic && <button className="ghostButton" type="button" onClick={() => onTryCoach(currentTopic.id)}>Work on it with Coach</button>}
         <button className="ghostButton" type="button" disabled={busy} onClick={() => void act("restart", null, currentTopic?.id)}>Go over it again</button>
+        <button className="ghostButton" type="button" onClick={() => setJournalOpen(true)}>See all topics</button>
       </div>
       <p className="learnAssistanceNote">This was for learning. It doesn't change your score.</p>
     </div> : mission?.phase === "done" ? <div className="learnInvitation learnHandoff" role="status">
@@ -583,7 +585,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
       </> : <p role="status">This source has no available extract. Return to Materials for help.</p>}
       <button className="ghostButton" type="button" onClick={closeSource}>Back to lesson</button>
     </dialog>}
-    {((mission && (ready || ((!fixture || previewJournal) && (mission.paused || mission.phase === "done")))) || (error && !mission)) && <div className="learnActionDock" role="group" aria-label="Lesson actions">
+    {((mission && (ready || (!trip && (!fixture || previewJournal) && (mission.paused || mission.phase === "done")))) || (error && !mission)) && <div className="learnActionDock" role="group" aria-label="Lesson actions">
       {mission && !mission.paused && mission.phase !== "done" && <button className="ghostButton learnDockBack learnIconKey" type="button" disabled={busy || (mission.phase === "brief" && questionIndex === 0)}
         onClick={() => questionIndex > 0 ? goToQuestion(questionIndex - 1) : void act("back")} aria-label="Previous lesson step" title="Previous step">
         <MissionControlIcon name="back" />
