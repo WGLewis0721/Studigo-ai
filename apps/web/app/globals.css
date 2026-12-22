@@ -168,6 +168,19 @@ p { text-wrap: pretty; }
 }
 .miniWordmark { display: inline-flex; text-decoration: none; }
 
+/* The official lockup is an actual scalable asset, not a font approximation. */
+.brandWordmark { display: block; width: 154px; max-width: 100%; height: auto; }
+.authCard > .wordmark .brandWordmark { width: 180px; }
+.appRail .miniWordmark .brandWordmark { width: 148px; }
+@media (max-width: 780px) {
+  .appRail .miniWordmark { padding: 0; }
+  .appRail .miniWordmark .brandWordmark { width: 112px; }
+}
+@media (max-width: 390px) {
+  .appRail .miniWordmark .brandWordmark { width: 96px; }
+}
+
+
 /* ---------------------------------------------------------------------------
    Keys (buttons). Molded, tactile, one clear primary per view.
    --------------------------------------------------------------------------- */
@@ -237,6 +250,32 @@ button:disabled { opacity: .5; cursor: not-allowed; }
    --------------------------------------------------------------------------- */
 
 .field { display: grid; gap: 7px; }
+.accuracyGauge { display: grid; gap: 8px; }
+.accuracyGauge > span { font-size: .78rem; font-weight: 700; color: var(--ink-2); }
+.accuracyGaugeEnds { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: var(--muted); font-size: .75rem; font-weight: 700; }
+.accuracyGaugeEnds strong { color: var(--ink); font-size: .84rem; }
+.accuracyGauge input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 28px; margin: 0; padding: 0; border: 0; min-height: 0;
+  background: transparent; box-shadow: none; border-radius: 0;
+}
+.accuracyGauge input[type="range"]::-webkit-slider-runnable-track {
+  height: 12px; border-radius: 999px;
+  background: linear-gradient(90deg, #8eb7ef, #f3c16b 58%, #e15b4a);
+}
+.accuracyGauge input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 26px; height: 26px; margin-top: -7px;
+  border-radius: 50%; background: #fff; border: 2px solid #39435a;
+  box-shadow: 0 1px 3px rgba(20, 27, 45, .25);
+}
+.accuracyGauge input[type="range"]::-moz-range-track {
+  height: 12px; border: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #8eb7ef, #f3c16b 58%, #e15b4a);
+}
+.accuracyGauge input[type="range"]::-moz-range-thumb {
+  width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #39435a;
+}
+.accuracyGauge small { color: var(--muted); line-height: 1.45; }
 .field > span { font-size: .78rem; font-weight: 700; color: var(--ink-2); }
 .field input, .field select, .field textarea, .shortAnswer, .blankInput,
 .topicEditor textarea, .cardEditor textarea, .testQuestion textarea, .coachChoiceRow select {
@@ -556,12 +595,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   scrollbar-width: none;
 }
 .studyGroups button {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px;
+  display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 16px;
   border: 0; border-radius: 12px; background: none; color: var(--ink-2);
   font-size: .9rem; font-weight: 700; white-space: nowrap; cursor: pointer;
   transition: background .2s ease, color .2s ease, box-shadow .2s ease;
 }
 .studyGroups button:hover { color: var(--ink); }
+/* V1 shared navigation: keep 44px-class targets and a visible focus ring on
+   desktop, tablet and the compact mobile dock. Never rely on icon color alone. */
+.roomWorkspace .studyGroups button:focus-visible,
+.roomWorkspace .modeHead .chatModes button:focus-visible {
+  outline: 3px solid var(--tone-ink);
+  outline-offset: -2px;
+}
 .studyGroups button[aria-current] {
   background: var(--white); color: var(--ink);
   box-shadow: var(--edge), 0 1px 2px rgba(20, 27, 45, .12), 0 4px 10px -4px rgba(20, 27, 45, .18);
@@ -615,6 +661,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .dangerZone { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--hairline); padding-top: 16px; }
 .dangerZone strong { display: block; }
 .dangerZone small { color: var(--muted); }
+/* Match the Study Room touch-target contract without enlarging document shelf actions. */
+.roomSettings .dangerZone button.danger { min-height: 44px; }
 
 /* Section headings inside modes */
 .modeEmpty { max-width: 640px; display: grid; gap: 14px; justify-items: start; }
@@ -1087,7 +1135,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     var(--tone);
 }
 .flashcardSide { font-family: var(--display); font-weight: 700; font-size: clamp(1.4rem, 2.8vw, 2.1rem); letter-spacing: -.03em; line-height: 1.22; }
-.flashcardBack .flashcardSide { font-family: var(--sans); font-size: 1.12rem; font-weight: 600; line-height: 1.62; letter-spacing: 0; }
+.flashcardBack .flashcardSide { font-family: var(--sans); font-size: clamp(1.35rem, 2vw, 1.75rem); font-weight: 650; line-height: 1.42; letter-spacing: 0; }
 .flashcardFace small { color: var(--tone-ink); font-size: .72rem; font-weight: 700; letter-spacing: .08em; }
 .flashcard:hover .flashcardInner { transform: translateY(-3px) rotateX(2deg); }
 .flashcardFlipped:hover .flashcardInner { transform: rotateY(180deg) translateY(-3px); }
@@ -1483,16 +1531,16 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .coachChat .coachEmpty p { font-size: .92rem; }
 .coachChat .studentBubble {
   align-self: flex-end; max-width: 78%; margin: 6px 0 0; padding: 8px 14px; border: 0; border-radius: 19px 19px 5px 19px;
-  font-size: 1rem; line-height: 1.32; letter-spacing: -.01em;
+  font-size: 17px; font-weight: 400; line-height: 1.5; letter-spacing: 0;
   color: var(--chat-on); background-color: var(--chat-key); background-image: none; box-shadow: none;
 }
 .coachChat .answerBubble {
   align-self: flex-start; width: auto; max-width: 82%; margin: 6px 0 0; padding: 8px 14px 9px;
   border: 0; border-radius: 19px 19px 19px 5px; background: #e9e9eb; box-shadow: none;
 }
-.coachChat .answerKicker { display: flex; align-items: center; gap: 6px; font-size: .58rem; letter-spacing: .08em; color: #5f6675; }
+.coachChat .answerKicker { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; color: #5f6675; }
 .coachChat .answerKicker .studigoMascot { width: 18px !important; height: 18px !important; }
-.coachChat .answerText, .coachChat .answerBubble p { margin: 4px 0 2px; font-size: 1rem; line-height: 1.34; letter-spacing: -.01em; color: var(--ink); }
+.coachChat .answerText, .coachChat .answerBubble p, .coachChat .lessonText { margin: 4px 0 2px; font-family: var(--sans); font-size: 17px; font-weight: 400; line-height: 1.5; letter-spacing: 0; color: var(--ink); }
 .coachChat .answerBubble[data-state="insufficient"] { background: #fdeede; }
 .chatChips { display: flex; gap: 7px; overflow-x: auto; padding: 6px 12px 4px; scrollbar-width: none; }
 .chatChips::-webkit-scrollbar { display: none; }
@@ -1510,7 +1558,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .chatComposer[data-accent="learn"] input { border-color: var(--teal); box-shadow: 0 0 0 3px color-mix(in oklab, var(--teal) 22%, transparent); }
 .chatComposer input {
   width: 100%; min-height: 38px; padding: 0 46px 0 16px; border: 1px solid rgba(20, 27, 45, .2); border-radius: 20px; outline: 0;
-  background: var(--white); color: var(--ink); font: inherit; font-size: 1rem; box-sizing: border-box;
+  background: var(--white); color: var(--ink); font: inherit; font-size: 17px; box-sizing: border-box;
 }
 .chatComposer input::placeholder { color: #9aa0ad; }
 .chatComposer input:focus-visible { border-color: rgba(20, 27, 45, .35); }
@@ -1525,7 +1573,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 700px) {
   /* No window inside the phone screen: the conversation fills the page. */
   .coachChat { height: min(72vh, 600px); min-height: 380px; margin-inline: -14px; border-radius: 0; box-shadow: 0 -1px 0 var(--hairline-strong), 0 1px 0 var(--hairline-strong); }
-  .chatComposer input { font-size: 16px; }
   /* Sheets sit above the bottom tab bar instead of sliding under it. */
   .coachChat .coachSettings.mobileOpen,
   .coachChat .coachSkillSheet {
@@ -1576,8 +1623,22 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .lessonText { max-width: 64ch; font-size: 1.02rem; line-height: 1.6; color: var(--ink); }
 .lessonText ul, .lessonText ol { gap: .45em; line-height: 1.5; }
-.coachChat .answerText .richText p { margin: 0 0 .5em; }
-.coachChat .answerText .richText h4 { font-size: .72rem; }
+.coachChat .answerText .richText p,
+.coachChat .answerText .richText li { margin-bottom: .75em; font-size: 17px; line-height: 1.5; letter-spacing: 0; }
+.coachChat .answerText .richText li > ul,
+.coachChat .answerText .richText li > ol { font-size: 17px; line-height: 1.5; color: var(--ink); }
+.coachChat .answerText .richText h1,
+.coachChat .answerText .richText h2,
+.coachChat .answerText .richText h3,
+.coachChat .answerText .richText h4 {
+  font-family: var(--sans); font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); border: 0; padding: 0;
+}
+.coachChat .answerText .richText h1 { font-size: 24px; line-height: 1.25; }
+.coachChat .answerText .richText h2 { font-size: 20px; line-height: 1.3; }
+.coachChat .answerText .richText h3,
+.coachChat .answerText .richText h4 { font-size: 17px; line-height: 1.4; }
+.coachChat .answerText .richText code { font-size: 14px; }
+.coachChat .answerText .richCite { font-size: 13px; }
 .coachChat .answerBubble .answerText + .sourceStack { margin-top: 12px; }
 @media (min-width: 701px) {
   .coachMode { gap: 16px; }
@@ -1595,7 +1656,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   background: color-mix(in oklab, var(--ink) 6%, var(--white));
 }
 .chatModes button {
-  display: grid; gap: 1px; justify-items: center; min-width: 0; padding: 6px 6px 7px; border: 0; border-radius: 13px; cursor: pointer;
+  display: grid; gap: 1px; justify-items: center; min-width: 0; min-height: 44px; padding: 6px 6px 7px; border: 0; border-radius: 13px; cursor: pointer;
   background: none; color: var(--ink-2); font: inherit; text-align: center;
 }
 .chatModes strong { font-family: var(--display); font-size: .95rem; font-weight: 800; letter-spacing: -.01em; }
@@ -1726,7 +1787,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .workspaceTopbar strong { font-size: 1.2rem; white-space: normal; }
   .topbarRight { width: 100%; justify-content: space-between; }
   .studyGroups { justify-self: stretch; }
-  .studyGroups button { flex: 1 0 auto; padding: 0 12px; min-height: 36px; font-size: .84rem; }
+  .studyGroups button { flex: 1 0 auto; padding: 0 12px; min-height: 44px; font-size: .84rem; }
   .studySubnav button { min-height: 42px; padding-right: 13px; font-size: .86rem; }
   .keycap { width: 28px; height: 28px; border-radius: 9px; }
 }
@@ -2014,6 +2075,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   }
 
   html { scroll-behavior: smooth; }
+  html:has(.roomWorkspace) { scroll-behavior: auto; }
   body { overscroll-behavior-y: none; }
   .roomWorkspace button,
   .roomWorkspace a,
@@ -2024,6 +2086,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   /* Collapse the desktop app rail entirely inside a Study Room. */
   .appShell:has(.roomWorkspace) { display: block; min-height: 100dvh; }
   .appShell:has(.roomWorkspace) > .appRail { display: none; }
+  /* The deletion reminder is available on the rooms list. Inside a room it
+     sits above the mobile viewport while Coach alone is fixed over it. */
+  .appMain:has(.roomDevice) > .betaRetention { display: none; }
 
   /* One compact navigation bar instead of two stacked headers. */
   .roomWorkspace .workspaceTopbar {
@@ -3187,7 +3252,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   html[data-keyboard="open"] .roomDevice:has(.coachChat) .coachTabs,
   html[data-keyboard="open"] .roomDevice:has(.coachChat) .studigoRail { display: none; }
   html[data-keyboard="open"] .roomDevice:has(.coachChat) .chatModes small { display: none; }
-  html[data-keyboard="open"] .roomDevice:has(.coachChat) .chatModes button { min-height: 40px; }
+  html[data-keyboard="open"] .roomDevice:has(.coachChat) .chatModes button { min-height: 44px; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -3231,8 +3296,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 @media (max-width: 700px) {
   /* Groups live in the bottom bar, so the old nav wrapper takes no room; the header sits right under the top bar. */
-  .studyNavigation { height: 0; min-height: 0; padding: 0; margin: 0; gap: 0; border: 0; overflow: visible; }
-  .modeFrame { position: sticky; top: calc(var(--m-topbar, 56px) - 1px); z-index: 60; }
+  /* Its only child is the fixed bottom dock. Do not leave an empty row above
+     the mode header when the dock is taken out of document flow. */
+  .studyNavigation { display: contents; }
   /* Every page's header is one row at one height (mascot and the page's switch or title), so the
      Studigo rail sits in the same place on all five. What you can change on the page (topic,
      date, file type) sits on a line just under the rail. */
@@ -3304,6 +3370,170 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .roomDevice .modeHead .coachTabs, .roomDevice .mhChipBar .coachTabs { background: color-mix(in oklab, var(--th-bar) 55%, var(--white)); box-shadow: inset 0 0 0 1px var(--th-line); }
 .roomDevice .modeHead .coachTabs button[aria-pressed="true"], .roomDevice .mhChipBar .coachTabs button[aria-pressed="true"] { background: var(--white); box-shadow: 0 1px 2px rgba(20, 27, 45, .14); }
 
+/* Study Room control drawer: wide screens only. Sliding the actual row
+   upward frees real height; the colored divider stays as the drawer handle.
+   Interactive content becomes inert while closed (managed in ModeFrame). */
+.modeFrame { width: 100%; position: relative; }
+.modeCollapseToggle { display: none; }
+@media (max-width: 700px) {
+  /* Keep the header in normal flow at first paint, then pinned below the
+     toolbar while scrolling. The base relative rule above must not retain a
+     mobile top offset, which shifts the header over the page content. */
+  .modeFrame { position: sticky; top: var(--m-topbar, 58px); z-index: 60; }
+}
+
+@media (min-width: 701px) {
+  .modeFrame {
+    transition: padding-bottom .56s cubic-bezier(.22,.8,.22,1);
+  }
+  .modeFrame > .studigoRail { height: 44px; }
+  .modeFrame .modeStrip {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    transition: grid-template-rows .56s cubic-bezier(.22,.8,.22,1) .08s;
+  }
+  .modeFrame .modeStripInner { min-height: 0; overflow: hidden; }
+  .modeFrame[data-collapsed="true"] {
+    padding-bottom: 42px;
+  }
+  .modeFrame[data-collapsed="true"] .modeStrip {
+    grid-template-rows: minmax(0, 0fr);
+    pointer-events: none;
+  }
+  /* An upward preload/bounce precedes the inward slide. Outward travel
+     begins with a tiny upward recoil and settles with a soft overshoot. */
+  .modeFrame[data-drawer-animated="true"][data-collapsed="true"] .modeStripInner {
+    animation: modeDrawerIn .58s cubic-bezier(.22,.8,.22,1) both;
+  }
+  .modeFrame[data-drawer-animated="true"][data-collapsed="false"] .modeStripInner {
+    animation: modeDrawerOut .58s cubic-bezier(.22,.8,.22,1) both;
+  }
+  /* The pull tab is an extension of the divider, not a floating pill.
+     Borrow the companion's glossy material, luminous white LED and chevron. */
+  .modeCollapseToggle {
+    position: absolute;
+    z-index: 8;
+    left: clamp(12px, 2vw, 28px);
+    right: auto;
+    bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 148px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--tone-key);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    background-color: var(--tone-key);
+    background-image: var(--gloss);
+    color: var(--tone-on);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45),
+                inset 0 -1px 0 rgba(20, 27, 45, .13),
+                0 5px 14px -7px var(--tone-glow);
+    font: inherit;
+    font-weight: 800;
+    font-size: .78rem;
+    letter-spacing: .005em;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .modeCollapseToggle:hover { filter: brightness(1.06) saturate(1.04); }
+  .modeCollapseToggle:active { filter: brightness(.96); }
+  .modeCollapseToggle:focus-visible { outline: 3px solid var(--tone-ink); outline-offset: 2px; }
+  .modeTabLed {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px #fff, 0 0 0 1.5px rgba(255, 255, 255, .4);
+  }
+  .modeTabChevron { flex: none; width: 15px; height: 15px; }
+  .modeCollapseText { line-height: 1; }
+  .modeFrame[data-collapsed="true"] .modeCollapseToggle {
+    bottom: 42px;
+    transform: translateY(42px);
+    border: 1px solid var(--tone-key);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background-color: var(--tone-key);
+    background-image: var(--gloss);
+    color: var(--tone-on);
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, .2),
+                inset -1px 0 0 rgba(255, 255, 255, .2),
+                inset 0 -1px 0 rgba(20, 27, 45, .18),
+                0 5px 14px -7px var(--tone-glow);
+  }
+  .modeFrame[data-collapsed="true"] .modeCollapseToggle::before {
+    content: "";
+    position: absolute;
+    height: 3px;
+    left: -1px;
+    right: -1px;
+    top: -3px;
+    background: var(--tone-key);
+    pointer-events: none;
+  }
+  /* Draw the tab from within the divider as the controls retract.
+     It never renders while the drawer is open. */
+  .modeFrame[data-drawer-animated="true"][data-collapsed="true"] .modeCollapseToggle {
+    animation: modeDrawerTabDown .5s cubic-bezier(.22,.8,.22,1) .28s both;
+  }
+  .modeFrame[data-collapsed="true"] > .coachHeaderNav { display: none; }
+}
+@keyframes modeDrawerIn {
+  0% { transform: translateY(0); }
+  13% { transform: translateY(5px); }
+  25% { transform: translateY(1px); }
+  100% { transform: translateY(-100%); }
+}
+@keyframes modeDrawerOut {
+  0% { transform: translateY(-100%); }
+  13% { transform: translateY(-105%); }
+  25% { transform: translateY(-100%); }
+  81% { transform: translateY(3px); }
+  100% { transform: translateY(0); }
+}
+@keyframes modeDrawerTabDown {
+  0% { opacity: 0; transform: translateY(-5px); }
+  16% { opacity: .15; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(23px); }
+  80% { opacity: 1; transform: translateY(45px); }
+  100% { opacity: 1; transform: translateY(42px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modeFrame, .modeFrame .modeStrip { transition: none; }
+  .modeFrame[data-drawer-animated="true"][data-collapsed="true"] .modeStripInner,
+  .modeFrame[data-drawer-animated="true"][data-collapsed="false"] .modeStripInner,
+  .modeFrame[data-drawer-animated="true"][data-collapsed="true"] .modeCollapseToggle {
+    animation: none;
+  }
+}
+
+.learnMission { display: grid; align-content: start; gap: 14px; width: 100%; overflow-wrap: anywhere; }
+.learnMissionHead h2 { margin: 4px 0; font-family: var(--display); font-size: 1.25rem; line-height: 1.15; }
+.learnMissionHead p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.learnMissionSteps { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; }
+.learnMissionSteps li { padding: 8px 4px; border-radius: 10px; text-align: center; text-transform: capitalize; font-size: .78rem; font-weight: 700; color: var(--ink-2); background: var(--snow-2); }
+.learnMissionSteps li[aria-current] { color: var(--ink); background: var(--teal-soft); box-shadow: inset 0 0 0 2px var(--teal); }
+.learnMissionCard { padding: 14px 16px; border-radius: 16px; background: var(--white); box-shadow: var(--edge), var(--lift-1); line-height: 1.55; }
+.learnMissionCard h3 { margin: 0 0 8px; font-family: var(--display); font-size: 1.15rem; }
+.learnMissionCard p { margin: 0 0 10px; }
+.learnMissionSource { margin-top: 12px; padding: 14px; border-radius: 14px; background: var(--snow-2); border-left: 4px solid var(--teal); }
+.learnMissionSource blockquote { margin: 8px 0 12px; white-space: pre-wrap; }
+.learnMissionActions, .learnMissionChoices { display: flex; gap: 10px; flex-wrap: wrap; }
+.learnMissionActions { justify-content: flex-end; }
+.learnMissionChoices button[aria-pressed="true"] { background: var(--teal-soft); box-shadow: inset 0 0 0 2px var(--teal); }
+.learnMissionHint { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--dandelion-soft); }
+.learnMissionActions button, .learnMissionChoices button { min-height: 44px; }
+.learnMissionFixture { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--dandelion-soft); font-size: .82rem; }
+.chatThread .learnMission { max-width: none; margin: 0; padding: 0; }
+/* Essential Coach/Learn actions remain full-sized; no automatic zoom on hover. */
+
 /* Materials: a file's buttons drop to their own line when the column is narrow, so its name keeps room. */
 .documentList { container: docs / inline-size; }
 @container docs (max-width: 760px) {
@@ -3337,7 +3567,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .workspaceTopbar { container: topbar / inline-size; justify-content: flex-start; gap: 14px 22px; }
   .workspaceTopbar .workspaceTitle { flex: 0 1 auto; min-width: 0; }
   .topbarNav { display: inline-flex; flex: none; }
-  .topbarNav button { min-height: 36px; padding: 0 14px; font-size: .88rem; }
+  .topbarNav button { min-height: 44px; padding: 0 14px; font-size: .88rem; }
   .topbarNav .studyGroupIcon { display: none; }
   .topbarRight { margin-left: auto; }
   /* The room's subject line stays on one line so the title keeps its row. */
@@ -3406,9 +3636,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .appShell:has(.coachChat) .coachMaterial p { font-size: .9rem; line-height: 1.5; }
   .appShell:has(.coachChat) .coachMaterialExample { padding: 10px 14px; }
   .appShell:has(.coachChat) .coachChat { flex: 1 1 0; height: auto; min-height: 140px; }
-  .coachBody { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .coachMain { min-height: 0; display: flex; flex-direction: column; gap: 14px; }
-  .coachAside { display: none; }
+  /* Flex-basis 0 only inside the fixed shell. On a content-sized page it
+     collapses the chat to 0px and overflow:hidden swallows Send. */
+  .appShell:has(.coachChat) .coachBody { flex: 1 1 0; min-height: 0; }
+  .appShell:has(.coachChat) .coachMain { min-height: 0; }
+  .coachBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .coachMain { display: flex; flex-direction: column; gap: 14px; }
 }
 /* A short window gives the conversation the room instead of the study-guide card: always
    when the window is very short, and once you are chatting when it is moderately short. */
@@ -3421,7 +3654,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Phones: the new wrappers add no box, so the phone layout is unchanged. */
 @media (max-width: 700px) {
   .coachBody, .coachMain { display: contents; }
-  .coachAside { display: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -3634,42 +3866,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .cramPreview li { padding: 12px 16px; }
   .cramPreview p { font-size: .84rem; margin-top: 3px; }
 }
-/* On a short window the side panel lists the next three topics, not four, so its button stays in view. */
-@media (min-width: 701px) and (max-height: 860px) {
-  .asideList li:nth-child(n + 4) { display: none; }
-}
-
 /* Two columns once the page is wide enough for them. */
 @container surface (min-width: 980px) {
-  /* Coach: the chat, with the room's own numbers beside it. */
-  .coachBody { grid-template-columns: minmax(0, 1fr) clamp(280px, 26%, 360px); }
-  .coachAside { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-  .asideCard {
-    display: grid; gap: 8px; padding: 16px 18px; border-radius: var(--r-lg);
-    background: var(--white); box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), var(--lift-1);
-  }
-  .asideCard h3 { margin: 0; font-size: 1.1rem; line-height: 1.2; letter-spacing: -.02em; }
-  .asideCard p { margin: 0; color: var(--ink-2); font-size: .86rem; line-height: 1.5; }
-  .asideMeter { display: grid; gap: 6px; margin-top: 2px; }
-  .asideMeterBar { height: 8px; border-radius: 999px; background: var(--snow-2); box-shadow: var(--recess); overflow: hidden; }
-  .asideMeterBar span { display: block; height: 100%; border-radius: inherit; background-color: var(--dandelion); background-image: var(--gloss); transition: width .5s var(--ease-out); }
-  .asideMeter small { color: var(--ink-2); font-size: .78rem; font-weight: 700; }
-  .asideTerms { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .asideTerms li { padding: 4px 9px; border-radius: 8px; background: var(--snow-2); box-shadow: inset 0 0 0 1px var(--hairline); font-size: .76rem; font-weight: 700; }
-  .asideList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-  .asideList button {
-    display: grid; gap: 1px; width: 100%; padding: 9px 11px; border: 0; border-radius: 11px; background: transparent; text-align: left; cursor: pointer;
-    transition: background .15s ease;
-  }
-  .asideList button:hover { background: var(--tone-soft); }
-  .asideList strong { font-size: .88rem; line-height: 1.25; }
-  .asideList small { color: var(--muted); font-size: .76rem; font-weight: 600; }
-  .asideAll {
-    display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; cursor: pointer;
-    background: var(--white); color: var(--tone-ink); font-size: .86rem; font-weight: 800;
-    box-shadow: var(--edge), inset 0 0 0 1px var(--hairline), var(--lift-1);
-  }
-  .asideAll:hover { background: var(--tone-soft); }
+  /* Coach messenger owns the full available width; no side information panel. */
+  .coachBody { grid-template-columns: minmax(0, 1fr); }
 
   /* Practice and Cards setup: the start card, and every topic with its real mastery. */
   .quizSetup { grid-template-columns: minmax(280px, 400px) minmax(0, 1fr); gap: 24px; align-items: start; justify-items: stretch; }
@@ -3771,7 +3971,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     border-radius: calc(25px * var(--k));
   }
   .studyGroups:not(.topbarNav) button {
-    min-height: calc(56px * var(--k));
+    min-height: max(44px, calc(56px * var(--k)));
     gap: calc(4px * (1 - var(--tb, 0)));
     border-radius: calc(19px * var(--k));
   }
@@ -3827,7 +4027,534 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .coachActiveStyle em { font-style: normal; color: var(--muted); white-space: nowrap; }
 .coachEmptyStyle { font-size: .88rem; color: var(--ink-2); }
 
+.guideReading {
+  background: #fff; color: var(--ink); overflow-wrap: anywhere;
+  padding: 28px 24px; border: 1px solid var(--edge); border-radius: 16px;
+  display: grid; gap: 14px; max-width: 760px;
+}
+.guideReading h2, .guideReading h3, .guideReading h4 { margin: 0; }
+.guideReading p, .guideReading li { margin: 0; line-height: 1.55; }
+.guideReading a { color: var(--teal, #0f6f6a); }
+.guideActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.guidePrintSheet {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: pre-wrap; border: 0;
+}
+@media (max-width: 420px) {
+  .guideReading { padding: 18px 14px; }
+}
+
+@media print {
+  .appRail, .topbarWrap, .workspaceTopbar, .cmpHost, .studyGroups, .guideActions, .companionSettings, .appShell > aside {
+    display: none !important;
+  }
+  body * { visibility: hidden !important; }
+  .guidePrintSheet {
+    visibility: visible !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    color: #000 !important;
+    background: #fff !important;
+    font: 12pt/1.5 Georgia, "Times New Roman", serif !important;
+  }
+}
+
 @media (max-width: 520px) {
   .studyGuideRefresh { align-items: stretch; flex-direction: column; }
   .studyGuideRefresh .ghostButton { width: 100%; }
+}
+
+/* ---------------------------------------------------------------------------
+   Lessons-first layout. The cursor label, wrapping citations, and Clear / Next
+   are flex:none siblings of the scrolling thread, so a full or empty thread
+   cannot clip them. Safe-area padding and 44px targets hold at 320px and 390px.
+   Companion dock margins move this row aside at either window size.
+   --------------------------------------------------------------------------- */
+.lessonPosition {
+  display: flex; flex: none; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  margin: 0; min-width: 0; max-width: 100%; overflow: visible;
+  padding: 10px max(12px, env(safe-area-inset-left)) 0 max(12px, env(safe-area-inset-right));
+  color: var(--ink); font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere;
+}
+.lessonPositionTopic { min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+.lessonReading { min-width: 0; max-width: 100%; overflow: visible; overflow-wrap: anywhere; }
+.lessonStatus { margin: 0 0 8px; color: var(--ink-2); font-size: 1rem; line-height: 1.4; }
+.lessonCitations, .lessonActions { flex: none; min-width: 0; max-width: 100%; overflow: visible; }
+.lessonCitations { padding: 8px max(12px, env(safe-area-inset-left)) 0 max(12px, env(safe-area-inset-right)); }
+.lessonActions {
+  display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 4;
+  padding: 8px max(12px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
+}
+.roomWorkspace .lessonActions,
+.roomWorkspace .lessonCitations { margin-left: var(--dock-l, 0px); margin-right: var(--dock-r, 0px); }
+.lessonActions .ghostButton { flex: 1 1 8rem; min-width: 44px; min-height: max(44px, 2.75rem); }
+.coachPhoneNav, .chatEraser { display: none; }
+.chatDock { display: contents; }
+/* Coach / Learn reading type can use the desktop space. The messenger
+   toolbar below has one shared geometry across phone, tablet and desktop. */
+@media (min-width: 701px) {
+  .roomDevice .coachChat .studentBubble,
+  .roomDevice .coachChat .answerText,
+  .roomDevice .coachChat .answerBubble p,
+  .roomDevice .coachChat .lessonText,
+  .roomDevice .coachChat .answerText .richText p,
+  .roomDevice .coachChat .answerText .richText li,
+  .roomDevice .coachChat .answerText .richText li > ul,
+  .roomDevice .coachChat .answerText .richText li > ol {
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .roomDevice .coachChat .answerText .richText h1 { font-size: 26px; line-height: 1.25; }
+  .roomDevice .coachChat .answerText .richText h2 { font-size: 22px; line-height: 1.3; }
+  .roomDevice .coachChat .answerText .richText h3,
+  .roomDevice .coachChat .answerText .richText h4 { font-size: 18px; line-height: 1.4; }
+  .roomDevice .coachChat .answerKicker { font-size: 14px; }
+  /* The composer bin replaces the old desktop Clear text button;
+     Previous / Next remain in the lesson action row. */
+  .roomDevice:has(.coachChat) .lessonActions > button[aria-label^="Clear "] { display: none; }
+}
+.roomDevice .chatEraser:focus-visible {
+  outline: 2px solid var(--th-ink, var(--ink)); outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .roomDevice:has(.coachChat) .mhChipBar { align-items: center; }
+  .roomDevice:has(.coachChat) .coachPhoneNav {
+    display: inline-flex; align-items: center; gap: 2px; min-width: 0; max-width: calc(100% - 148px);
+    height: 36px; padding: 2px; border-radius: 999px;
+    background: color-mix(in oklab, var(--th-bar) 55%, var(--white));
+    box-shadow: inset 0 0 0 1px var(--th-line);
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep {
+    display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0;
+    border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer;
+    position: relative;
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep::before {
+    content: ""; position: absolute; inset: -7px;
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep:disabled { opacity: .4; cursor: default; }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle {
+    display: inline-flex; margin: 0; height: 30px; max-width: none; min-width: 0; padding: 0 10px;
+    background: var(--white); box-shadow: 0 1px 2px rgba(20, 27, 45, .12);
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle strong { min-width: 0; }
+  .coachChat > .coachActiveStyle, .coachChat .lessonActions { display: none; }
+}
+.lessonCitations .sourceStack,
+.coachChat .sourceStack {
+  display: flex; flex-wrap: wrap; overflow: visible; max-width: 100%; min-width: 0;
+}
+.lessonCitations .sourceChipLink,
+.coachChat .sourceChipLink {
+  flex: 1 1 12rem; max-width: 100%; min-width: 0; height: auto; white-space: normal;
+  min-height: max(44px, 2.75rem);
+}
+.lessonCitations .sourceChipName,
+.coachChat .sourceChipName,
+.lessonCitations .sourceChipPage,
+.coachChat .sourceChipPage {
+  white-space: normal; overflow: visible; text-overflow: unset; overflow-wrap: anywhere;
+}
+.modeHead .chatModes button { min-height: 44px; }
+.roomDevice:has(.coachChat) .lessonPosition,
+.roomDevice:has(.coachChat) .lessonActions,
+.roomDevice:has(.coachChat) .lessonCitations { flex: none; overflow: visible; }
+@media (max-width: 390px) {
+  .modeSurface[data-layout="lessons"],
+  .coachMode, .coachChat, .chatThread, .chatChips, .lessonReading, .lessonPosition, .lessonActions, .lessonCitations {
+    max-width: 100%; min-width: 0;
+  }
+  .lessonPosition, .lessonActions, .lessonCitations { overflow: visible; }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .lessonActions { display: flex; flex: none; position: relative; z-index: 4; overflow: visible; }
+  .lessonPosition { display: flex; overflow: visible; }
+}
+
+/* PR #172: preserve its compact iMessage-sized accessory geometry on phones;
+   present the SAME topic/lesson chevrons at a full 44px on tablet/desktop.
+   This navigation sits outside .coachRest so Coach's 60% tuck never shrinks
+   its hit targets. The composer still owns the sole Clear action (#204). */
+@media (min-width: 701px) {
+  .roomDevice:has(.coachChat) .mhChipBar {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 10px; min-width: 0;
+    padding: 10px clamp(16px, 3vw, 32px) 2px;
+  }
+  /* Chat / Topics remains in the desktop header, not duplicated below it. */
+  .roomDevice:has(.coachChat) .mhChipBar > .coachTabs { display: none; }
+  .roomDevice:has(.coachChat) .coachPhoneNav {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 52px; max-width: 100%; min-width: 0; padding: 4px;
+    box-sizing: border-box; border-radius: 999px;
+    background: color-mix(in oklab, var(--th-bar) 55%, var(--white));
+    box-shadow: inset 0 0 0 1px var(--th-line);
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep {
+    display: grid; place-items: center; flex: none;
+    width: 44px; height: 44px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent;
+    color: var(--ink); cursor: pointer;
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep svg {
+    width: 20px; height: 20px;
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep:disabled {
+    opacity: .4; cursor: default;
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle {
+    display: inline-flex; align-items: center; flex: 0 1 auto;
+    min-width: 0; max-width: min(28vw, 280px);
+    height: 44px; margin: 0; padding: 0 14px;
+    background: var(--white);
+    box-shadow: 0 1px 2px rgba(20, 27, 45, .12);
+  }
+  .roomDevice:has(.coachChat) .coachPhoneNav .coachActiveStyle strong { min-width: 0; }
+  /* Previous / Next moved into the accessory rail; avoid duplicates in
+     the scaled reading region. Clear stays next to the composer. */
+  .roomDevice:has(.coachChat) .coachChat .lessonActions { display: none; }
+}
+.roomDevice:has(.coachChat) .coachPhoneNav .coachNavStep:focus-visible {
+  outline: 2px solid var(--th-ink, var(--ink)); outline-offset: 2px;
+}
+/* Tablet room width is narrower than desktop because of the sidebar.
+   Relocate Chat / Topics beside the arrow rail rather than letting them
+   overlap the Coach / Learn switch in the shared 82px header. */
+@media (min-width: 701px) and (max-width: 980px) {
+  .roomDevice:has(.coachChat) .modeHead .mhChipRow { display: none; }
+  .roomDevice:has(.coachChat) .mhChipBar {
+    justify-content: space-between; flex-wrap: wrap; row-gap: 8px;
+  }
+  .roomDevice:has(.coachChat) .mhChipBar > .coachTabs { display: inline-flex; }
+}
+/* The style picker is already available within the new arrow rail. Avoid
+   repeating its pill inside the lesson reading panel. */
+@media (min-width: 701px) {
+  .roomDevice:has(.coachChat) .coachChat > .coachActiveStyle { display: none; }
+}
+
+
+/* Coach/Learn wide-header navigation — move the #172/#206 chevrons into
+   the blank header lane, not a separate row under the orange rail.
+   ModeFrame renders this accessory beside (not inside) the scaled modeStrip,
+   preserving 44px targets even when the existing Coach header tucks to 60%.
+   Tablet and phone continue using the original lower accessory rail. */
+.roomDevice:has(.coachChat) .coachHeaderNav { display: none; }
+@media (min-width: 1101px) {
+  .roomDevice:has(.coachChat) .modeFrame:has(> .coachHeaderNav) {
+    position: relative;
+  }
+  /* Reserve an explicit mode-switch width so it cannot claim the navigator's lane. */
+  .roomDevice:has(.coachChat) .modeHead .chatModes[role="group"] {
+    flex: 0 0 280px; width: 280px;
+  }
+  .roomDevice:has(.coachChat) .modeFrame > .coachHeaderNav {
+    position: absolute; z-index: 3;
+    display: inline-flex; align-items: center; justify-content: center;
+    left: clamp(390px, 30%, 470px);
+    top: 19px;
+    height: 44px; max-width: calc(100% - 520px); padding: 0 3px;
+    gap: 4px; border-radius: 999px;
+    background: color-mix(in oklab, var(--th-bar) 55%, var(--white));
+    box-shadow: inset 0 0 0 1px var(--th-line);
+  }
+  .roomDevice:has(.coachChat) .modeFrame > .coachHeaderNav .coachActiveStyle {
+    height: 44px; max-width: min(22vw, 260px);
+  }
+  .roomDevice:has(.coachChat) .coachMode > .mhChipBar { display: none; }
+}
+
+/* The 320px phone cannot fit five 44px hit boxes if the fully compact
+   dock also loses 29% of its width. Preserve the 390px approved geometry;
+   use a wider compact footprint on narrow iPhones only. */
+@media (max-width: 360px) {
+  .roomDevice .studyGroups:not(.topbarNav) {
+    margin-inline: calc(6% * var(--tb, 0));
+  }
+}
+
+/* V1: keep the existing five-section dock out of the software-keyboard's
+   usable viewport. The hook controls this local attribute; no global input
+   state or page styling is changed. It returns when the keyboard closes. */
+@media (max-width: 700px) {
+  .roomDevice .studyGroups[data-keyboard="open"] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* One stable messenger toolbar on every screen. Input height 48px; buttons
+   44px (~8% smaller), with no scaling on hover/focus. Materials is a
+   desktop companion to the existing phone Materials tab. */
+.roomDevice:has(.coachChat) .chatDock {
+  display: grid;
+  grid-template-columns: 44px 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  flex: none;
+  min-width: 0;
+  background: var(--th-bar);
+}
+.roomDevice:has(.coachChat) :is(.chatMaterials, .chatEraser) {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--th-line, var(--hairline));
+  border-radius: 14px;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: none;
+}
+.roomDevice:has(.coachChat) .chatEraser:disabled { opacity: .4; cursor: default; }
+.roomDevice:has(.coachChat) :is(.chatMaterials, .chatEraser):focus-visible {
+  outline: 3px solid var(--th-ink, var(--ink));
+  outline-offset: 2px;
+}
+.roomDevice:has(.coachChat) .chatDock .chatComposer {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+}
+.roomDevice:has(.coachChat) .chatComposer .chatRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.roomDevice:has(.coachChat) .chatComposer .chatRow > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 12px;
+  font-size: 1.0625rem;
+}
+.roomDevice:has(.coachChat) .chatComposer .voiceAnswerControl {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+}
+.roomDevice:has(.coachChat) .chatComposer .voiceMicButton,
+.roomDevice:has(.coachChat) .chatComposer .chatSend {
+  position: static;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  margin: 0;
+  transform: none;
+  border-radius: 14px;
+  transition: none;
+}
+.roomDevice:has(.coachChat) .chatComposer .chatSend:disabled {
+  opacity: .45;
+  transform: none;
+  pointer-events: none;
+}
+.roomDevice:has(.coachChat) .chatComposer .voiceMicButton:focus-visible,
+.roomDevice:has(.coachChat) .chatComposer .chatSend:focus-visible,
+.roomDevice:has(.coachChat) .chatComposer .chatRow > input:focus-visible {
+  outline: 2px solid var(--th-ink, var(--ink));
+  outline-offset: 2px;
+}
+/* Phones already have a Materials tab; avoid squeezing the text field. */
+@media (max-width: 700px) {
+  .roomDevice:has(.coachChat) .chatMaterials { display: none; }
+  .roomDevice:has(.coachChat) .chatDock { grid-template-columns: 44px minmax(0, 1fr); }
+}
+
+/* V2 Materials — reuse the shipped Learn Snow/matte card language.
+   Compact source metadata and evidence stay dominant; secondary actions
+   disclose in place without removing original file access. */
+.materialsPanel .documentRow {
+  background: var(--white);
+  align-items: start;
+}
+.materialsPanel .documentMeta {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.materialsPanel .documentOrigin {
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.materialsPanel .documentMeta > strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.materialsPanel .documentEvidence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.materialsPanel .documentStatusDetail {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: .82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.materialsPanel .documentRow[data-readiness="failed"] .documentStatusDetail,
+.materialsPanel .documentRow[data-readiness="partial"] .documentStatusDetail {
+  color: var(--ink);
+}
+.materialsPanel .documentActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.materialsPanel .documentActions a,
+.materialsPanel .documentActions button,
+.materialsPanel .documentMore > summary,
+.materialsPanel .studyGuideRefresh .ghostButton {
+  min-height: 44px;
+}
+.materialsPanel .documentOpen {
+  background: var(--snow-2);
+}
+.materialsPanel .documentMore {
+  min-width: 0;
+}
+.materialsPanel .documentMore > summary {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--snow-2);
+  font-size: .84rem;
+  font-weight: 700;
+  list-style: none;
+}
+.materialsPanel .documentMore > summary::-webkit-details-marker { display: none; }
+.materialsPanel .documentMore > summary span { transition: transform .15s ease; }
+.materialsPanel .documentMore[open] > summary span { transform: rotate(180deg); }
+.materialsPanel .documentMoreOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+.materialsPanel .documentMoreOptions .danger {
+  padding: 0 12px;
+}
+.materialsPanel .documentMore > summary:focus-visible,
+.materialsPanel .documentActions a:focus-visible,
+.materialsPanel .documentActions button:focus-visible,
+.materialsPanel .studyGuideRefresh button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.materialsPanel .materialsGuideProvenance {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px 14px;
+}
+.materialsPanel .materialsGuideEvidence {
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 700;
+}
+.materialsPanel .materialsGuideStale {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--snow-2);
+  box-shadow: inset 3px 0 var(--tangerine);
+  color: var(--ink);
+  line-height: 1.45;
+}
+.materialsPanel .materialsSourceName {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.materialsPanel .materialsSourceName span {
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.materialsPanel .documentMore[open] { flex-basis: 100%; }
+@media (max-width: 700px) {
+  .materialsPanel .documentActions { width: 100%; }
+  .materialsPanel .documentMore[open] { flex-basis: 100%; }
+  .materialsPanel .documentMoreOptions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .materialsPanel .documentMoreOptions a,
+  .materialsPanel .documentMoreOptions button { justify-content: center; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .materialsPanel .documentMore > summary span { transition: none; }
+}
+
+/* Study Room settings is a bounded, independently scrollable dialog.
+   Keep the final destructive action reachable on short desktop windows and
+   zoomed displays; do not allow the full panel to disappear beneath the app. */
+@media (min-width: 701px) {
+  .topbarWrap .roomSettings {
+    max-height: min(760px, calc(100dvh - 84px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--th-line, var(--hairline)) transparent;
+    padding-bottom: 24px;
+  }
+  .topbarWrap .roomSettings::-webkit-scrollbar { display: block; width: 8px; }
+  .topbarWrap .roomSettings::-webkit-scrollbar-thumb {
+    border-radius: 99px; background: var(--th-line, var(--hairline));
+  }
+  .topbarWrap .roomSettingsHead {
+    position: sticky; top: -18px; z-index: 4;
+    margin: -18px -22px 0; padding: 14px 22px;
+    background: var(--white); border-bottom: 1px solid var(--th-line, var(--hairline));
+  }
+}
+@media (min-width: 701px) and (max-height: 650px) {
+  .topbarWrap .roomSettings { max-height: calc(100dvh - 56px); }
+}
+.guideOutlineOriginal .guideSourceOutline,
+.guideOutlineLongNote .guideSourceOutline {
+  display: grid; gap: 12px; padding: 12px 0;
+  max-width: 68ch;
+}
+.guideSourceOutline > p {
+  margin: 0; padding: 10px 12px;
+  border-left: 3px solid var(--teal);
+  background: color-mix(in oklab, var(--teal) 5%, white);
+  border-radius: 0 9px 9px 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

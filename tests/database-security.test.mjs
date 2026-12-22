@@ -897,6 +897,67 @@ test('forced reindex row claim owns status and cooldown in one DB transition', a
   await assert.rejects(as('authenticated', A, () => db.query(sql, [doc, A, 900])), error => error.code === '42501');
 });
 
+test('Learn mission resumes the saved step and writes no mastery', async () => {
+  // Use a dedicated owned source: earlier topic-map and forced-reindex tests intentionally
+  // deactivate/mutate their shared fixture, which must not affect this security contract.
+  const room = id(1801);
+  const document = id(1811);
+  const chunk = id(1821);
+  const topic = id(1831);
+  await db.query('insert into study_rooms(id,owner_id,title) values($1,$2,$3)', [room, A, 'Mission security fixture']);
+  await db.query(`insert into documents(id,room_id,owner_id,name,mime_type,size_bytes,storage_path,status)
+    values($1,$2,$3,'chapter.pdf','application/pdf',10,$4,'ready')`,
+    [document, room, A, `${A}/${room}/chapter.pdf`]);
+  await db.query(`insert into document_chunks(id,document_id,room_id,owner_id,chunk_index,content,page_number)
+    values($1,$2,$3,$4,0,'Photosynthesis uses sunlight.',2)`, [chunk, document, room, A]);
+  await db.query(`insert into topics(id,room_id,owner_id,title,objective,source_document_ids)
+    values($1,$2,$3,'Photosynthesis','Explain photosynthesis',array[$4::uuid])`, [topic, room, A, document]);
+  const beforeMastery = await one('select mastery_score, status from topics where id=$1', [topic]);
+  const beforeAttempts = Number((await one('select count(*)::int as n from quiz_attempts where room_id=$1', [room])).n);
+  await assert.rejects(as('authenticated', A, () => db.query(
+    `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5)`,
+    [A, room, topic, id(8801), chunk]
+  )), error => error.code === '42501');
+  await as('service_role', null, async () => {
+    const started = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5) as d`,
+      [A, room, topic, id(8801), chunk]
+    )).d;
+    assert.equal(started.mission.phase, 'brief');
+    assert.equal(started.sourceCurrent, true);
+    assert.match(started.source.excerpt, /Photosynthesis/);
+    const replay = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,0,'start',null,$5) as d`,
+      [A, room, topic, id(8801), chunk]
+    )).d;
+    assert.equal(replay.mission.phase, 'brief');
+    assert.equal(Number(replay.mission.revision), Number(started.mission.revision));
+    const shown = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,$5,'advance',null,null) as d`,
+      [A, room, topic, id(8802), started.mission.revision]
+    )).d;
+    assert.equal(shown.mission.phase, 'show');
+    const paused = (await one(
+      `select public.commit_learn_mission($1,$2,$3,$4,$5,'pause',null,null) as d`,
+      [A, room, topic, id(8803), shown.mission.revision]
+    )).d;
+    assert.equal(paused.mission.paused, true);
+    const restored = (await one('select public.read_learn_mission($1,$2) as d', [A, room])).d;
+    assert.equal(restored.mission.phase, 'show');
+    assert.equal(restored.mission.paused, true);
+    assert.equal(Number(restored.mission.revision), Number(paused.mission.revision));
+    assert.equal(restored.source.documentName, 'chapter.pdf');
+  });
+  await assert.rejects(as('service_role', null, () => db.query(
+    'select public.read_learn_mission($1,$2)', [B, room]
+  )), error => error.code === '42501');
+  const afterMastery = await one('select mastery_score, status from topics where id=$1', [topic]);
+  const afterAttempts = Number((await one('select count(*)::int as n from quiz_attempts where room_id=$1', [room])).n);
+  assert.equal(afterMastery.mastery_score, beforeMastery.mastery_score);
+  assert.equal(afterMastery.status, beforeMastery.status);
+  assert.equal(afterAttempts, beforeAttempts);
+});
+
 test('AI admission prunes old windows and completed leases without touching current work', async () => {
   const oldLease = id(99731), newLease = id(99732);
   await as('service_role', null, async () => {

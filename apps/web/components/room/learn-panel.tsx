@@ -1,11 +1,15 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode, type Ref, type UIEvent } from "react";
 import type { Topic } from "@/lib/rooms";
 import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { CitationChips, type Citation } from "./citations";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { RichText } from "./rich-text";
+import { learnOutcomeView, readLearnOutcome, type LearnOutcomeView } from "@/lib/learn-outcome-client";
+import { requestQuietAcknowledgement, type QuietAcknowledgement, type QuietPhase } from "@/lib/quiet-feedback";
+import { mathModelFromPrompt } from "@/lib/math-model";
+import { MathModelView } from "./math-model-view";
 
 /** One formative back-and-forth about a topic. Never scored. */
 type Check = {
@@ -14,13 +18,121 @@ type Check = {
   done: boolean;
 };
 
+/** "Lesson 2 of 6", clamped to the cursor's list. A failed load does not change this. */
+export function lessonPositionLabel(index: number, count: number): string | null {
+  if (!Number.isFinite(count) || count < 1) return null;
+  const position = Math.min(count, Math.max(1, Math.floor(index) + 1 || 1));
+  return `Lesson ${position} of ${count}`;
+}
+
+/** A failed refresh keeps the last successful lesson. A success replaces only that topic. */
+export function retainSuccessfulLesson<T>(current: Record<string, T>, topicId: string, kept: T | null, incoming: T | null): Record<string, T> {
+  if (incoming) return { ...current, [topicId]: incoming };
+  if (current[topicId]) return current;
+  if (kept) return { ...current, [topicId]: kept };
+  return current;
+}
+
+export type LearnSurfaces<L, O, C> = { lesson: L; overview: O; coach: C };
+
+/** Patching one surface returns the other two unchanged. */
+export function keepIndependentSurfaces<L, O, C>(current: LearnSurfaces<L, O, C>, patch: Partial<LearnSurfaces<L, O, C>>): LearnSurfaces<L, O, C> {
+  return {
+    lesson: patch.lesson === undefined ? current.lesson : patch.lesson,
+    overview: patch.overview === undefined ? current.overview : patch.overview,
+    coach: patch.coach === undefined ? current.coach : patch.coach
+  };
+}
+
+/**
+ * Phone lesson chrome: the cursor label, the reading, wrapping citations, and
+ * Clear / Previous / Next. Citations and actions are siblings of the scroller so a full
+ * thread cannot clip them.
+ */
+/** Essential lesson actions stay full-size and do not expand or shrink on hover. */
+export function RestRegion({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={className}>{children}</div>;
+}
+
+export function LessonMobileFrame({
+  mode,
+  label,
+  topicTitle,
+  text,
+  citations,
+  status,
+  onRetry,
+  onClear,
+  onPrevious,
+  onNext,
+  actionsDisabled,
+  threadRef,
+  onScroll,
+  children,
+  dock = null
+}: {
+  mode: "learn" | "coach";
+  label: string | null;
+  topicTitle: string;
+  text: string | null;
+  citations: Citation[];
+  status?: string | null;
+  onRetry?: () => void;
+  onClear: () => void;
+  onPrevious?: () => void;
+  onNext: () => void;
+  actionsDisabled?: boolean;
+  threadRef: Ref<HTMLDivElement>;
+  onScroll: (event: UIEvent<HTMLDivElement>) => void;
+  children: ReactNode;
+  dock?: ReactNode;
+}) {
+  const modeName = mode === "learn" ? "Learn" : "Coach";
+  const nextName = mode === "learn" ? "lesson" : "topic";
+  return (
+    <>
+      {mode === "learn" && label ? (
+        <p className="lessonPosition" data-lesson-label>
+          {label}
+          <span className="lessonPositionTopic">{topicTitle}</span>
+        </p>
+      ) : null}
+      <div className="chatThread" role="log" aria-live="polite" aria-label="Messages" ref={threadRef} onScroll={onScroll}>
+        <div className="lessonReading" data-learn-surface={mode === "learn" ? "lesson" : "practice"} aria-label={`${modeName}, ${topicTitle}`}>
+          {status ? <p className="lessonStatus" role="status">{status}</p> : null}
+          {text && mathModelFromPrompt(text) ? <MathModelView model={mathModelFromPrompt(text)!} /> : null}
+          {text ? <RichText className="lessonText" text={text} /> : null}
+          {onRetry ? <button className="ghostButton" type="button" onClick={onRetry} disabled={actionsDisabled}>Try again</button> : null}
+        </div>
+        {children}
+        <div className="threadEnd" aria-hidden="true" />
+      </div>
+      {citations.length > 0 ? (
+        <div className="lessonCitations">
+          <CitationChips citations={citations} />
+        </div>
+      ) : null}
+      <RestRegion className="coachRest">
+      <div className="lessonActions" data-lesson-actions role="group" aria-label={`${modeName} actions for ${topicTitle}`}>
+        <button className="ghostButton" type="button" disabled={actionsDisabled} aria-label={`Clear ${modeName} for ${topicTitle}`} onClick={onClear}>Clear</button>
+        <button className="ghostButton" type="button" disabled={actionsDisabled || !onPrevious} aria-label={`Previous ${nextName} for ${topicTitle}`} onClick={onPrevious}>Previous</button>
+        <button className="ghostButton" type="button" disabled={actionsDisabled} aria-label={`Next ${nextName} for ${topicTitle}`} onClick={onNext}>Next</button>
+      </div>
+      {dock}
+      </RestRegion>
+    </>
+  );
+}
+
 export function LearnPanel({
   roomId,
   topics,
   hasMaterials,
   onChanged,
   embedded = false,
-  onCoachTopic
+  onCoachTopic,
+  onOpenMaterials,
+  lessonCursor = null
 }: {
   roomId: string;
   topics: Topic[];
@@ -30,9 +142,13 @@ export function LearnPanel({
   embedded?: boolean;
   /** Hand a topic to the Coach chat. */
   onCoachTopic?: (topic: Topic) => void;
+  onOpenMaterials?: () => void;
+  /** Existing Learn cursor. Management does not move it. */
+  lessonCursor?: { index: number; count: number; title: string } | null;
 }) {
   const [openTopicId, setOpenTopicId] = useState<string | null>(null);
-  const [lessons, setLessons] = useState<Record<string, { text: string; citations: Citation[] }>>({});
+  const [lessons, setLessons] = useState<Record<string, { text: string; citations: Citation[]; notice: LearnOutcomeView | null }>>({});
+  const [lessonOutcomes, setLessonOutcomes] = useState<Record<string, LearnOutcomeView>>({});
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,33 +159,76 @@ export function LearnPanel({
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [checkDraft, setCheckDraft] = useState("");
   const [checking, setChecking] = useState(false);
+  const [lessonQuiet, setLessonQuiet] = useState<{ eventKey: string; acknowledgement: Exclude<QuietAcknowledgement, "none">; status: string } | null>(null);
   const gestures = useRef(createGestureBook());
   const [, startTransition] = useTransition();
+
+  function settleLesson(topicId: string, phase: QuietPhase) {
+    const eventKey = `lesson-open:${roomId}:${topicId}`;
+    const decision = requestQuietAcknowledgement({ phase, kind: "lesson-open", eventKey });
+    if (phase !== "success" || decision.acknowledgement === "none" || !decision.status) {
+      setLessonQuiet(null);
+      return;
+    }
+    setLessonQuiet({ eventKey, acknowledgement: decision.acknowledgement, status: decision.status });
+  }
 
   async function open(topic: Topic) {
     const next = openTopicId === topic.id ? null : topic.id;
     setOpenTopicId(next);
-    if (!next || lessons[topic.id]) return;
+    if (!next) {
+      setLessonQuiet(null);
+      return;
+    }
+    if (lessons[topic.id]) return;
 
+    await loadLesson(topic);
+  }
+
+  async function loadLesson(topic: Topic) {
+    const keptLesson = lessons[topic.id] ?? null;
     const body = JSON.stringify({ roomId, topicId: topic.id });
     const attempt = gestures.current.begin(`learn:${topic.id}`, body);
     if (!attempt.started) return;
     setLoadingId(topic.id);
     setError(null);
+    settleLesson(topic.id, "loading");
+    setLessonOutcomes((current) => {
+      const next = { ...current };
+      delete next[topic.id];
+      return next;
+    });
     try {
       const response = await fetch("/api/learn", { method: "POST", headers: operationHeaders(attempt.id), body });
       gestures.current.finish(`learn:${topic.id}`, response.status);
       const payload = await response.json();
+      const outcome = readLearnOutcome(payload?.outcome);
+      if (outcome && outcome.kind !== "ready" && outcome.kind !== "partial_coverage") {
+        const view = learnOutcomeView(outcome);
+        if (view) setLessonOutcomes((current) => ({ ...current, [topic.id]: view }));
+        setLessons((current) => retainSuccessfulLesson(current, topic.id, keptLesson, null));
+        settleLesson(topic.id, "error");
+        return;
+      }
       if (response.status === 202 || response.status === 409 || !response.ok) {
         throw new Error(payload.error || "Could not build that lesson.");
       }
-      setLessons((current) => ({
-        ...current,
-        [topic.id]: { text: payload.explanation, citations: payload.citations ?? [] }
+      if (typeof payload.explanation !== "string" || !payload.explanation.trim()) {
+        throw new Error("Could not build that lesson. Please try again.");
+      }
+      setLessons((current) => retainSuccessfulLesson(current, topic.id, keptLesson, {
+        text: payload.explanation,
+        citations: Array.isArray(payload.citations) ? payload.citations : [],
+        notice: typeof payload.coverageLimitation === "string" && payload.coverageLimitation.trim()
+          ? { title: "Some pages need attention", message: payload.coverageLimitation, action: "materials" }
+          : outcome ? learnOutcomeView(outcome) : null
       }));
+      settleLesson(topic.id, "success");
     } catch (learnError) {
       gestures.current.abort(`learn:${topic.id}`);
+      setLessons((current) => retainSuccessfulLesson(current, topic.id, keptLesson, null));
       setError(learnError instanceof Error ? learnError.message : "Something went wrong.");
+      settleLesson(topic.id, "error");
     } finally {
       setLoadingId(null);
     }
@@ -304,14 +463,23 @@ export function LearnPanel({
           <span aria-hidden="true">→</span>
         </button>
         {!hasMaterials && <small className="hintText">Add and process a document first.</small>}
+        {!hasMaterials && onOpenMaterials && <button className="ghostButton" type="button" onClick={onOpenMaterials}>Open Materials</button>}
       </div>
     );
   }
 
+  const cursorLabel = lessonCursor ? lessonPositionLabel(lessonCursor.index, lessonCursor.count) : null;
+
   return (
     <div className="learnMode">
+      {cursorLabel && (
+        <p className="lessonPosition" data-lesson-label>
+          {cursorLabel}
+          <span className="lessonPositionTopic">{lessonCursor?.title}</span>
+        </p>
+      )}
       <div className="learnHeader">
-        <p className="phSub topicsLead">{topics.length} {topics.length === 1 ? "topic" : "topics"} from your study guide.{embedded ? " Open one for a lesson." : ""}</p>
+        <p className="phSub topicsLead">{topics.length} {topics.length === 1 ? "topic" : "topics"} from your study guide.{embedded ? " Manage them here. The lesson cursor stays in Learn." : ""}</p>
         <div className="learnHeaderActions">
           <button
             className="ghostButton"
@@ -350,6 +518,7 @@ export function LearnPanel({
         {topics.map((topic, index) => {
           const isOpen = openTopicId === topic.id;
           const lesson = lessons[topic.id];
+          const lessonOutcome = lessonOutcomes[topic.id];
           const check = checks[topic.id];
 
           return (
@@ -403,10 +572,41 @@ export function LearnPanel({
 
                   {loadingId === topic.id && <p className="hintText">Reading your materials…</p>}
 
+                  {lessonQuiet?.eventKey === `lesson-open:${roomId}:${topic.id}` && lessonQuiet.status && (
+                    <div className="lessonProgressRow" data-quiet={lessonQuiet.acknowledgement}>
+                      <p className="quietStatus" role="status">{lessonQuiet.status}</p>
+                    </div>
+                  )}
+
+                  {lessonOutcome && (
+                    <div className="formNotice" role="status">
+                      <strong>{lessonOutcome.title}</strong>
+                      <p>{lessonOutcome.message}</p>
+                      {lessonOutcome.action === "retry" && (
+                        <button className="ghostButton" type="button" onClick={() => void loadLesson(topic)} disabled={loadingId === topic.id}>Try again</button>
+                      )}
+                      {lessonOutcome.action === "see_topics" && (
+                        <button className="ghostButton" type="button" onClick={() => setOpenTopicId(null)}>See topics</button>
+                      )}
+                      {lessonOutcome.action === "materials" && onOpenMaterials && (
+                        <button className="ghostButton" type="button" onClick={onOpenMaterials}>Open Materials</button>
+                      )}
+                    </div>
+                  )}
+
                   {lesson && (
                     <>
+                      {lesson.notice && (
+                        <div className="formNotice" role="status">
+                          <strong>{lesson.notice.title}</strong>
+                          <p>{lesson.notice.message}</p>
+                          {onOpenMaterials && <button className="ghostButton" type="button" onClick={onOpenMaterials}>Open Materials</button>}
+                        </div>
+                      )}
                       <RichText className="lessonText" text={lesson.text} />
-                      <CitationChips citations={lesson.citations} />
+                      <div className="lessonCitations">
+                        <CitationChips citations={lesson.citations} />
+                      </div>
                       {onCoachTopic && (
                         <button className="buttonPrimary coachThisTopic" type="button" onClick={() => onCoachTopic(topic)}>
                           Coach me on this <span aria-hidden="true">→</span>

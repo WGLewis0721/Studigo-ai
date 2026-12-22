@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { deleteRoomAction, renameRoomAction, type RoomFormState } from "@/lib/actions/rooms";
 import type { StudyRoom } from "@/lib/rooms";
 import { RoomColorPicker } from "./room-color-picker";
 import { RoomCompanionSettings } from "@/components/companion/companion";
+import { gaugeLabel, readGauge, writeGauge } from "@/lib/accuracy-bar";
+import "./phase3-rooms.css";
 
 function SaveButton() {
   const { pending } = useFormStatus();
@@ -18,14 +20,44 @@ function SaveButton() {
 
 export function RoomSettings({ room, onClose, closing = false }: { room: StudyRoom; onClose: () => void; closing?: boolean }) {
   const [state, formAction] = useActionState<RoomFormState, FormData>(renameRoomAction, {});
+  const [gauge, setGauge] = useState(50);
+  const dialogRef = useRef<HTMLElement>(null);
+  useEffect(() => { setGauge(readGauge(room.id)); }, [room.id]);
+  useEffect(() => {
+    const invoker = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
+    )).filter((element) => element.getClientRects().length > 0);
+    // Desktop hides the phone's Done button; focus the first visible control.
+    (controls()[0] ?? dialog).focus({ preventScroll: true });
+    function containFocus(event: KeyboardEvent) {
+      if (event.key !== "Tab") return;
+      const items = controls();
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first) { event.preventDefault(); dialog?.focus(); return; }
+      if (!dialog?.contains(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener("keydown", containFocus);
+    return () => {
+      document.removeEventListener("keydown", containFocus);
+      if (invoker?.isConnected) invoker.focus({ preventScroll: true });
+    };
+  }, []);
 
   return (
-    <section className="roomSettings" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
+    <section ref={dialogRef} tabIndex={-1} className="roomSettings" data-state={closing ? "closing" : "open"} role="dialog" aria-modal="true" aria-labelledby="room-settings-title">
       <div className="roomSettingsHead">
-        <div><span className="tinyLabel">ROOM SETTINGS</span><strong id="room-settings-title">Study Room</strong></div>
+        <div><span className="tinyLabel">YOUR LEARNING SPACE / CONTROLS</span><strong id="room-settings-title">Study Room settings</strong></div>
         <button type="button" onClick={onClose}>Done</button>
       </div>
       <form className="settingsForm" action={formAction}>
+        <p className="roomSettingsIntro">Set up this room your way. Apply saves the room details and explanation level; answer temperature and companion preferences use their own controls.</p>
         <input type="hidden" name="roomId" value={room.id} />
         <div className="settingsFields">
           <label className="field">
@@ -48,6 +80,33 @@ export function RoomSettings({ room, onClose, closing = false }: { room: StudyRo
               <option value="deeper">Deeper: more precise, assumes the basics</option>
             </select>
           </label>
+          <div className="accuracyGauge">
+            <span>Answer temperature <small>(this Study Room)</small></span>
+            <div className="accuracyGaugeEnds"><span>Cold · 50%</span><strong>{gaugeLabel(gauge)}</strong><span>Hot · 100%</span></div>
+            <input
+              name="gauge"
+              aria-label="Answer temperature for this Study Room"
+              type="range"
+              min={50}
+              max={100}
+              step={1}
+              value={gauge}
+              aria-valuemin={50}
+              aria-valuemax={100}
+              aria-valuenow={gauge}
+              aria-valuetext={gaugeLabel(gauge)}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setGauge(next);
+                writeGauge(room.id, next);
+              }}
+            />
+            <small>
+              {gauge >= 90
+                ? "Hot: the answer has to cover about 90–100% of the idea. Coach rejects an incomplete answer and corrects the whole thing. The words do not have to match."
+                : `Cold to warm: about ${gauge}% of the idea is enough. Coach accepts the part you got and fills in the rest. The words do not have to match.`}
+            </small>
+          </div>
           <label className="field">
             <span>Test date</span>
             <input

@@ -1,5 +1,8 @@
 "use client";
 
+import "./phase3-foundation.css";
+import "./materials-source.css";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -41,6 +44,7 @@ const MODES = [
 ] as const;
 
 type Mode = (typeof MODES)[number]["id"];
+const foundationUi = process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1";
 
 /** The header's switch has narrow segments, so a few modes use a shorter name there. */
 const headerName = (item: (typeof MODES)[number]) => ("short" in item ? item.short : item.name);
@@ -63,7 +67,10 @@ function SectionNav({ current, onSelect, className, navRef }: { current: string;
   return (
     <nav ref={navRef} className={className ? `studyGroups ${className}` : "studyGroups"} aria-label="Study Room sections">
       {GROUPS.map((group) => (
-        <button key={group.name} type="button" data-tone={group.tone} aria-current={current === group.name ? "page" : undefined} onClick={() => onSelect(group.modes[0])}>
+        <button key={group.name} type="button" data-tone={group.tone}
+          aria-label={group.name} title={group.name}
+          aria-current={current === group.name ? "page" : undefined}
+          onClick={() => onSelect(group.modes[0])}>
           <span className="studyGroupIcon" aria-hidden="true"><ModeGlyph name={group.icon} size={24} /></span>
           <span className="studyGroupLabel">{group.name}</span>
         </button>
@@ -78,7 +85,10 @@ export function RoomWorkspace({
   topics,
   readiness,
   initialMode,
-  evidence, planEvents, asOf
+  evidence, planEvents, asOf,
+  phase3Learn = false,
+  explorePreview = false,
+  phase3FoundationUi
 }: {
   room: StudyRoom;
   documents: StudyDocument[];
@@ -88,15 +98,25 @@ export function RoomWorkspace({
   evidence: PracticeEvidence[];
   planEvents: PlanEvent[];
   asOf: number;
+  phase3Learn?: boolean;
+  /** Synthetic journal preview only, never enabled on authenticated room routes. */
+  explorePreview?: boolean;
+  /** Optional server-scoped override; omitted by development fixtures. */
+  phase3FoundationUi?: boolean;
 }) {
   const router = useRouter();
   const coaching = useCoachPreferences(room);
-  const readyDocuments = documents.filter((document) => document.status === "ready");
+  const foundationEnabled = phase3FoundationUi ?? foundationUi;
+  const readyDocuments = documents.filter((document) => document.status === "ready" || document.status === "partial");
   const defaultMode: Mode = readyDocuments.length ? "coach" : "materials";
   const [mode, setMode] = useState<Mode>(
     MODES.some((item) => item.id === initialMode) ? (initialMode as Mode) : initialMode === "ask" || initialMode === "learn" ? "coach" : defaultMode
   );
-  const [coachView, setCoachView] = useState<"chat" | "topics">(initialMode === "learn" ? "topics" : "chat");
+  const [requestedChat, setRequestedChat] = useState<{ mode: "learn" | "coach"; nonce: number }>({
+    mode: initialMode === "learn" ? "learn" : "coach",
+    nonce: 0
+  });
+  const [coachView, setCoachView] = useState<"chat" | "topics">("chat");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsClosing, setSettingsClosing] = useState(false);
   const closeTimer = useRef(0);
@@ -120,10 +140,11 @@ export function RoomWorkspace({
     return () => window.removeEventListener("keydown", onKey);
   }, [settingsOpen, closeSettings]);
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-  // On wide screens the page scrolls inside the room frame, so a new page (or Coach's
-  // Chat/Topics switch) starts at the top instead of keeping the last page's scroll.
+  // Wide screens scroll inside the room. Phones scroll the document on every
+  // page except Coach, which pins its own chat to the viewport.
   useEffect(() => {
     if (surfaceRef.current) surfaceRef.current.scrollTop = 0;
+    if (window.matchMedia("(max-width: 700px)").matches) window.scrollTo(0, 0);
   }, [mode, coachView]);
   const [theme] = useRoomTheme(room.id);
   const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
@@ -151,23 +172,29 @@ export function RoomWorkspace({
   useEffect(() => { companionThinking(mascotState === "thinking"); }, [mascotState, companionThinking]);
   function navigate(target: NavTarget, topicId: string | null = null) {
     const nextMode: Mode = target === "ask" || target === "learn" ? "coach" : target;
-    if (target === "learn") setCoachView("topics");
-    if (target === "ask") setCoachView("chat");
+    if (target === "learn" || target === "ask" || target === "coach") {
+      setRequestedChat((current) => ({ mode: target === "learn" ? "learn" : "coach", nonce: current.nonce + 1 }));
+    }
+    if (target === "learn" || target === "ask") setCoachView("chat");
     setFocusTopicId(topicId);
     setMode(nextMode);
     if (nextMode === "cram") setCramStarted(true);
-    window.history.replaceState(null, "", `${window.location.pathname}?mode=${target}`);
+    // Preserve legitimate room URL state without reviving the retired Guided Learn gate.
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set("mode", target);
+    nextUrl.searchParams.delete("guided");
+    window.history.replaceState(window.history.state, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
   }
   function startPlannedAction(action: StudyAction) { navigate(action.mode, action.topicId); }
 
 
   return (
-    <div className="roomDevice" data-shell={theme} data-tone={theme}>
+    <div className="roomDevice" data-shell={theme} data-tone={theme} data-ui={foundationEnabled ? "phase3" : undefined}>
     <div className="roomWorkspace" data-tone={mode} ref={workspaceRef}>
       <div className="topbarWrap">
       <header className="workspaceTopbar">
         <Link className="roomBackButton" href="/app" aria-label="All rooms">
-          <span aria-hidden="true">‹</span>
+          <span aria-hidden="true">{foundationEnabled ? "←" : "‹"}</span>
         </Link>
         <div className="workspaceTitle roomTitleBlock">
           <i className="roomGem roomGemLarge" data-tone={theme} aria-hidden="true" />
@@ -181,10 +208,12 @@ export function RoomWorkspace({
         </div>
         <SectionNav className="topbarNav" current={currentGroup.name} onSelect={(next) => navigate(next)} />
         <div className="topbarRight">
-          <span className="sourceCount">
+          {foundationEnabled ? <button type="button" className="sourceCount" onClick={() => navigate("materials")} aria-label={`Open Materials: ${readyDocuments.length} of ${documents.length} sources ready`}>
+            {readyDocuments.length} of {documents.length} {documents.length === 1 ? "source" : "sources"} ready
+          </button> : <span className="sourceCount" aria-label={`${readyDocuments.length} of ${documents.length} sources ready`}>
             {readyDocuments.length} of {documents.length}{" "}
             {documents.length === 1 ? "source" : "sources"} ready
-          </span>
+          </span>}
           <StudyGuideDownloadButton roomId={room.id} />
           <button
             className="iconButton"
@@ -223,9 +252,9 @@ export function RoomWorkspace({
 
       <CompanionContext.Provider value={companion.api}>
       <HeaderSlots.Provider value={slots}>
-      <div ref={surfaceRef} className={coachFramed ? "modeSurface modeSurfaceFramed" : "modeSurface"}>
+      <div ref={surfaceRef} className={coachFramed ? "modeSurface modeSurfaceFramed" : "modeSurface"} data-layout={coachFramed ? "lessons" : undefined}>
         {mode === "materials" && (
-          <MaterialsPanel roomId={room.id} documents={documents} onChanged={refresh} />
+          <MaterialsPanel roomId={room.id} documents={documents} topics={topics} onChanged={refresh} phase3FoundationUi={foundationEnabled} />
         )}
         {mode === "coach" && (
           <CoachPanel
@@ -235,15 +264,20 @@ export function RoomWorkspace({
             topics={topics}
             areas={areas}
             onOpenMaterials={() => setMode("materials")}
+            onOpenPractice={(topicId) => navigate("quiz", topicId)}
             view={coachView}
             onViewChange={setCoachView}
             focusTopicId={focusTopicId}
             onClearFocus={() => setFocusTopicId(null)}
             onTopicsChanged={refresh}
+            phase3Learn={phase3Learn}
+            explorePreview={explorePreview}
+            requestedChat={requestedChat}
           />
         )}
         {mode === "quiz" && (
           <QuizPanel key={focusTopicId ?? "all"}
+            phase3Ui={foundationEnabled}
             roomId={room.id}
             topics={topics}
             hasMaterials={readyDocuments.length > 0}
@@ -262,6 +296,7 @@ export function RoomWorkspace({
         )}
         {mode === "mastery" && (
           <MasteryPanel
+            onOpenMaterials={()=>navigate("materials")}
             calibration={calibration}
             topics={topics}
             readiness={readiness}
@@ -273,8 +308,8 @@ export function RoomWorkspace({
         )}
         {mode === "weak" && <WeakAreasPanel areas={areas} onStudy={(next,id)=>navigate(next,id)}/>}
         {mode === "test" && <PracticeTestPanel roomId={room.id} topicCount={topics.length} topics={topics} onGraded={refresh} onReviewTopic={id=>navigate("learn",id)}/>}
-        {mode === "plan" && <StudyPlanPanel roomId={room.id} days={plan} testDate={room.test_date} onStart={startPlannedAction} onChanged={refresh} onSetDate={()=>setSettingsOpen(true)}/>}
-        {(mode === "cram" || cramStarted) && <div hidden={mode!=="cram"}><CramPanel roomId={room.id} topics={topics} areas={areas} testDate={room.test_date} onChanged={refresh}/></div>}
+        {mode === "plan" && <StudyPlanPanel roomId={room.id} days={plan} testDate={room.test_date} hasTopics={topics.length>0} asOf={asOf} onOpenMaterials={()=>navigate("materials")} onStart={startPlannedAction} onChanged={refresh} onSetDate={()=>setSettingsOpen(true)}/>}
+        {(mode === "cram" || cramStarted) && <div hidden={mode!=="cram"}><CramPanel phase3Ui={foundationEnabled} roomId={room.id} topics={topics} areas={areas} testDate={room.test_date} onChanged={refresh}/></div>}
 
       </div>
       </HeaderSlots.Provider>

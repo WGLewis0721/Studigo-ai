@@ -1,5 +1,11 @@
 # Studigo Design System — Personal Learning Device (V2)
 
+> **Foundation, independent of aesthetic direction:** [Foundational UX and web-design principles](ux/FOUNDATIONAL_UX_PRINCIPLES.md) are required on every surface and viewport. Unity, balance, hierarchy, contrast, emphasis, scale, repetition and relevant Laws of UX apply **even if colors, animation, art or brand expression change**. They are the structural foundation, not a mood board. Accessibility, privacy and grounded learning-state integrity are non-negotiable. [Reconciled asset inventory](../design/README.md) distinguishes shipped work from prototype branches.
+
+> **Official wordmark (approved 2026-10-17):** `apps/web/public/brand/studigo-official-wordmark.svg`. The wordmark uses orange **STUDI** and flame, teal **GO**, with its distinctive rounded lettering. This is a transparent traced-vector cleanup of the owner-supplied image, not the original editable design file. Reuse `StudigoWordmark` for public, auth, and signed-in branding; do not substitute typed text or use the companion illustration as the wordmark. Keep the independent orange dragon mascot for companion interactions and small-space identity.
+
+> **Official visual source of truth:** [Studigo Official Brand Board](brand/STUDIGO_OFFICIAL_BRAND_BOARD.png), approved 2026-10-14. This document supplies the detailed implementation rules and token definitions. Keep both aligned when visual direction changes.
+
 > Supersedes **WebForge V1** ("living study field guide"). V1's product rules —
 > product before marketing, tangible citations, spatial mastery, a subordinate
 > companion, recognizable provider sign-in — carry forward unchanged. Its
@@ -174,6 +180,8 @@ never changes inside a room; the tone changes with every mode.
 
 Tokens: `--edge`, `--recess`, `--gloss`, `--gloss-key`, `--lift-1/2/3`.
 
+The guide preview (`.guideReading`) is a matte white reading surface. It uses semantic headings, generous spacing, and `overflow-wrap: anywhere` so long terms and source links wrap at a compact width. Source links open the stored block. Rendering the preview does not generate text.
+
 ## Geometry
 
 - Radii: `8 · 12 · 16 · 22 · 30 · 40`. Nest concentrically (inner = outer − padding).
@@ -322,14 +330,19 @@ the app); "Start studying for free" goes to `/signup`.
   worksheets = dandelion, slides = grape, notes = kiwi, textbook = teal).
   Each has a text status (Ready / Reading / Queued / Needs attention).
 - **Ask/Coach**: graphite student bubbles, white answers with a teal
-  "from your materials" or tangerine "not in your materials" label, a capsule
-  composer with a round send key.
-- **Quiz**: one question on a white stage; answers are keys with letter caps;
+  "from your materials" or tangerine "not in your materials" label. The docked
+  Coach/Learn messenger adopts the mobile bar at every width: circular Clear,
+  flexible capsule input, optional speech key, Send, all aligned in one 44px
+  row with 8px dock padding. Speech/Send retain the approved 14px key radius;
+  empty Send remains visible so typing does not shift the field. Tight layouts
+  place the companion above the bar rather than shrinking the writing space.
+- **Quiz / Practice test**: one native radio group on a matte white stage, shared through `AnswerChoices`; answers are keys with letter caps and visible focus. Arrow keys change the selection; choosing does not submit a full test. Quiz confidence retains the existing legacy submit behavior when the foundation flag is off;
+  activity position is shown by `ActivityProgress`, separately from earned learning evidence;
   confidence keys carry a 1–3 bar meter; after grading, choices say
   "✓ Correct answer" / "✕ Your answer" in text.
 - **Flashcards**: a card with a deck beneath it and a real flip.
-- **Mastery**: a dark readout (ring), stat wells, calibration, next practice,
-  and every topic as a **tile map** with a fill level.
+- **Progress**: a dark topic-coverage readout (practiced topics / current topics), stat wells, calibration, next practice and a topic tile map. Canonical stage labels are evidence, not percentages; legacy practice scores are labeled. Graded answer counts exclude self-rated flashcards. “Where these numbers come from” explains the persisted sources.
+- **Plan**: Today opens first; later days are native disclosures. Marking an action done records plan bookkeeping only. Start opens the existing learning activity.
 
 ### Authentication
 
@@ -360,6 +373,11 @@ phones. Launch order: Google, Apple, Microsoft, then email under a divider.
   keys as equal columns with the icon above the label); marketing floats
   reposition inside the device; shell-picker names collapse to swatches
   (accessible names kept).
+- **Lessons on a phone:** Learn shows the cursor label (Lesson 2 of 6), the
+  lesson, and Clear, Next, and wrapping citations. Those controls stay at least
+  44px with safe-area padding and are not clipped when the thread is empty.
+  Focus names the mode and the topic. The companion, at either size, stays off
+  the composer and that action row. One scope picker remains; Coach stays practice.
 
 ## Accessibility
 

@@ -56,29 +56,29 @@ Inspection establishes source-level implementation boundaries. No new applicatio
 | ID | Priority | Deliverable | User-facing gain | Dependencies | Status |
 |---|---|---|---|---|---|
 | C01 | P0 | Complete mode-owned chat state | Drafts, loading, errors, and scrolling stay with their chat | PR #102 head | NOT STARTED |
-| C02 | P0 | Safe Clear with server surface identity | Start fresh in one mode without losing progress | C01 | NOT STARTED |
-| C03 | P0 | Independent topic navigation | Visit every chosen topic in each mode | C02 | NOT STARTED |
-| C04 | P0 | Typed Learn outcomes and recovery | Honest errors instead of false missing-material replies | — | NOT STARTED |
-| C05 | P0 | Contextual Learn retrieval | Short follow-ups and known terms use the current topic | C04 | NOT STARTED |
-| C06 | P0 | Enumerated unit overview | Every selected topic has a supported section or explicit gap | C03, C05 | NOT STARTED |
+| C02 | P0 | Safe Clear with server surface identity | Start fresh in one mode without losing progress | C01 | DONE |
+| C03 | P0 | Independent topic navigation | Visit every chosen topic in each mode | C02 | DONE |
+| C04 | P0 | Typed Learn outcomes and recovery | Honest errors instead of false missing-material replies | — | DONE |
+| C05 | P0 | Contextual Learn retrieval | Short follow-ups and known terms use the current topic | C04 | DONE |
+| C06 | P0 | Enumerated unit overview | Every selected topic has a supported section or explicit gap | C03, C05 | DONE |
 | C07 | P0 | Quality-driven page recovery | Scans retain readable definitions and reading order | — | FUNCTIONAL PASS ON PREVIEW — SEC RELEASE GATE OPEN |
-| C08 | P0 | Page coverage and partial-source handling | Unreadable pages are identified; readable pages remain useful | C04, C07 | NOT STARTED |
-| C09 | P0 | Atomic reindex publication | A failed refresh keeps the previous usable index | — | NOT STARTED |
-| C10 | P0 | All-source topic composition | Added notes enrich lessons without replacing teacher scope | C09 | NOT STARTED |
-| C11 | P0 | Independent multi-file intake | File B uploads while file A is still being read | — | NOT STARTED |
-| C12 | P1 | Versioned normalized source blocks | Lessons and guides retain exact source locations | C08, C09 | NOT STARTED |
-| C13 | P1 | Durable ingestion admission/status | Queued work and retries survive a closed page | C09, C11 | NOT STARTED |
-| C14 | P1 | Resumable bounded ingestion runner | Reading resumes after interruption without redoing finished work | C12, C13 | NOT STARTED |
-| C15 | P1 | Grounded educational content edition | Definitions, explanations, examples, practice and answers | C10, C12 | NOT STARTED |
-| C16 | P1 | Automatic build/rebuild lifecycle | Guide readiness and update availability are clear | C14, C15 | NOT STARTED |
-| C17 | P1 | Readable study-guide preview | Read the composed guide and inspect its citations in-app | C15 | NOT STARTED |
-| C18 | P1 | Student-ready PDF | Readable print layout with intact Unicode and complete sentences | C15 | NOT STARTED |
-| C19 | P1 | Editable Word export | Edit the same guide in Word | C15 | NOT STARTED |
-| C20 | P1 | Restore active threads on reload | Return to the correct lesson/Coach conversation | C03 | NOT STARTED |
-| C21 | P1 | Mobile lessons and accessible controls | Progress, Clear, Next and citations work on iPhone/iPad | C06, C08, C17, C20 | NOT STARTED |
-| C22 | P1 | Export save/share actions | Save or share actual PDF/Word files on mobile | C17, C18, C19 | NOT STARTED |
-| C23 | P2 | Quiet companion/progress feedback | Brief, optional feedback without interrupting learning | C21 | NOT STARTED |
-| C24 | P0 | Cross-surface source revision invalidation | Replaced/deleted source facts stop being taught as current | C06, C10, C16, C18, C19, C20 | NOT STARTED |
+| C08 | P0 | Page coverage and partial-source handling | Unreadable pages are identified; readable pages remain useful | C04, C07 | DONE |
+| C09 | P0 | Atomic reindex publication | A failed refresh keeps the previous usable index | — | DONE |
+| C10 | P0 | All-source topic composition | Added notes enrich lessons without replacing teacher scope | C09 | DONE |
+| C11 | P0 | Independent multi-file intake | File B uploads while file A is still being read | — | DONE |
+| C12 | P1 | Versioned normalized source blocks | Lessons and guides retain exact source locations | C08, C09 | DONE |
+| C13 | P1 | Durable ingestion admission/status | Queued work and retries survive a closed page | C09, C11 | DONE |
+| C14 | P1 | Resumable bounded ingestion runner | Reading resumes after interruption without redoing finished work | C12, C13 | DONE |
+| C15 | P1 | Grounded educational content edition | Definitions, explanations, examples, practice and answers | C10, C12 | DONE |
+| C16 | P1 | Automatic build/rebuild lifecycle | Guide readiness and update availability are clear | C14, C15 | DONE |
+| C17 | P1 | Readable study-guide preview | Read the composed guide and inspect its citations in-app | C15 | DONE |
+| C18 | P1 | Student-ready PDF | Readable print layout with intact Unicode and complete sentences | C15 | DONE |
+| C19 | P1 | Editable Word export | Edit the same guide in Word | C15 | DONE |
+| C20 | P1 | Restore active threads on reload | Return to the correct lesson/Coach conversation | C03 | DONE |
+| C21 | P1 | Mobile lessons and accessible controls | Progress, Clear, Next and citations work on iPhone/iPad | C06, C08, C17, C20 | DONE |
+| C22 | P1 | Export save/share actions | Save or share actual PDF/Word files on mobile | C17, C18, C19 | DONE |
+| C23 | P2 | Quiet companion/progress feedback | Brief, optional feedback without interrupting learning | C21 | DONE |
+| C24 | P0 | Cross-surface source revision invalidation | Replaced/deleted source facts stop being taught as current | C06, C10, C16, C18, C19, C20 | DONE |
 
 ### Parallel lanes and ownership
 
@@ -551,30 +551,30 @@ The queue starts at NOT STARTED. Dependency waits are represented by task IDs; m
 
 | ID | State | Final commit / PR | Acceptance evidence / checks used | Integrated commit or blocker |
 |---|---|---|---|---|
-| C01 | DONE | `455573f` implementation, `d72edcc` CI repair / [PR #104](https://github.com/WGLewis0721/Studigo-ai/pull/104) | 3/3 manual checks PASS under Node 22: four switches preserved two drafts/transcripts and per-mode scroll; delayed Learn/Coach chunks, loading and error stayed in the original mode; pending Coach switch made no extra AI request or evidence write in the synthetic fixture; web typecheck passed. Automatic CI passed after the stale source assertion was updated. | Accepted for integration; no production or database verification claimed. |
-| C02 | NOT STARTED | — | — | — |
-| C03 | NOT STARTED | — | — | — |
-| C04 | NOT STARTED | — | — | — |
-| C05 | NOT STARTED | — | — | — |
-| C06 | NOT STARTED | — | — | — |
+| C01 | DONE | `455573f` implementation, `d72edcc` CI repair / [PR #104](https://github.com/WGLewis0721/Studigo-ai/pull/104); fixture chat-height scope follows | 2026-10-14 recheck, 3 executions: two-mode FAIL before assertions because unscoped flex collapsed `/dev/study` chat to 0px; after scoping that flex to the app shell, two-mode PASS and pending-Coach PASS. Web typecheck not re-run. Original Node 22 typecheck and CI remain the type evidence. | Behavior reconfirmed on integration; no production or database verification claimed. |
+| C02 | DONE | pglite receipt on this branch | Archiving a Coach chat leaves the receipt completed, the message stored, and mastery at 72. A second archive is a no-op. Wrong owner, room, surface, and legacy null surface are refused before a provider call. Web typecheck PASS. The old Docker receipt check is replaced by this disposable Postgres receipt. | Not merged. |
+| C03 | DONE | cursor on this branch | Six selected topics are visited in order. Learn advancing leaves the Coach cursor at the first topic. The last topic does not wrap, one topic asks for more, and a removed topic is named. Leaving a pending challenge keeps mastery at 40 and writes no grade. Web typecheck PASS. | Not merged. |
+| C04 | DONE | `12ee8bc` implementation / [PR #115](https://github.com/WGLewis0721/Studigo-ai/pull/115) | Manual 3/3: eight-kind outcome/recovery table and stale-topic fail-closed PASS; cited JSON/SSE legacy-field compatibility PASS; web typecheck initially failed on a test-only narrowing error, corrected before commit. Automatic Node 22 CI run `38611411725` passed typecheck, tests and build on `12ee8bc`; postgres-multisession passed. RLS-scoped reads, no mastery/admission changes; no live provider claim. | Focused PR to current main `1b095aaf` awaits review; no merge or production enablement. |
+| C05 | DONE | `5d1afd7` / [PR #123](https://github.com/WGLewis0721/Studigo-ai/pull/123) | 3/3 on integration `277bf39`: known legislative-branch definition cites the laws passage; Help stays on the user question and a fabricated army claim returns `no_relevant_evidence`; web typecheck PASS. No provider call or cutoff change. | Targets integration. Not merged. #117 is the earlier stack and is not the integration PR. |
+| C06 | DONE | overview on this branch | Six topics produce six ordered sections. Five stay supported when one has no evidence. A foreign id and a one-topic request make zero retrieval or provider calls. The Learn chip calls the explicit overview operation. Web typecheck PASS. | Not merged. |
 | C07 | BLOCKED | `a23be3e`, `383e14f` implementation / [draft PR #107](https://github.com/WGLewis0721/Studigo-ai/pull/107) | Clean PDF and synthetic selection checks passed; incomplete OCR response acceptance was reproduced before and rejected after `383e14f`; Node 22 web typecheck passed. Original image-only scan already selects all three pages for OCR, but actual OCR output, indexed page facts, and Learn retrieval were not verified. | Required protection is absent from integration: draft PR #98 head `2aefe6e` (atomic admission/receipt primitives and `20261008100000_ai_resource_admission.sql`) plus stacked draft PR #99 head `493ea893` (expensive-route coverage) are unmerged and unaccepted. Staging still needs the migration, server-only IP hash secret, eight explicit limits, enabled admission, WAF/provider spend controls, and concurrent/budget/lease/receipt evidence. After that, verify the original scan's named facts on the correct pages through OCR, indexing and retrieval; do not infer its failure from the separate incomplete-response defect. |
-| C08 | NOT STARTED | — | — | — |
-| C09 | NOT STARTED | — | — | — |
-| C10 | NOT STARTED | — | — | — |
-| C11 | NOT STARTED | — | — | — |
-| C12 | NOT STARTED | — | — | — |
-| C13 | NOT STARTED | — | — | — |
-| C14 | NOT STARTED | — | — | — |
-| C15 | NOT STARTED | — | — | — |
-| C16 | NOT STARTED | — | — | — |
-| C17 | NOT STARTED | — | — | — |
-| C18 | NOT STARTED | — | — | — |
-| C19 | NOT STARTED | — | — | — |
-| C20 | NOT STARTED | — | — | — |
-| C21 | NOT STARTED | — | — | — |
-| C22 | NOT STARTED | — | — | — |
-| C23 | NOT STARTED | — | — | — |
-| C24 | NOT STARTED | — | — | — |
+| C08 | DONE | `2d09067` / [PR #118](https://github.com/WGLewis0721/Studigo-ai/pull/118) | 3/3: three-page fixture names page 2 and keeps pages 1 and 3 citable; match/session RPCs reject uncertain pages; documents and web typecheck PASS. | Brought onto the integration line with C11's queue kept. Not on main. |
+| C09 | DONE | `fc5b919` / [PR #119](https://github.com/WGLewis0721/Studigo-ai/pull/119) | 3/3: stale token and a second claim cannot replace the active revision; a failed refresh still retrieves the old text and a later publish exposes only the new text. | On the integration line. Draft #109 stays blocked. Not on main. |
+| C10 | DONE | `84431a9` / [PR #120](https://github.com/WGLewis0721/Studigo-ai/pull/120) | 3/3: guide plus notes plus slides compose and a notes replacement keeps the other sources; edits, removals, conflicts, and a second guide keep history. | On the integration line. Not on main. |
+| C11 | DONE | `866948b` / [PR #108](https://github.com/WGLewis0721/Studigo-ai/pull/108) | Bounded queue merged to integration. Signed upload and admission ids kept. Queue keys are a counter, not a random operation id. | Merged to integration. #121 is a duplicate attempt and is not the integration result. |
+| C12 | DONE | `e368ea8` / [PR #122](https://github.com/WGLewis0721/Studigo-ai/pull/122) | 3/3: term and table blocks keep page 2 and link to the chunk; another learner cannot read them. | On the integration line. Not on main. |
+| C13 | DONE | durable jobs on this branch | 3/3: a repeated process reuses one queued job and reload still says queued; another learner cannot read or enqueue it; web typecheck failed once on a dropped queue import, then PASS. Durable mode stays off unless STUDIGO_DURABLE_INGEST=1. | Not merged. No production flag change. |
+| C14 | DONE | runner on this branch | 2/3 behavior: restart continues after extract and does not repeat it; a second worker does not publish again. Web typecheck PASS. The internal route stays idle unless STUDIGO_DURABLE_INGEST=1 and CRON_SECRET match. | Not merged. No production flag or scheduler enablement. |
+| C15 | DONE | grounded edition on this branch | Government edition quotes the three branch definitions, a supported example, and matching answers; the stored row is reused and another learner cannot read it. Invalid output is not stored and a duplicate build runs once. AI and web typecheck PASS. The first loader failure did not call a provider. Live generation stays off. | Not merged. No production migration applied. |
+| C16 | DONE | lifecycle on this branch | Three files stay processing until all are ready, then one edition is published. A newer revision keeps the current edition and shows update available. A stale or failed build does not replace it, and the same snapshot builds once. Web typecheck PASS. | Not merged. |
+| C17 | DONE | preview on this branch | The preview shows the edition sections and hides the answer key until requested. Compact markup wraps, source links point at the owner-scoped block route, and rendering does not generate. Web typecheck PASS. Two assertion mismatches were encoded HTML, not missing content. | Not merged. |
+| C18 | DONE | readable PDF on this branch | Government PDF is 4 letter pages. Diacritics survive, Invalid Date is omitted, the long paragraph paginates without a midword cut, and the answer key is its own page. A foreign room returns 404 and no PDF bytes. Web build PASS. | Not merged. No production deploy. |
+| C19 | DONE | docx on this branch | The Government edition opens as an editable Word file. Definitions and table cells are text, headings and a page break are present, and the same facts, questions, and answers are in the PDF. A bad format or foreign room returns JSON and no file. Web build PASS. | Not merged. |
+| C20 | DONE | thread restore on this branch | 3 runs: the two-mode command failed before assertions because repo-root tsx could not resolve `@/lib/ids`; after a relative import, Learn and Coach each restored their own topic, latest 40 messages, and citations, and Clear left only that mode empty. The same run showed an interrupted Coach turn was not auto-submitted or graded and a different owner or room received no transcript. Web typecheck PASS. No production migration. | Not merged. |
+| C21 | DONE | mobile lessons on this branch | 3/3 executed: compact 320/390 lesson render PASS (Lesson 2 of 6, Clear, Next, wrapping citation); iPad-width CSS/DOM focus contract PASS. Physical iPad and physical iPhone Safari are UNVERIFIED, not a device pass. Web typecheck PASS. | Not merged. |
+| C22 | DONE | guide share on this branch | 3/3: a supported share returns the PDF or DOCX File name and type and an unsupported browser downloads; cancellation is not an error and an in-flight duplicate is rejected. Print uses the edition text and includes the answer key only when revealed; the share payload has no blob or signed URL. Web typecheck PASS. No model call. | Not merged. |
+| C23 | DONE | quiet feedback on this branch | 2/2: one lesson-open or guide-ready success acknowledges once, and the same key on rerender or reload does not; error and loading do not acknowledge. Reduced motion and a minimized companion stay static with no animation. Lesson text and actions are not gated on the confirmation. Web typecheck not run. | Not merged. |
+| C24 | DONE | source freshness on this branch | 3 scenarios after one harness miss: replacing B removes old B from new lesson, Coach, and guide selections while A and C remain; deleting B denies a new export of that text and a stale pending challenge awards no mastery; a failed refresh keeps the previous edition and index. Receipts, mastery, and historical messages stay. The first Node strip-types run failed before assertions because the import has no extension; the tsx rerun passed all three. No production migration. | Not merged. |
 
 **Dispatch rule:** choose the earliest NOT STARTED task whose dependencies are accepted in integration; give Codex only that card/contract plus prerequisite SHAs. Commit each completed assignment before any next assignment. A runner may select the next card in a new context only after the previous PR is reviewed and integrated; no agent silently chains unfinished tasks. If all eligible tasks are BLOCKED, report exact missing prerequisites once. Do not create investigative substitutes or bypass SEC.
 
