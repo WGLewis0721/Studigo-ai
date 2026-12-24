@@ -1,0 +1,283 @@
+{
+ "provenance": "Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json). Days pass by moving saved answers back in time.",
+ "turns": [],
+ "screenshots": [
+  "before-home-390.webp",
+  "before-home-1440.webp",
+  "closet-1-empty-320.webp",
+  "closet-1-empty-390.webp",
+  "closet-2-two-320.webp",
+  "closet-2-two-390.webp",
+  "closet-2-two-820.webp",
+  "closet-2-two-1440.webp",
+  "win-1-goggles-320.webp",
+  "win-1-goggles-390.webp",
+  "win-1-goggles-820.webp",
+  "win-1-goggles-1440.webp",
+  "win-2-wearing-390.webp",
+  "win-3-glasses-390.webp",
+  "home-goggles-320.webp",
+  "home-goggles-390.webp",
+  "home-goggles-820.webp",
+  "home-goggles-1440.webp",
+  "another-device-1440.webp"
+ ],
+ "checks": [
+  {
+   "name": "closet-1-empty: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "closet-1-empty: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "closet-1-empty: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "closet-1-empty: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "An empty closet says how to win each thing, and gives nothing away",
+   "ok": true
+  },
+  {
+   "name": "A whole quiz of wrong answers wins nothing",
+   "ok": true
+  },
+  {
+   "name": "Asking for a prize does not win it",
+   "ok": true
+  },
+  {
+   "name": "A win waits for the end of the quiz",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: both choices are on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: both choices are on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: both choices are on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "win-1-goggles: both choices are on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "It says what the student did, then what he won",
+   "ok": true
+  },
+  {
+   "name": "win-2-wearing: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "His window shows them right away",
+   "ok": true
+  },
+  {
+   "name": "The ledger holds one stamp and one prize, with ids and no student text",
+   "ok": true
+  },
+  {
+   "name": "More right answers on the same topic win nothing more",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: both choices are on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: both choices are on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: both choices are on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "win-3-glasses: both choices are on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "Still knowing it a day later wins the next one",
+   "ok": true
+  },
+  {
+   "name": "Saved for later: he keeps what he had on, and it is not announced twice",
+   "ok": true
+  },
+  {
+   "name": "home-goggles: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "home-goggles: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "home-goggles: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "home-goggles: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "closet-2-two: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "closet-2-two: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "closet-2-two: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "closet-2-two: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "The closet shows what is won and what is left",
+   "ok": true
+  },
+  {
+   "name": "Arrow keys change his outfit, and he has something to say about it",
+   "ok": true
+  },
+  {
+   "name": "closet-3-glasses: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "On another device he has the same thing on, and nothing is announced again",
+   "ok": true
+  },
+  {
+   "name": "Forgetting it takes the stamp off Progress and leaves the prize alone",
+   "ok": true
+  },
+  {
+   "name": "He can take it off",
+   "ok": true
+  },
+  {
+   "name": "With the switch off there is no closet, no link and no route",
+   "ok": true
+  },
+  {
+   "name": "before-home: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "before-home: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "closet": {
+  "closet-1-empty": {
+   "says": "It's a bit empty in here. Get one topic right on your own and I'll look a lot cooler.",
+   "mirror": "Just me. Still pretty great.",
+   "drawn": "/mascot/companion/center.webp",
+   "yours": [],
+   "toWin": [
+    "Flight goggles | Get a topic right on your own.",
+    "Reading glasses | Come back another day and still know a topic.",
+    "Explorer hat | Get 3 topics right on your own. | 0 of 3",
+    "Headphones | Come back another day and still know 3 topics. | 0 of 3",
+    "Math visor | Get 8 topics right on your own. | 0 of 8",
+    "Gold star sash | Come back another day and still know 8 topics. | 0 of 8",
+    "Artist beret | Use a topic somewhere new, with Coach."
+   ]
+  },
+  "closet-2-two": {
+   "says": "You do the learning, I get the outfits. Best deal ever.",
+   "mirror": "Goggles! Now I look like I know where we're going.",
+   "drawn": "/mascot/companion/dressed/goggles.webp",
+   "yours": [
+    "Just me: Put it on",
+    "Flight goggles: Wearing it",
+    "Reading glasses: Put it on"
+   ],
+   "toWin": [
+    "Explorer hat | Get 3 topics right on your own. | 1 of 3",
+    "Headphones | Come back another day and still know 3 topics. | 1 of 3",
+    "Math visor | Get 8 topics right on your own. | 1 of 8",
+    "Gold star sash | Come back another day and still know 8 topics. | 1 of 8",
+    "Artist beret | Use a topic somewhere new, with Coach."
+   ]
+  }
+ },
+ "claims": [
+  {
+   "status": 200,
+   "error": null
+  },
+  {
+   "status": 409,
+   "error": "That one isn't yours yet."
+  },
+  {
+   "status": 400,
+   "error": "Pick something from the closet."
+  },
+  {
+   "status": 200,
+   "error": null
+  },
+  {
+   "status": 404,
+   "error": "Study Room not found"
+  }
+ ],
+ "surprises": [
+  "You got a topic right, all on your own.\n\nFlight goggles, unlocked!\n\nGoggles! Now I look like I know where we're going.\n\nPut it on him\nSave it for later",
+  "You came back another day and still knew it.\n\nReading glasses, unlocked!\n\nI can see it clearly. You remembered.\n\nPut it on him\nSave it for later"
+ ]
+}

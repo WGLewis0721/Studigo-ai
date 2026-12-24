@@ -18,7 +18,8 @@ import { CitationChips, type Citation } from "./citations";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { ChipSelect, HeaderChip, HeaderMascot } from "./mode-header";
 import { useCompanion } from "@/components/companion/companion";
-import { StudigoFigure } from "@/components/companion/figure";
+import { WornFigure } from "@/components/companion/worn-figure";
+import { useHoldWins } from "@/components/rewards/wardrobe-provider";
 import "./phase3-rooms.css";
 
 const BLANK_MARKER = "____";
@@ -125,6 +126,7 @@ export function QuizPanel({
 
   const current = questions[index];
   const finished = questions.length > 0 && index >= questions.length;
+  useHoldWins(questions.length > 0 && !finished);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useTopOfPage(headingRef, finished ? "finished" : current?.id ?? null);
   const usesChoices = current?.kind === "multiple_choice" || current?.kind === "true_false";
@@ -246,7 +248,7 @@ export function QuizPanel({
         <div className="setupMain">
         {finished && average !== null && (
           <div className="quizScoreCard">
-            <StudigoFigure pose="celebrate" label="Studigo celebrating" />
+            <WornFigure pose="celebrate" label="Studigo celebrating" />
             <span className="tinyLabel">SET COMPLETE</span>
             <strong ref={headingRef} tabIndex={-1}>{average}%</strong>
             <small>
@@ -362,7 +364,7 @@ export function QuizPanel({
 
       {result && (
         <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`} role="status">
-          <StudigoFigure pose={result.isCorrect ? "celebrate" : "read"} size={84} />
+          <WornFigure pose={result.isCorrect ? "celebrate" : "read"} size={84} />
           <span className="answerKicker">
             {result.isCorrect ? "CORRECT" : "NOT QUITE"} · {result.score}%
           </span>

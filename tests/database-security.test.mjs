@@ -982,3 +982,53 @@ test('AI admission prunes old windows and completed leases without touching curr
     assert.equal(ttl.seconds, 600, 'lease must outlast five-minute Vercel execution');
   });
 });
+
+test('the reward ledger only grows, only the server writes it, and a student sees only their own', async () => {
+  const add = (owner, kind, key) => db.query(`insert into reward_ledger(owner_id,kind,key,source,evidence,earned_at) values($1,$2,$3,'learn','{}',now())`, [owner, kind, key]);
+  const own = `learn:own:${id(31)}`;
+  await as('service_role', null, async () => {
+    await add(A, 'achievement', own);
+    await add(A, 'item', 'goggles');
+    await add(B, 'item', 'beret');
+    await assert.rejects(add(A, 'achievement', own), (e) => e.code === '23505');
+    const again = await db.query(`insert into reward_ledger(owner_id,kind,key,source,earned_at) values($1,'achievement',$2,'learn',now()) on conflict do nothing returning key`, [A, own]);
+    assert.equal(again.rows.length, 0);
+    for (const bad of ['', 'Has Spaces', 'x'.repeat(161), "drop'table"]) await assert.rejects(add(A, 'item', bad), (e) => e.code === '23514');
+    await assert.rejects(add(A, 'points', 'fifty'), (e) => e.code === '23514');
+    for (const change of ["update reward_ledger set key='sash'", 'delete from reward_ledger', 'truncate reward_ledger']) {
+      await assert.rejects(db.query(change), (e) => e.code === '42501', change);
+    }
+  });
+  await as('authenticated', A, async () => {
+    assert.deepEqual((await db.query('select key from reward_ledger order by key')).rows.map((row) => row.key), ['goggles', own]);
+    await assert.rejects(add(A, 'item', 'sash'), (e) => e.code === '42501');
+  });
+  await as('anon', '', async () => { await assert.rejects(db.query('select key from reward_ledger'), (e) => e.code === '42501'); });
+});
+
+test('Studigo can only wear what the student has earned', async () => {
+  const wear = (owner, wearing) => db.query(`insert into companion_appearance(owner_id,wearing) values($1,$2) on conflict (owner_id) do update set wearing=excluded.wearing returning wearing`, [owner, JSON.stringify(wearing)]);
+  await as('service_role', null, async () => {
+    assert.deepEqual((await wear(A, { head: 'goggles' })).rows[0].wearing, { head: 'goggles' });
+    await assert.rejects(wear(A, { head: 'beret' }), (e) => e.code === '23514', 'B earned the beret, A did not.');
+    await assert.rejects(wear(A, { hat: 'goggles' }), (e) => e.code === '23514');
+    await assert.rejects(wear(A, { head: ['goggles'] }), (e) => e.code === '23514');
+    assert.deepEqual((await wear(A, {})).rows[0].wearing, {});
+  });
+  await as('authenticated', A, async () => {
+    assert.equal((await db.query('select owner_id from companion_appearance')).rows.length, 1);
+    await assert.rejects(db.query(`update companion_appearance set wearing='{"head":"goggles"}'`), (e) => e.code === '42501');
+  });
+  await as('authenticated', B, async () => { assert.equal((await db.query('select owner_id from companion_appearance')).rows.length, 0); });
+});
+
+test('deleting an account deletes what it earned', async () => {
+  const gone = id(99801);
+  await db.query('insert into auth.users(id) values($1)', [gone]);
+  await as('service_role', null, async () => {
+    await db.query(`insert into reward_ledger(owner_id,kind,key,source,earned_at) values($1,'item','goggles','learn',now())`, [gone]);
+    await db.query(`insert into companion_appearance(owner_id,wearing) values($1,'{"head":"goggles"}')`, [gone]);
+  });
+  await db.query('delete from auth.users where id=$1', [gone]);
+  assert.equal((await one('select (select count(*) from reward_ledger where owner_id=$1)::int + (select count(*) from companion_appearance where owner_id=$1)::int as n', [gone])).n, 0);
+});

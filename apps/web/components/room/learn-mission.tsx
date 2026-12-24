@@ -14,7 +14,8 @@ import { RichText } from "./rich-text";
 import { TopicTrail } from "./topic-trail";
 import { missionBeats, supplementalMissionBeats, tapCheck, type ExplainDelivery, type MissionBeat } from "@/lib/learn-tap";
 import { useCompanion } from "@/components/companion/companion";
-import { StudigoFigure } from "@/components/companion/figure";
+import { WornFigure } from "@/components/companion/worn-figure";
+import { useHoldWins } from "@/components/rewards/wardrobe-provider";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { ReadAloudControl } from "./read-aloud-control";
 import { SourceReading } from "./source-reading";
@@ -122,6 +123,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   const mission = snapshot?.mission ?? null;
   const journey = fixture ? null : snapshot?.journey ?? null;
   const trip = journey ? journeyProgress(topics, journey.done, mission?.topic_id ?? null) : null;
+  useHoldWins(Boolean(journey && mission && !mission.paused && mission.phase !== "done" && !journalOpen));
   const { thinking: companionThinking } = useCompanion();
   useEffect(() => { companionThinking(busy); return () => companionThinking(false); }, [busy, companionThinking]);
   const currentTopic = topics.find((topic) => topic.id === mission?.topic_id);
@@ -460,7 +462,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
       {currentTopic && <button className="buttonPrimary" type="button" disabled={busy} onClick={() => void act("restart", null, currentTopic.id)}>Start again →</button>}
       <button className={currentTopic ? "ghostButton" : "buttonPrimary"} type="button" onClick={() => setJournalOpen(true)}>Pick another topic</button>
     </div> : mission?.phase === "done" && trip ? <div className="learnInvitation learnHandoff" role="status">
-      <StudigoFigure pose="celebrate" size={112} />
+      <WornFigure pose="celebrate" size={112} />
       <TopicTrail done={trip.covered.length} total={trip.total} />
       <h2>{trip.next ? `You finished ${currentTopic?.title ?? "that topic"}!` : `You finished ${trip.total === 1 ? "your guide" : `all ${trip.total} topics`}!`}</h2>
       <p>{trip.next
@@ -547,7 +549,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
     {shown && beat && beat.kind !== "read" && <div className="learnAnswerFeedback"
       role="status" aria-live="polite"
       data-outcome={revealed ? "assisted" : hit ? "correct" : "incorrect"} data-journey={journey ? "" : undefined}>
-      {journey && <StudigoFigure key={hit ? "yes" : "look"} pose={hit ? "celebrate" : "read"} size={64} />}
+      {journey && <WornFigure key={hit ? "yes" : "look"} pose={hit ? "celebrate" : "read"} size={64} />}
       <strong>{journey ? revealed ? "Here's the answer." : hit ? "Yes! You got it." : "Not quite. Here's what your guide says:" : helpUsed ? "Here's some help" : hit ? "Correct! You got it." : "Not quite. Let's review."}</strong>
       <span>{journey ? hit
         ? `Your guide says so${snapshot?.source?.pageNumber ? ` on page ${snapshot.source.pageNumber}` : ""}.`

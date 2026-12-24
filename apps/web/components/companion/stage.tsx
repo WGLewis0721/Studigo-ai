@@ -3,10 +3,11 @@
 import "./companion.css";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { MIRRORED, STAGE_POSES, dirPose, type GazePose, type StagePose } from "@/lib/companion-logic";
-import { SPRITES } from "./engine";
+import { useWardrobe } from "@/components/rewards/wardrobe-provider";
+import { stageSprite } from "@/lib/companion-outfit";
 
 /* Studigo full body, standing in the page: on Home, in first-run setup and on
-   the sign-in pages. He looks toward the pointer, can be poked and petted, and
+   the sign-in pages. With something on, he is drawn from the waist up instead. He looks toward the pointer, can be poked and petted, and
    can leap to a spot on the page (into a room card when one is opened). */
 
 export type StageHandle = {
@@ -27,18 +28,25 @@ export const StudigoStage = forwardRef<StageHandle, {
   /** Width and height in CSS pixels. */
   size?: number;
   rest?: StagePose;
+  /** Waist up even with nothing on, for the closet mirror. */
+  bust?: boolean;
   onTouch?: (kind: "poke" | "pet") => void;
   label?: string;
-}>(function StudigoStage({ size = 200, rest = "center", onTouch, label = "Studigo. Tap to play, stroke to pet." }, ref) {
+}>(function StudigoStage({ size = 200, rest = "center", bust = false, onTouch, label = "Studigo. Tap to play, stroke to pet." }, ref) {
   const nodeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLSpanElement>(null);
   const fxRef = useRef<HTMLSpanElement>(null);
   const touchRef = useRef(onTouch);
   const api = useRef<StageHandle | null>(null);
   const restRef = useRef(rest);
+  const { outfit } = useWardrobe();
+  const close = bust || outfit !== null;
+  const look = useRef({ outfit, close });
+  const redraw = useRef<() => void>(() => {});
 
   useEffect(() => { touchRef.current = onTouch; });
   useEffect(() => { restRef.current = rest; api.current?.hold(rest); }, [rest]);
+  useEffect(() => { look.current = { outfit, close }; redraw.current(); }, [outfit, close]);
 
   useEffect(() => {
     const node = nodeRef.current, body = bodyRef.current, fx = fxRef.current;
@@ -54,7 +62,20 @@ export const StudigoStage = forwardRef<StageHandle, {
     const imgs = new Map<string, HTMLImageElement>();
     body.innerHTML = STAGE_POSES.map((pose) => `<img class="stgPose" data-pose="${pose}" ${MIRRORED[pose as GazePose] ? "data-flip" : ""} alt="" draggable="false" decoding="async">`).join("");
     body.querySelectorAll<HTMLImageElement>("img").forEach((img) => imgs.set(img.dataset.pose ?? "", img));
-    const src = (pose: string) => `${SPRITES}/full/${MIRRORED[pose as GazePose] ?? pose}.webp`;
+    const src = (pose: string) => stageSprite(MIRRORED[pose as GazePose] ?? pose, look.current.outfit, look.current.close);
+    const showing = () => { node.classList.toggle("bust", look.current.close); };
+    showing();
+    let change = 0;
+    redraw.current = () => {
+      const turn = ++change;
+      const loaded = [...imgs].filter(([pose, img]) => img.getAttribute("src") && img.getAttribute("src") !== src(pose));
+      // All at once, when they are ready, so he never shows half a change.
+      void Promise.allSettled(loaded.map(([pose]) => { const next = new Image(); next.src = src(pose); return next.decode(); })).then(() => {
+        if (dead || turn !== change) return;
+        showing();
+        for (const [pose, img] of loaded) img.src = src(pose);
+      });
+    };
     // What he is standing in first; the rest of the poses follow once the page has settled.
     for (const pose of ["center", restRef.current]) imgs.get(pose)!.src = src(pose);
     later(() => imgs.forEach((img, pose) => { if (!img.getAttribute("src")) img.src = src(pose); }), 700);
@@ -108,20 +129,20 @@ export const StudigoStage = forwardRef<StageHandle, {
     // The pointer handlers above already cover a click; this is for the keyboard.
     node.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); poke(); } }, { signal });
 
-    const look = (x: number, y: number, hold: number) => {
+    const glance = (x: number, y: number, hold: number) => {
       if (flying || press || now() < busyUntil || holding !== "center") return;
       const r = node.getBoundingClientRect();
       set(dirPose(x - (r.left + r.width / 2), y - (r.top + r.height * 0.3), r.width * 0.3));
       gazing = true; gazeUntil = now() + hold;
     };
-    window.addEventListener("pointermove", (event) => { if (fine) look(event.clientX, event.clientY, 1800); }, { signal, passive: true });
-    window.addEventListener("pointerdown", (event) => { if (!node.contains(event.target as Node)) look(event.clientX, event.clientY, 1500); }, { signal, passive: true });
+    window.addEventListener("pointermove", (event) => { if (fine) glance(event.clientX, event.clientY, 1800); }, { signal, passive: true });
+    window.addEventListener("pointerdown", (event) => { if (!node.contains(event.target as Node)) glance(event.clientX, event.clientY, 1500); }, { signal, passive: true });
     // He reads along: typing anywhere on the page draws his eye to the field.
     document.addEventListener("input", (event) => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) return;
       const r = input.getBoundingClientRect();
-      look(r.left + Math.min(r.width, 16 + input.value.length * 8.4), r.top + r.height / 2, 1500);
+      glance(r.left + Math.min(r.width, 16 + input.value.length * 8.4), r.top + r.height / 2, 1500);
     }, { signal });
 
     const heartbeat = window.setInterval(() => {
@@ -175,6 +196,7 @@ export const StudigoStage = forwardRef<StageHandle, {
       window.clearInterval(heartbeat);
       timers.forEach((id) => window.clearTimeout(id));
       api.current = null;
+      redraw.current = () => {};
       body.innerHTML = ""; fx.innerHTML = "";
     };
   }, []);

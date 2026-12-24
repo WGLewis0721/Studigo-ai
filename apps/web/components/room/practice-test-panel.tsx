@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createGestureBook, operationHeaders } from '@/lib/ai-operation-client';
 import { ChipSelect, HeaderChip, HeaderMascot } from './mode-header';
 import { TopicReadout } from './topic-readout';
+import { useHoldWins } from '@/components/rewards/wardrobe-provider';
 import type { Topic } from '@/lib/rooms';
 import './phase3-rooms.css';
 type Answer={selectedChoice:number|null;response:string};
@@ -22,6 +23,7 @@ type Test={id:string;status:'draft'|'submitted';created_at:string;draft_answers?
 
 export function PracticeTestPanel({roomId,topicCount,topics=[],onGraded,onReviewTopic}:{roomId:string;topicCount:number;topics?:Topic[];onGraded:()=>void;onReviewTopic:(id:string)=>void}) {
   const [tests,setTests]=useState<Test[]>([]);const [active,setActive]=useState<Test|null>(null);const [questions,setQuestions]=useState<Question[]>([]);
+  useHoldWins(Boolean(active&&!active.result));
   const [answers,setAnswers]=useState<Record<string,Answer>>({});const [index,setIndex]=useState(0);const [count,setCount]=useState(10);
   const [modes,setModes]=useState<AssessmentMode[]>([...ASSESSMENT_MODES]);
   const [selectedTopicIds,setSelectedTopicIds]=useState<string[]>(()=>topics.map(topic=>topic.id));
