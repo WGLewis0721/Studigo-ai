@@ -2,6 +2,7 @@
 
 import { roomTitleFromGuess, sampleMastery } from "@/lib/first-run";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
+import { CLASS_LIMIT_WORDS, isClassLimit } from "@/lib/membership";
 import { drainStorageCleanup } from "@/lib/storage-cleanup";
 import { parseTestDate } from "@/lib/validation";
 import { revalidatePath } from "next/cache";
@@ -33,7 +34,7 @@ function optional(formData: FormData, key: string) {
 async function insertRoom(
   formData: FormData,
   options?: { deriveTitle?: boolean }
-): Promise<{ roomId: string } | { error: string }> {
+): Promise<{ roomId: string } | { error: string; limit?: true }> {
   let title = readTitle(formData);
   // Later rooms still require a title. Only the first-run action passes deriveTitle.
   if (!title && options?.deriveTitle) {
@@ -61,6 +62,7 @@ async function insertRoom(
     .select("id")
     .single();
 
+  if (isClassLimit(error)) return { error: CLASS_LIMIT_WORDS, limit: true };
   if (error) return { error: error.message };
   revalidatePath("/app");
   return { roomId: data.id as string };
@@ -107,9 +109,9 @@ async function insertFirstRunTopic(formData: FormData, roomId: string): Promise<
  * redirecting. An empty title is derived from subject or topic. Later rooms
  * still go through createRoomAction, which keeps the required title.
  */
-export async function createFirstRoomAction(formData: FormData): Promise<{ roomId?: string; error?: string }> {
+export async function createFirstRoomAction(formData: FormData): Promise<{ roomId?: string; error?: string; limit?: true }> {
   const created = await insertRoom(formData, { deriveTitle: true });
-  if ("error" in created) return { error: created.error };
+  if ("error" in created) return created;
   const topicError = await insertFirstRunTopic(formData, created.roomId);
   if (topicError) return { error: topicError };
   return { roomId: created.roomId };

@@ -1025,6 +1025,8 @@ test('family plan: one free class, nothing taken away, and only the server can g
     assert.equal(await record('sub_1', 'active', '0 seconds'), 'saved');
     assert.deepEqual([(await allowance()).plan, (await allowance()).canAdd, (await allowance()).source], [true, true, 'web']);
     assert.equal((await allowance(D)).plan, false);
+    // Beta accounts are deleted after a few days. Paying takes a family off that clock.
+    assert.deepEqual((await db.query('select user_id from public.account_retention where user_id in ($1,$2)', [C, D])).rows.map((row) => row.user_id), [D]);
     await room(3103); await file(3115, id(3103));
 
     // Told twice, told late, and told about someone else's subscription: the newest answer for its owner wins.

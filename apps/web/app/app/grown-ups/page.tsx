@@ -5,10 +5,13 @@ import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
 import { grownUpsReport } from "@/lib/grown-ups-report";
 import { betaDeletionLabel } from "@/lib/account-retention";
+import { planCard } from "@/lib/membership";
+import { loadAllowance, loadOffer, settleCheckout } from "@/lib/membership-server";
 import { playFirst, programFlag } from "@/lib/program-flags";
 import { listRooms, listTopics, type Topic } from "@/lib/rooms";
 import { GrownUpsGate } from "@/components/grown-ups/door";
 import { testDateOf } from "@/components/grown-ups/plan-choices";
+import { MembershipCard } from "@/components/grown-ups/membership-card";
 import { PlanView, type PlanRoom } from "@/components/grown-ups/plan-view";
 import { ReportView, TonightView } from "@/components/grown-ups/report-view";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -26,11 +29,16 @@ async function readTopics(roomId: string): Promise<Topic[] | null> {
   }
 }
 
-export default async function GrownUpsPage() {
+export default async function GrownUpsPage({ searchParams }: { searchParams: Promise<{ plan?: string | string[] }> }) {
   if (!programFlag("STUDIGO_GROWN_UPS")) notFound();
 
   const user = await requireUser();
   const now = Date.now();
+  // Coming back from paying: settle it first, so the page below already shows the plan.
+  const { plan: paid } = await searchParams;
+  const settled = typeof paid === "string" && await settleCheckout(paid, user.id);
+  const allowance = await loadAllowance(), card = planCard(allowance);
+  const offer = card?.action === "buy" ? await loadOffer() : null;
   const rooms = await listRooms();
   const topicsByRoom = new Map<string, Topic[] | null>(
     await Promise.all(rooms.map(async (room) => [room.id, await readTopics(room.id)] as const))
@@ -67,6 +75,8 @@ export default async function GrownUpsPage() {
             <PlanView rooms={planRooms} now={now} />
           </>
         )}
+
+        {card && <MembershipCard card={card} offer={offer} news={typeof paid !== "string" ? null : settled || allowance.plan ? "paid" : "waiting"} />}
 
         <section className="guAccount" aria-labelledby="grown-ups-account">
           <h2 className="guSectionTitle" id="grown-ups-account">Account</h2>

@@ -21,6 +21,9 @@ on:
       - "packages/learning/**"
       - "apps/web/lib/learner-profile*"
       - "apps/web/lib/learning-loop*"
+      - "apps/web/lib/membership*"
+      - "apps/web/lib/notice-signature.ts"
+      - "apps/web/app/api/webhooks/**"
       - "packages/ai/src/study.ts"
       - "apps/web/lib/family-plan*"
       - "apps/web/lib/grown-ups-report*"
@@ -414,5 +417,56 @@ jobs:
         with:
           name: slice-e-loop-evidence
           path: artifacts/slice-e-loop
+          if-no-files-found: warn
+          retention-days: 30
+
+  slice-e-family-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Made-up words for the stand-in payment service. No real service, key or money is involved.
+      STRIPE_API_BASE: http://127.0.0.1:4020
+      REVENUECAT_API_BASE: http://127.0.0.1:4020
+      STRIPE_SECRET_KEY: stand-in
+      STRIPE_FAMILY_PRICE_ID: stand-in-price
+      STRIPE_WEBHOOK_SECRET: stand-in-web
+      REVENUECAT_SECRET_KEY: stand-in
+      REVENUECAT_WEBHOOK_SECRET: stand-in-apple
+      # The stand-in's word-count vectors score lower than real ones, so its search needs a lower bar.
+      STUDIGO_MIN_SIMILARITY: "0.2"
+      EVIDENCE_DIR: artifacts/slice-e-family-plan
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-stack
+      - name: Start the model stand-in with written answers and no language model
+        env:
+          STANDIN_SCRIPT: fixtures/math/scripted-practice.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build and start the app with the family plan off (3000) and on in the game view (3001), on one database
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web
+          STUDIGO_LEARNER_PROFILE=1 STUDIGO_GROWN_UPS=1 STUDIGO_PLAY_FIRST=0 STUDIGO_FAMILY_PLAN=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_LEARNER_PROFILE=1 STUDIGO_GROWN_UPS=1 STUDIGO_PLAY_FIRST=1 STUDIGO_FAMILY_PLAN=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
+          done
+      - name: Run the scenario
+        env:
+          BEFORE_URL: http://127.0.0.1:3000
+          AFTER_URL: http://127.0.0.1:3001
+        run: node scripts/program/slice-e-family-plan-evidence.mjs
+      - name: App and stand-in logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: slice-e-family-plan-evidence
+          path: artifacts/slice-e-family-plan
           if-no-files-found: warn
           retention-days: 30

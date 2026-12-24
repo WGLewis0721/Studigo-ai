@@ -143,6 +143,8 @@ begin
     on conflict (source, subscription_ref) do update set
       customer_ref = coalesce(excluded.customer_ref, m.customer_ref), state = excluded.state,
       renews = excluded.renews, ends_at = excluded.ends_at, seen_at = excluded.seen_at;
+    -- Beta accounts are deleted a few days after sign-up. A family that pays is never on that clock, during or after.
+    if p_state in ('active', 'grace') then delete from public.account_retention r where r.user_id = p_owner_id; end if;
   end if;
   insert into public.membership_events (source, event_id, owner_id, outcome)
   values (p_source, p_event_id, p_owner_id, v_outcome) on conflict do nothing;

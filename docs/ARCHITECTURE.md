@@ -322,7 +322,7 @@ The native application is a client of the existing hosted Studigo system:
 - share types/contracts where practical, but do not import server-only code or secrets into the mobile bundle;
 - use native file, share, authentication, safe-area, accessibility, and lifecycle behavior where iOS requires it.
 
-For paid access, web purchases flow through Stripe and iOS digital purchases flow through StoreKit/RevenueCat; both reconcile into APEX as the canonical entitlement layer.
+For paid access, web purchases flow through Stripe and iOS digital purchases flow through StoreKit/RevenueCat; both report to Studigo's server, which records who has the family plan in `family_memberships`.
 
 See [`APP_STORE_RELEASE_PLAN.md`](APP_STORE_RELEASE_PLAN.md) for the release sequence and acceptance criteria.
 
