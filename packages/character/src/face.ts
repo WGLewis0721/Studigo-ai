@@ -36,7 +36,7 @@ type RGB = readonly [number, number, number];
 /** From the outside of a lip to the inside of it. */
 const LIP: readonly RGB[] = [[0.97, 0.49, 0.29], [0.86, 0.36, 0.23], [0.4, 0.11, 0.09]];
 /** The edge of a lid and the ridge of a brow are his own skin, a little darker: shares of the skin tone. Any darker and a lid reads as eyeliner and a brow as paint. */
-const RIM: RGB = [0.8, 0.66, 0.6], BROW: RGB = [0.6, 0.45, 0.4], BAG: RGB = [0.12, 0.022, 0.024], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.84, 0.31, 0.29];
+const RIM: RGB = [0.8, 0.66, 0.6], BROW: RGB = [0.64, 0.5, 0.44], BAG: RGB = [0.12, 0.022, 0.024], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.84, 0.31, 0.29];
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -136,8 +136,8 @@ export class FaceSolver {
     const lids = [data.rimL, data.rimR].map((rim, side) => {
       const t = rimTone(rim), f = side === 1;
       const upper = (_: number, r: number): RGB => {
-        const k = smooth(0.9, 1, r), dusk = (1 - SOCKET * 0.45) * (1 - 0.04 * smooth(0.3, 0.85, r));
-        return [t[0] * 0.98 * dusk * mix(1, RIM[0], k), t[1] * 0.96 * dusk ** 1.3 * mix(1, RIM[1], k), t[2] * 0.95 * dusk ** 1.3 * mix(1, RIM[2], k)];
+        const k = smooth(0.9, 1, r), dusk = (1 - SOCKET * 0.15) * (1 - 0.04 * smooth(0.3, 0.85, r));
+        return [t[0] * 0.98 * dusk * mix(1, RIM[0], k), t[1] * 1.03 * dusk ** 1.3 * mix(1, RIM[1], k), t[2] * 1.02 * dusk ** 1.3 * mix(1, RIM[2], k)];
       };
       const lower = (_: number, r: number): RGB => {
         const k = smooth(0.72, 1, r);
@@ -489,6 +489,8 @@ export class FaceSolver {
         const t = j / (LID_COLS - 1), x = t * 2 - 1, yaw = mix(inner, outer, t), U = arc(this.upperArc, yaw), L = arc(this.lowerArc, yaw), span = Math.max(0, U - L), bow = 1 - x * x;
         const line = L + span * (0.13 + 0.27 * glad) + (0.05 * glad - 0.06) * bow + 0.04, rest = U - 0.055 - 0.02 * bow - 0.03 * smooth(0.2, 1, x);
         let up = shut >= 0 ? mix(rest, line, close) : rest - shut * 0.32;
+        // a half-closed lid cuts across the eye on a slant, low by his nose: sure of himself, not sleepy
+        up += 0.07 * x * Math.sin(Math.PI * close);
         up -= (tilt * 0.2 * x * (0.35 + 0.65 * Math.abs(x)) + Math.abs(tilt) * 0.05) * (1 - close);
         up = Math.min(up, U - 0.04);
         let low = mix(mix(L - 0.05, line, clamp(squint, 0, 1) * 0.5) + Math.max(0, squint) * 0.13 * bow + Math.min(0, squint) * 0.1, line, smooth(0.45, 1, close));
@@ -497,7 +499,7 @@ export class FaceSolver {
         const top = Math.max(U, up) + 0.16, bottom = Math.min(L, low) - 0.16, seat = 1 - 0.02 * Math.pow(Math.abs(x), 4);
         for (let r = 0; r < UPPER_ROWS; r++) {
           const v = r / (UPPER_ROWS - 1), last = r === UPPER_ROWS - 1;
-          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (1.034 + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.2 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
+          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (mix(1.034, 1.024, close) + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.2 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
         }
         for (let r = 0; r < LOWER_ROWS; r++) {
           const v = r / (LOWER_ROWS - 1), last = r === LOWER_ROWS - 1;
@@ -557,11 +559,11 @@ export class FaceSolver {
       const S = q ? "R" : "L", side = q ? -1 : 1, bi = c[`browIn${S}`], bm = c[`browMid${S}`], bo = c[`browOut${S}`], part = this.parts.brows[q]!;
       const line = (t: number): [number, number] => {
         const i = (1 - t) * (1 - t), m = 2 * t * (1 - t), u = t * t;
-        return [i * (0.275 - c.browPinch * 0.07) + m * (0.47 - c.browPinch * 0.02) + u * 0.7, i * (0.45 + bi * 0.095 + bm * 0.02) + m * (0.56 + bm * 0.115) + u * (0.468 + bo * 0.085 + bm * 0.012)];
+        return [i * (0.275 - c.browPinch * 0.07) + m * (0.47 - c.browPinch * 0.02) + u * 0.7, i * (0.44 + bi * 0.095 + bm * 0.02) + m * (0.572 + bm * 0.115) + u * (0.468 + bo * 0.085 + bm * 0.012) + 0.018 * Math.max(0, 1 - Math.abs(t - 0.42) / 0.3)]; // a ridge with a clear angle in it, not an even arch
       };
       for (let j = 0; j < BROW_COLS; j++) {
         const t = j / (BROW_COLS - 1), [a, e] = line(t), [a1, e1] = line(Math.min(1, t + 0.02)), [a0, e0] = line(Math.max(0, t - 0.02));
-        const tx = a1 - a0, ty = e1 - e0, tl = Math.hypot(tx, ty) || 1, half = 0.06 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.24)) ** 2)) * (1 - 0.56 * t) * Math.sqrt(1 - t ** 5);
+        const tx = a1 - a0, ty = e1 - e0, tl = Math.hypot(tx, ty) || 1, half = 0.08 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.16)) ** 2)) * (1 - 0.8 * t) * Math.sqrt(1 - t ** 5);
         for (let r = 0; r < BROW_ROWS; r++) {
           const w = (r / (BROW_ROWS - 1)) * 2 - 1, v = (part.start + r * BROW_COLS + j) * 3;
           this.onSkin(side * (a - (ty / tl) * w * half), e + (tx / tl) * w * half, o, (q * BROW_ROWS + r) * BROW_COLS + j);
