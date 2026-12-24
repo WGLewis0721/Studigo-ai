@@ -20,6 +20,8 @@ export type CompanionHandle = {
   event(name: CompanionEvent): void;
   /** True while Studigo is working on a reply. */
   thinking(on: boolean): void;
+  /** One line of his own. Said only when speech is on, and long enough to read. */
+  tell(line: string): void;
   setTone(tone: string): void;
   setPrefs(prefs: CompanionPrefs): void;
   destroy(): void;
@@ -308,11 +310,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   /* ---------- speech and particles ---------- */
   let sayTimer = 0;
   /** Only ever speaks when the learner has switched speech on for this room. */
-  function say(lines: readonly string[]) {
+  function say(lines: readonly string[], ms = 2900) {
     if (!prefs.speech || rt.mode !== "window") return;
     bubble.textContent = pick(lines);
     bubble.hidden = true; void bubble.offsetWidth; bubble.hidden = false;
-    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, 2900);
+    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, ms);
   }
   function burst(kind: keyof typeof FX_COLORS, count: number) {
     if (reduced && kind !== "zzz") count = Math.min(count, 2);
@@ -700,6 +702,12 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       if (rt.mode !== "window") return;
       activity();
       rt.pose = ""; setPose(on ? "up" : "center");
+    },
+    tell(line) {
+      if (dead || rt.mode !== "window" || rt.autoSeated || rt.thinking) return;
+      activity();
+      react("celebrate", 1300);
+      say([line], 2500 + line.length * 70);
     },
     setTone(tone) {
       if (el.dataset.tone !== tone) {

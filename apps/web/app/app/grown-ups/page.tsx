@@ -5,6 +5,7 @@ import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
 import { grownUpsReport } from "@/lib/grown-ups-report";
 import { betaDeletionLabel } from "@/lib/account-retention";
+import { memoryOn } from "@/lib/companion-memory";
 import { playFirst, programFlag } from "@/lib/program-flags";
 import { listRooms, listTopics, type Topic } from "@/lib/rooms";
 import { GrownUpsGate } from "@/components/grown-ups/door";
@@ -37,6 +38,7 @@ export default async function GrownUpsPage() {
   );
   // The game view has no sidebar, so the way back and the notice that sits there are shown here.
   const alone = playFirst();
+  const remembers = await memoryOn();
   const retention = alone ? await betaDeletionLabel(user.id) : null;
   const report = grownUpsReport(rooms, topicsByRoom, now);
   const planRooms: PlanRoom[] = rooms.map((room) => ({
@@ -72,6 +74,7 @@ export default async function GrownUpsPage() {
           <h2 className="guSectionTitle" id="grown-ups-account">Account</h2>
           <p className="guBody">{user.is_anonymous ? "This is a guest session. Make an account to keep this work." : `Signed in as ${user.email}.`}</p>
           <p className="guBody"><Link className="guLink" href="/pack" prefetch={false}>Study packs saved on this device</Link></p>
+          {remembers && <p className="guBody"><Link className="guLink" href="/app/memory">What Studigo remembers about your child</Link>. All of it is on that page, and you can wipe it there.</p>}
           {!user.is_anonymous && (
             <form action={signOutAction}>
               <SignOutButton className="guButton" />

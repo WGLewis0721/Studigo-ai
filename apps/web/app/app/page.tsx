@@ -7,6 +7,8 @@ import { buildHomeNext, pickFocusRoom, type HomeNext } from "@/lib/home-next";
 import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
 import { RoomCardLink } from "@/components/room-card-link";
+import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
+import { requireUser } from "@/lib/auth";
 import { PlayHome } from "@/components/play/home";
 import { playTopic } from "@/lib/play-class";
 import { homePlay } from "@/lib/play-home";
@@ -39,15 +41,23 @@ async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>, now = Date
   }
 }
 
+/** What Studigo says to a student who comes back. Null when he is not remembering anything. */
+async function loadHello(roomId: string) {
+  if (!await memoryOn()) return null;
+  return { about: aboutMe(await requireUser()), recall: await listTopics(roomId).then((topics) => recallRoom(roomId, topics)).catch(() => null) };
+}
+
 /** Home when STUDIGO_PLAY_FIRST is on. The same facts as the page below, said by Studigo. */
 async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
   const now = Date.now(), room = pickFocusRoom(rooms, now);
   const next = await loadNext(rooms, now);
   if (!room || !next) redirect("/app/new");
   const islands = islandsFor(rooms);
+  const hello = await loadHello(next.roomId);
   return (
     <PlayHome
       play={homePlay(room, next, playTopic(next), now)}
+      hello={hello}
       islands={rooms.map(({ id, title }) => ({ id, title, island: islands[id] }))}
       grownUpsHref="/app/grown-ups"
     />
@@ -67,10 +77,11 @@ export default async function RoomsPage() {
   }
 
   const next = await loadNext(rooms);
+  const hello = next && await loadHello(next.roomId);
 
   return (
     <div className="pageWrap">
-      {next && <HomeHero next={next} />}
+      {next && <HomeHero next={next} hello={hello} />}
 
       <div className="roomsHeading">
         <div>

@@ -4,6 +4,8 @@ import "./companion.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { CompanionEvent } from "@/lib/companion-logic";
 import { readCompanionPrefs, useCompanionPrefs } from "@/lib/companion-prefs";
+import Link from "next/link";
+import { useAboutMe } from "@/components/memory/about-me";
 import { createCompanion, type CompanionHandle } from "./engine";
 
 /** Set on Home when a room is opened, so he lands in his window instead of just appearing. */
@@ -13,9 +15,11 @@ type CompanionApi = {
   /** Tell him about something that already happened (an answer graded, a card rated). */
   event(name: CompanionEvent): void;
   thinking(on: boolean): void;
+  /** One line of his own. Said only when speech is on. */
+  tell(line: string): void;
 };
 
-const SILENT: CompanionApi = { event() {}, thinking() {} };
+const SILENT: CompanionApi = { event() {}, thinking() {}, tell() {} };
 export const CompanionContext = createContext<CompanionApi>(SILENT);
 
 /** For the room's panels. Outside a room (or if his window failed to start) the calls do nothing. */
@@ -35,12 +39,13 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handle = useRef<CompanionHandle | null>(null);
-  const latest = useRef({ tone });
+  const latest = useRef({ tone, talk: false });
   // Read once per visit to the room, not once per effect run (React runs effects twice in development).
   const arriving = useRef<boolean | null>(null);
-  const [prefs, updatePrefs] = useCompanionPrefs(roomId);
+  const talk = useAboutMe()?.talk ?? false;
+  const [prefs, updatePrefs] = useCompanionPrefs(roomId, talk);
 
-  useEffect(() => { latest.current = { tone }; });
+  useEffect(() => { latest.current = { tone, talk }; });
 
   /** He is an extra. If anything in his window throws, he is switched off and the room carries on. */
   const safely = useCallback((use: (companion: CompanionHandle) => void) => {
@@ -68,7 +73,7 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
       } catch { /* storage is optional */ }
     }
     try {
-      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId), onPrefs: updatePrefs, arriving: arriving.current });
+      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId, latest.current.talk), onPrefs: updatePrefs, arriving: arriving.current });
       created.setTone(latest.current.tone);
       handle.current = created;
       // Local fixtures have no grading API, so this is how his reactions are exercised by hand.
@@ -89,7 +94,8 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
 
   const api = useMemo<CompanionApi>(() => ({
     event: (name) => safely((companion) => companion.event(name)),
-    thinking: (on) => safely((companion) => companion.thinking(on))
+    thinking: (on) => safely((companion) => companion.thinking(on)),
+    tell: (line) => safely((companion) => companion.tell(line))
   }), [safely]);
 
   return { hostRef, api };
@@ -97,7 +103,8 @@ export function useCompanionWindow({ roomId, workspaceRef, tone }: {
 
 /** Room Settings: how Studigo behaves in this room. Applies at once, like the room color. */
 export function RoomCompanionSettings({ roomId }: { roomId: string }) {
-  const [prefs, update] = useCompanionPrefs(roomId);
+  const about = useAboutMe();
+  const [prefs, update] = useCompanionPrefs(roomId, about?.talk);
   return (
     <div className="companionSettings">
       <span className="tinyLabel">STUDIGO IN THIS ROOM</span>
@@ -111,6 +118,7 @@ export function RoomCompanionSettings({ roomId }: { roomId: string }) {
         <small>He sits in a corner of every page of this room. Off keeps him in his seat.</small>
         <input type="checkbox" checked={!prefs.seated} onChange={(event) => update({ seated: !event.target.checked })} />
       </label>
+      {about && <Link className="companionMemory" href="/app/memory">What Studigo remembers about you</Link>}
     </div>
   );
 }

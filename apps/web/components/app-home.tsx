@@ -21,6 +21,8 @@ import type { HomeNext } from "@/lib/home-next";
 import { ROOM_THEMES, saveRoomTheme, useRoomTheme, type RoomTheme } from "@/lib/room-theme";
 import { LEAP_KEY } from "@/components/companion/companion";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
+import { HomeHello } from "@/components/memory/home-hello";
+import type { AboutMe, Recall } from "@studigo/learning";
 
 /** Fired when a room is opened from Home, so Studigo can leap toward it. */
 export const LEAP_EVENT = "studigo:leap";
@@ -39,7 +41,7 @@ function Sill() {
 }
 
 /** Home, with rooms: Studigo on his stage, what is next, and how far along the room is. */
-export function HomeHero({ next }: { next: HomeNext }) {
+export function HomeHero({ next, hello = null }: { next: HomeNext; hello?: { about: AboutMe; recall: Recall | null } | null }) {
   const [theme] = useRoomTheme(next.roomId);
   const stage = useRef<StageHandle>(null);
   const nextAction = next.mode === "materials" ? "Open Materials" : next.mode === "quiz" ? "Start a quiz" : next.mode === "cards" ? "Review flashcards" : "Open Learn";
@@ -57,11 +59,11 @@ export function HomeHero({ next }: { next: HomeNext }) {
         <StudigoStage ref={stage} size={184} />
         <Sill />
       </div>
-      <div className="homeSay">
+      {hello ? <HomeHello {...hello} test={next.testAhead ? next.line : null} /> : <div className="homeSay">
         <span className="tinyLabel">{foundationUi ? "YOUR STUDY SPACE / NEXT STEP" : "UP NEXT"}</span>
         <h1 className="pageTitle" id="home-title">{next.title} is up next.</h1>
         <p className="pageLede">{next.line}</p>
-      </div>
+      </div>}
       <div className="nextUp">
         <div className="nextUpText">
           <span className="tinyLabel">{foundationUi ? "01 / " : "NEXT UP · "}{next.title.toUpperCase()}</span>

@@ -1,3 +1,4 @@
+import { whenItWas, recallLines, type Recall, type RecallKind } from "@studigo/learning";
 import { daysUntil, type FocusRoom, type HomeNext } from "./home-next";
 
 /** Why this is the thing to do now. It comes from saved answers and the test date, never from a guess. */
@@ -77,6 +78,7 @@ export function homePlay(room: PlayRoom, next: HomeNext, topic: PlayTopic | null
   const mood = homeMood(room, next, topic, now);
   const mode = next.mode === "cards" ? "quiz" : next.mode;
   return {
+    mood,
     line: homeLine(mood, topic?.title ?? "", room.id, now, topic?.helps ?? ""),
     go: {
       label: mood === "empty" ? "Add a page" : mood === "unread" ? "Go look" : mood === "resting" ? "One more anyway" : "Play",
@@ -84,4 +86,13 @@ export function homePlay(room: PlayRoom, next: HomeNext, topic: PlayTopic | null
       href: mood === "empty" ? `/app/rooms/${room.id}?mode=materials` : mood === "resting" || mood === "unread" ? `/app/rooms/${room.id}` : `/app/rooms/${room.id}?mode=${mode}${topic ? `&topic=${topic.id}` : ""}`
     }
   };
+}
+
+const GOOD_NEWS: ReadonlySet<RecallKind> = new Set(["own", "still", "somewhere"]);
+const ROOM_FOR_IT: ReadonlySet<HomeMood> = new Set(["fresh", "again", "resting"]);
+
+/** The first thing he says in a day: their name, and good news from an earlier day when nothing is more pressing. */
+export function homeHello(line: string, mood: HomeMood, name: string | null, recall: Recall | null, now: Date): string {
+  const news = recall && ROOM_FOR_IT.has(mood) && GOOD_NEWS.has(recall.kind) && recall.topic.length <= LONGEST_TOPIC && whenItWas(recall.at, now) !== "Earlier today";
+  return `${name ? `${name}! ` : ""}${news ? recallLines(recall, now).happened : line}`;
 }
