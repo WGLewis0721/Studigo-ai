@@ -23,13 +23,6 @@ async function readModeTopGap(page, iframeId) {
     };
   });
 }
-// The src attribute changes at once, but the old page stays until the new one has loaded.
-async function demoShows(page, expected) {
-  await page.waitForFunction(route => {
-    const demo = document.querySelector("#homeModeIframe"), shown = demo?.contentWindow?.location;
-    return demo?.getAttribute("src") === route && shown && shown.pathname + shown.search === route;
-  }, expected);
-}
 function assertModeTopGap(geometry, where) {
   assert.ok(geometry.gap !== null && geometry.spacerHeight !== null,
     `${where} must contain a topbar, mode header and navigation spacer`);
@@ -39,6 +32,14 @@ function assertModeTopGap(geometry, where) {
     assert.ok(geometry.gap >= -4 && geometry.gap <= 22,
       `${where} has an empty band above its mode tabs: ${JSON.stringify(geometry)}`);
   }
+}
+// The src attribute changes before the page does, and leaving a page that is still streaming throws "Connection closed."
+// So each demo has to be fully loaded before the next one is chosen.
+async function frameLoaded(page, route) {
+  await page.waitForFunction(expected => {
+    const frame = document.querySelector("#homeModeIframe");
+    return frame?.getAttribute("src") === expected && frame.contentWindow?.location.href.endsWith(expected) && frame.contentDocument?.readyState === "complete";
+  }, `/demo/room?mode=${route}`);
 }
 const browser = await chromium.launch({ headless: true });
 try {
@@ -87,15 +88,16 @@ try {
     await stage.scrollIntoViewIfNeeded();
     await page.frameLocator("#homeModeIframe").locator(".roomWorkspace").waitFor({ timeout: 30000 });
     assert.equal(await stage.getAttribute("src"), "/demo/room?mode=coach");
+    await frameLoaded(page, "coach");
     await page.locator('.modeStep[data-mode="Learn"] .modeChoose').click();
-    await demoShows(page, "/demo/room?mode=learn");
+    await frameLoaded(page, "learn");
     await page.frameLocator("#homeModeIframe").locator(".exploreJournalQuest").first().waitFor({ timeout: 30000 });
     assertModeTopGap(await readModeTopGap(page, "#homeModeIframe"), "Section 03 iPad Learn");
     // Regression: public Practice modes used a different ModeHeader location,
     // which retained the same sticky offset after Learn was fixed.
     for (const [name, route] of [["Quiz", "quiz"], ["Flashcards", "cards"], ["Coach", "coach"]]) {
       await page.locator(`.modeStep[data-mode="${name}"] .modeChoose`).click();
-      await demoShows(page, `/demo/room?mode=${route}`);
+      await frameLoaded(page, route);
       await page.frameLocator("#homeModeIframe").locator(".modeFrame .modeHead").first().waitFor({ timeout: 30000 });
       assertModeTopGap(await readModeTopGap(page, "#homeModeIframe"), `Section 03 iPad ${name}`);
     }

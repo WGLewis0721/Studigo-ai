@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getRoomReadiness, listRooms, listTopics } from "@/lib/rooms";
 import { loadStudyEvidence } from "@/lib/study-evidence";
 import { rankWeakAreas } from "@/lib/study-planning";
@@ -7,6 +8,11 @@ import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
 import { programFlag } from "@/lib/program-flags";
 import { RoomCardLink } from "@/components/room-card-link";
+import { PlayHome } from "@/components/play/home";
+import { playTopic } from "@/lib/play-class";
+import { homePlay } from "@/lib/play-home";
+import { islandsFor } from "@/lib/play-world";
+import { playFirst } from "@/lib/program-flags";
 
 export const metadata: Metadata = { title: "Study rooms · Studigo" };
 export const dynamic = "force-dynamic";
@@ -22,8 +28,7 @@ function formatTestDate(value: string | null) {
 }
 
 /** The next-up card remains a truthful room action while Guided Learn is paused. */
-async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>): Promise<HomeNext | null> {
-  const now = Date.now();
+async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>, now = Date.now()): Promise<HomeNext | null> {
   const room = pickFocusRoom(rooms, now);
   if (!room) return null;
   try {
@@ -35,8 +40,24 @@ async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>): Promise<H
   }
 }
 
+/** Home when STUDIGO_PLAY_FIRST is on. The same facts as the page below, said by Studigo. */
+async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
+  const now = Date.now(), room = pickFocusRoom(rooms, now);
+  const next = await loadNext(rooms, now);
+  if (!room || !next) redirect("/app/new");
+  const islands = islandsFor(rooms);
+  return (
+    <PlayHome
+      play={homePlay(room, next, playTopic(next), now)}
+      islands={rooms.map(({ id, title }) => ({ id, title, island: islands[id] }))}
+      grownUpsHref="/app/grown-ups"
+    />
+  );
+}
+
 export default async function RoomsPage() {
   const rooms = await listRooms();
+  if (playFirst()) return playHome(rooms);
 
   if (rooms.length === 0) {
     return (
