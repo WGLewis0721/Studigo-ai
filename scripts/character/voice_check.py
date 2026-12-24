@@ -1,41 +1,47 @@
-"""Checks the timing in voice-data.ts against a trained speech aligner that knows nothing about voice.py.
+"""Checks the timing in voice-data.ts against the Montreal Forced Aligner, which knows nothing about voice.py.
 
     python scripts/character/voice_check.py
 
-Fails when a word starts more than 80 ms from where the aligner hears it. Runs on GitHub: the model is 1.2 GB.
+Fails when a word starts more than 80 ms from where the aligner puts it. Runs on GitHub, in the aligner's own environment.
 """
-import re, subprocess, sys
-import numpy as np, torch
-from torchaudio.pipelines import MMS_FA
+import json, re, subprocess, sys, tempfile
+from pathlib import Path
+import numpy as np
 import voice
 
 LIMIT = .08
 
 
+def starts(name):
+    """Each word's first sound, as (earliest, latest): a stop counts from when the mouth closes to when it opens."""
+    spans, i, found = voice.timing(name)[0], 0, []
+    for sounds in voice.LINES[name][1].split("|"):
+        first, left = None, sum(p != "/" for p in sounds.split())
+        while left:
+            sound, kind, a, b = spans[i]; i += 1
+            if not sound: continue
+            if first is None: first = (a, b if kind == "closed" else a)
+            left -= kind != "closed"
+        found.append(first)
+    return found
+
+
 def main():
     said = dict(re.findall(r'(\w+): "([^"]+)"', (voice.ROOT / "packages/character/src/personality.ts").read_text(encoding="utf-8")))
-    model, tokens, aligner = MMS_FA.get_model(with_star=False).eval(), MMS_FA.get_tokenizer(), MMS_FA.get_aligner()
+    folder = Path(tempfile.mkdtemp()); heard = folder / "heard"; lines = folder / "lines"; lines.mkdir()
+    for name in voice.LINES:
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(voice.OUT / f"{name}.mp3"), "-ac", "1", "-ar", "16000", str(lines / f"{name}.wav")], check=True)
+        (lines / f"{name}.lab").write_text(" ".join(re.sub(r"[^a-z' ]", "", said[name].lower()).split()))
+    subprocess.run(["mfa", "align", str(lines), "english_us_arpa", "english_us_arpa", str(heard), "--output_format", "json", "--single_speaker", "--clean", "--beam", "100", "--retry_beam", "400"], check=True)
     off = []
     for name in voice.LINES:
-        words = [w for w in (re.sub(r"[^a-z']", "", w.lower()) for w in said[name].split()) if w]
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(voice.OUT / f"{name}.mp3"), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
-        wave = torch.from_numpy(np.frombuffer(raw, np.float32).copy())[None]
-        with torch.inference_mode(): sound, _ = model(wave)
-        heard = [s[0].start * wave.shape[1] / sound.shape[1] / 16000 for s in aligner(sound[0], tokens(words))]
-        spans, i = voice.timing(name)[0], 0
-        for word, sounds, there in zip(words, voice.LINES[name][1].split("|"), heard, strict=True):
-            first, count = None, sum(p != "/" for p in sounds.split())
-            while count:
-                sound_name, kind, a, _ = spans[i]; i += 1
-                if not sound_name: continue
-                # an aligner hears a stop when it opens, not when the lips or tongue close
-                if first is None and kind != "closed": first = a
-                if kind != "closed": count -= 1
-            off.append(first - there)
-            print(f"{name:10} {word:10} ours {first:.2f}  heard {there:.2f}  {1000 * (first - there):+4.0f} ms{'  <<<' if abs(first - there) > LIMIT else ''}")
-    off = np.abs(off)
-    print(f"{len(off)} words: half within {1000 * np.median(off):.0f} ms, the worst {1000 * off.max():.0f} ms")
-    sys.exit(int(off.max() > LIMIT))
+        words = [w for w in json.loads((heard / f"{name}.json").read_text(encoding="utf-8"))["tiers"]["words"]["entries"] if w[2] and not w[2].startswith("<")]
+        for (there, _, word), (early, late) in zip(words, starts(name), strict=True):
+            miss = early - there if there < early else late - there if there > late else 0
+            off.append(abs(miss))
+            print(f"{name:10} {word:10} ours {early:.2f}  heard {there:.2f}  {1000 * miss:+4.0f} ms{'  <<<' if abs(miss) > LIMIT else ''}")
+    print(f"{len(off)} words: half within {1000 * np.median(off):.0f} ms, the worst {1000 * max(off):.0f} ms")
+    sys.exit(int(max(off) > LIMIT))
 
 
 main()

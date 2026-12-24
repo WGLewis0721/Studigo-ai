@@ -15,14 +15,14 @@ TAKES = ROOT / "assets/voice/studigo-benji"
 OUT = ROOT / "apps/web/public/mascot/character/voice"
 DATA = ROOT / "packages/character/src/voice-data.ts"
 
-# line: (the pieces of recording, its sounds by word). "/" is a pause you can hear, DX the quick t in "at a".
+# line: (the pieces of recording, its sounds by word). "/" is a pause you can hear, DX the quick t in "at a", N: a held n.
 B, C = "take-B/B_%s.mp3", "take-C/C_all.mp3"
 STEP = "W AH N|S T EH P|AE DX|AH|T AY M"
 LINES = {
     "correct1": ([(B % "07", 0, 9)], "N AY S"),
-    "correct2": ([(B % "08", 0, 9)], "Y UW|N UW|DH AE T|W AH N"),
-    "comeback1": ([(C, 2.30, 3.90)], "Y UW|G AA T|IH T|B AE K"),
-    "wrong1": ([(C, 0, 2.30)], "UW /|L EH T S|L UH K|K L OW S ER"),
+    "correct2": ([(B % "08", 0, 9)], "Y UW|N: UW|DH AE T|W AH N"),
+    "comeback1": ([(C, 2.30, 3.90)], "Y UW|G AA DX|IH T|B AE K"),
+    "wrong1": ([(C, 0, 2.30)], "UW /|L EH T S|L UH|K L OW S ER"),
     "wrong3": ([(B % "05b", 0, 9)], STEP),
     "stuck": ([(B % "05a", 0, 9), (B % "05b", 0, 9)], "S T AH K /|OW K EY /|" + STEP),
     "done1": ([(C, 5.25, 7.72)], "W IY|D IH D|IH T /|M OW S T L IY|Y UW"),
@@ -39,7 +39,7 @@ SOUNDS = {
     "UH": ("vowel", .09, [(1, "U", .7)]), "UW": ("vowel", .13, [(1, "U", 1)]), "ER": ("vowel", .13, [(1, "RR", 1)]),
     "AY": ("vowel", .17, [(.6, "aa", 1), (.4, "I", .8)]), "EY": ("vowel", .15, [(.55, "E", 1), (.45, "I", .9)]), "OW": ("vowel", .15, [(.5, "O", 1), (.5, "U", .85)]),
     "W": ("glide", .06, [(1, "U", .95)]), "Y": ("glide", .05, [(1, "I", .8)]), "L": ("glide", .06, [(1, "nn", 1)]), "R": ("glide", .06, [(1, "RR", 1)]),
-    "M": ("nasal", .07, [(1, "PP", 1)]), "N": ("nasal", .07, [(1, "nn", 1)]), "NG": ("nasal", .08, [(1, "kk", .8)]),
+    "M": ("nasal", .07, [(1, "PP", 1)]), "N": ("nasal", .07, [(1, "nn", 1)]), "N:": ("nasal", .2, [(1, "nn", 1)]), "NG": ("nasal", .08, [(1, "kk", .8)]),
     "S": ("hiss", .11, [(1, "SS", 1)]), "Z": ("buzz", .09, [(1, "SS", .9)]),
     "F": ("breath", .09, [(1, "FF", 1)]), "TH": ("breath", .08, [(1, "TH", 1)]), "DH": ("breath", .05, [(1, "TH", .9)]), "HH": ("breath", .06, [(1, "E", .5)]),
     "P": ("stop", .08, [(1, "PP", 1)]), "B": ("stop", .07, [(1, "PP", 1)]), "T": ("stop", .07, [(1, "DD", 1)]), "D": ("stop", .06, [(1, "DD", 1)]),

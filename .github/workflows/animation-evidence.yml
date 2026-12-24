@@ -55,18 +55,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
       - uses: actions/cache@v6
         with:
-          path: ~/.cache/torch
-          key: speech-aligner-mms-fa
-      - run: sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install --quiet librosa==0.11.0 numpy
+          path: ~/Documents/MFA/pretrained_models
+          key: speech-aligner-mfa-english-us-arpa
+      - run: $CONDA/bin/conda create --yes --quiet --name mfa --override-channels --channel conda-forge montreal-forced-aligner ffmpeg
       - name: His mouth against an aligner that did not time it
-        run: python scripts/character/voice_check.py
+        run: |
+          export PATH="$CONDA/envs/mfa/bin:$PATH"
+          mfa version
+          mfa model download acoustic english_us_arpa
+          mfa model download dictionary english_us_arpa
+          python scripts/character/voice_check.py
 
   film:
     runs-on: ubuntu-latest
