@@ -2,7 +2,7 @@
 
 Reads the sampled face map (radius and colour by azimuth and elevation) and the
 welded base mesh. Writes face.npz: the patch, the trimmed body and the curves the
-runtime uses to build lids, lips, teeth, lashes and brows.
+runtime uses to build lids, lips, teeth and brows.
 """
 import sys
 

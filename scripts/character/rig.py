@@ -27,7 +27,16 @@ BONES = [
     ("legR", "hips", (-.14, .42, .34)), ("shinR", "legR", (-.29, .25, .40)), ("footR", "shinR", (-.29, .085, .32)),
     ("tail1", "hips", (-.03, .24, .04)), ("tail2", "tail1", (-.16, .15, -.26)), ("tail3", "tail2", (-.36, .22, -.43)), ("tail4", "tail3", (-.49, .37, -.53)), ("tail5", "tail4", (-.525, .54, -.56)), ("flame", "tail5", (-.60, .69, -.625)),
     ("finTopL", "head", (.20, 1.33, .24)), ("finTopR", "head", (-.20, 1.33, .24)), ("finMidL", "head", (.235, 1.215, .25)), ("finMidR", "head", (-.235, 1.215, .25)), ("finLowL", "head", (.225, 1.09, .27)), ("finLowR", "head", (-.225, 1.09, .27)), ("crest", "head", (0, 1.41, .33)),
+    ("indexL", "handL", (.607, .612, .405)), ("indexTipL", "indexL", (.627, .580, .418)), ("middleL", "handL", (.643, .606, .361)), ("middleTipL", "middleL", (.658, .562, .360)),
+    ("ringL", "handL", (.628, .610, .308)), ("ringTipL", "ringL", (.634, .575, .300)), ("thumbL", "handL", (.545, .628, .424)), ("thumbTipL", "thumbL", (.535, .594, .452)),
+    ("indexR", "handR", (-.572, .612, .402)), ("indexTipR", "indexR", (-.596, .575, .418)), ("middleR", "handR", (-.614, .604, .358)), ("middleTipR", "middleR", (-.628, .562, .356)),
+    ("ringR", "handR", (-.594, .610, .303)), ("ringTipR", "ringR", (-.605, .573, .297)), ("thumbR", "handR", (-.522, .627, .420)), ("thumbTipR", "thumbR", (-.510, .592, .447)),
 ]
+# the furthest point of every finger, found by walking away from the wrist
+TIPS = {
+    "L": dict(index=(.649, .545, .423), middle=(.671, .520, .356), ring=(.616, .552, .289), thumb=(.524, .568, .468)),
+    "R": dict(index=(-.576, .565, .428), middle=(-.642, .521, .345), ring=(-.595, .548, .285), thumb=(-.487, .578, .448)),
+}
 ID = {b[0]: i for i, b in enumerate(BONES)}
 MAP = dict(Hips="hips", Spine02="belly", Spine01="chest", Spine="chest", neck="neck", Head="head", head_end="head", headfront="head", LeftShoulder="chest", RightShoulder="chest", LeftArm="armL", LeftForeArm="foreL", LeftHand="handL", RightArm="armR", RightForeArm="foreR", RightHand="handR",
            LeftUpLeg="legL", LeftLeg="shinL", LeftFoot="footL", LeftToeBase="footL", RightUpLeg="legR", RightLeg="shinR", RightFoot="footR", RightToeBase="footR")
@@ -129,6 +138,22 @@ hold = (W[:, 1] > .97)
 for _ in range(6):
     w2 = .5 * w + .5 * (A @ w)
     w = np.where(hold[:, None] & ~isfin[:, None], w, w2)
+
+# --- fingers, by distance from each tip -------------------------------------------
+for side, tips in TIPS.items():
+    mine = np.flatnonzero((W[:, 0] * (1 if side == "L" else -1) > .40) & (W[:, 1] > .42) & (W[:, 1] < .95) & (W[:, 2] > .1))
+    start = [mine[np.linalg.norm(W[mine] - p, axis=1).argmin()] for p in tips.values()]
+    far = cg.dijkstra(G, directed=False, indices=start)[:, mine]
+    part = np.zeros((len(mine), len(BONES)))
+    for i, name in enumerate(tips):
+        rival = np.delete(far, i, 0).min(0)
+        on = (1 - smooth(.055, .105, far[i])) * smooth(-.004, .034, rival - far[i])
+        end = 1 - smooth(.026, .058, far[i])
+        part[:, ID[name + "Tip" + side]] += on * end
+        part[:, ID[name + side]] += on * (1 - end)
+    held = part.sum(1, keepdims=True)
+    part /= np.maximum(held, 1)
+    w[mine] = w[mine] * (1 - np.minimum(held, 1)) + part
 
 # --- carry to the trimmed body, four influences each ------------------------------
 bv = face["body_v"]

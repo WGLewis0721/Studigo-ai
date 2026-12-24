@@ -1,12 +1,13 @@
 import type { AchievementEvent, BodyPart, CharacterInterface, CharacterPose, CharacterState, Cosmetics, GameEvent, LearningEvent, MotionLevel, Placement, SpeechTrack, TouchInput, Viseme } from "./contract.ts";
 import { CONTROLS, neutral } from "./controls.ts";
-import { EMOTIONS, MOOD, both, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
+import { EMOTIONS, MOOD, both, fromLevel, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
 import { HABITS, HabitPicker, IDLE, STANCES, mirrored, type Habit } from "./idle.ts";
 import type { ChirpId } from "./chirps.ts";
 import { CHIRP, LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
 import { BODY, bodyNeutral } from "./rig.ts";
+import { ACCENTED, SPOKEN, accent, mouthAt, stressed } from "./talking.ts";
 
 const CHANNELS: readonly Channel[] = [...CONTROLS, ...BODY, "wag", "shiver"];
 const FACE = new Set<string>(CONTROLS);
@@ -18,33 +19,13 @@ const BLINK = { quick: { close: 0.075, hold: 0.045, open: 0.16 }, slow: { close:
 /** Habits that work towards either side. The others follow his tail, which has only one. */
 const EITHER_SIDE = new Set<Habit>(["ear", "paw", "sniff", "heels", "wiggle"]);
 
-/** Mouth shape of each speech sound, as controls. */
-const VISEMES: Record<Viseme, Pose> = {
-  sil: {},
-  PP: { press: 0.85, pucker: 0.12 },
-  FF: { lipLowC: -0.55, lipUpC: 0.35, jaw: 0.06, cornerOutL: 0.08, cornerOutR: 0.08 },
-  TH: { jaw: 0.2, lipUpC: 0.25, lipLowC: 0.2 },
-  DD: { jaw: 0.2, lipUpC: 0.22, lipLowC: 0.28, cornerOutL: 0.12, cornerOutR: 0.12 },
-  kk: { jaw: 0.28, lipUpC: 0.15, lipLowC: 0.2, cornerOutL: 0.1, cornerOutR: 0.1 },
-  CH: { jaw: 0.14, pucker: 0.45, lipUpC: 0.4, lipLowC: 0.4, cornerOutL: -0.35, cornerOutR: -0.35 },
-  SS: { jaw: 0.08, lipUpL: 0.3, lipUpR: 0.3, lipLowC: 0.42, cornerOutL: 0.32, cornerOutR: 0.32 },
-  nn: { jaw: 0.14, lipUpC: 0.15, lipLowC: 0.18 },
-  RR: { jaw: 0.2, pucker: 0.4, lipUpC: 0.25, lipLowC: 0.25, cornerOutL: -0.35, cornerOutR: -0.35 },
-  aa: { jaw: 0.72, lipUpC: 0.25, cornerOutL: 0.1, cornerOutR: 0.1 },
-  E: { jaw: 0.4, lipUpL: 0.3, lipUpR: 0.3, cornerOutL: 0.4, cornerOutR: 0.4 },
-  I: { jaw: 0.26, lipUpL: 0.32, lipUpR: 0.32, lipLowC: 0.2, cornerOutL: 0.55, cornerOutR: 0.55 },
-  O: { jaw: 0.5, pucker: 0.58, cornerOutL: -0.45, cornerOutR: -0.45 },
-  U: { jaw: 0.25, pucker: 0.8, cornerOutL: -0.6, cornerOutR: -0.6 },
-};
-const SPOKEN = ["jaw", "press", "pucker", "lipUpC", "lipLowC", "lipUpL", "lipUpR", "cornerOutL", "cornerOutR"] as const satisfies readonly Channel[];
-
 /** How he looks while a student talks: leaning in a little, ears up, eyes on them, mouth shut. */
 const LISTENING: Pose = both({ lidUp: -0.06, lidLow: 0.14, browIn: 0.3, browMid: 0.42, browOut: 0.22, cheek: 0.2, cornerUp: 0.34, press: 0.12, pupil: 0.3, headZ: 0.1, headX: 0.02, neckX: 0.06, chestX: 0.07, bellyX: 0.02, handLy: 0.02, handRy: 0.02, finTop: 0.2, finMid: 0.2, finSweep: 0.35, wag: 0.05 });
 
 export interface CharacterOptions { seed?: number; motion?: MotionLevel; placement?: Placement; cosmetics?: Cosmetics }
 
 /** A little above the fastest move in any one expression, so it only holds back a sudden change of mind. */
-const TOP_SPEED = { face: 23, body: 8, drag: 2.7 };
+const TOP_SPEED = { face: 23, body: 8, finger: 6.6, drag: 2.7, trail: 1.2 };
 
 export class Character implements CharacterInterface {
   private readonly s = new Map<Channel, Spring>();
@@ -107,7 +88,13 @@ export class Character implements CharacterInterface {
   private stood = -1;
   private wagPhase = 0;
   private speech: SpeechTrack | null = null;
-  private readonly voice = new Map<Channel, Spring>(SPOKEN.map((c) => [c, spring(9, 0.85)]));
+  private readonly voice = new Map<Channel, Spring>((Object.keys(SPOKEN) as Channel[]).map((c) => [c, spring(/^cheek|^puff/.test(c) ? 5.5 : 9, 0.85)]));
+  /** Brows, lids, cheeks and head marking the words that matter, on their own time. */
+  private readonly accents = new Map<Channel, Spring>(ACCENTED.map((c) => [c, spring(c.startsWith("head") ? 2.6 : 4.6, 0.72)]));
+  private accentNow: Pose = {};
+  private accentEnds = 0;
+  private accentCount = 0;
+  private spokenAt = -1;
   private voiceOn = 0;
   private pets = 0;
   private gone = false;
@@ -119,7 +106,7 @@ export class Character implements CharacterInterface {
     this.motion = options.motion ?? "full";
     this.placement = options.placement ?? "window";
     this.cosmetics = { ...options.cosmetics };
-    for (const c of CHANNELS) { const r = response(c); this.s.set(c, spring(r.hz, r.damping, /^(lid|gaze)/.test(c) ? Infinity : FACE.has(c) ? TOP_SPEED.face : TOP_SPEED.body)); }
+    for (const c of CHANNELS) { const r = response(c); this.s.set(c, spring(r.hz, r.damping, /^(lid|gaze)/.test(c) ? Infinity : FACE.has(c) ? TOP_SPEED.face : /^(curl|thumb|fan)/.test(c) ? TOP_SPEED.finger : TOP_SPEED.body)); }
     this.settle(true);
   }
 
@@ -226,7 +213,7 @@ export class Character implements CharacterInterface {
 
   say(track: SpeechTrack) {
     if (this.isListening) return () => {};
-    this.speech = track;
+    this.speech = track; this.spokenAt = -1;
     this.active();
     if (this.habit || this.activity === "sleep") this.settle();
     return () => { if (this.speech === track) this.speech = null; };
@@ -387,11 +374,11 @@ export class Character implements CharacterInterface {
   private aimAt(pose: Pose, now: boolean) {
     this.aim = { ...pose };
     this.schedule(pose, 0, now ? 1 : 0.62, now ? 0 : 1.7);
-    if (now) for (const [c, s] of this.s) { s.target = this.sized(c, pose[c] ?? 0); s.x = s.target; s.v = 0; }
+    if (now) for (const [c, s] of this.s) { s.target = this.sized(c, asked(pose, c)); s.x = s.target; s.v = 0; }
   }
 
   private schedule(pose: Pose, at: number, ease: number, spread = 1) {
-    for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, pose[c] ?? 0), ease });
+    for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, asked(pose, c)), ease });
     this.pending.sort((a, b) => a.at - b.at);
   }
 
@@ -404,6 +391,13 @@ export class Character implements CharacterInterface {
   /** Mistakes never lower his mood. Only good moments move it, and time brings it back to steady. */
   private cheer(by: number) { this.spark = clamp(this.spark + by, 1, 4); }
   private mood() { return this.spark >= 2.6 ? "bright" : this.spark >= 1.4 ? "steady" : "cozy"; }
+  /** One eye shut on purpose, now or in a moment. A blink on top would hide it. */
+  private winking() {
+    const lids = { lidUpL: this.s.get("lidUpL")!.target, lidUpR: this.s.get("lidUpR")!.target }, one = () => Math.max(lids.lidUpL, lids.lidUpR) > 0.8 && Math.abs(lids.lidUpL - lids.lidUpR) > 0.5;
+    if (one()) return true;
+    for (const p of this.pending) if (p.at < this.t + 0.4 && (p.channel === "lidUpL" || p.channel === "lidUpR")) { lids[p.channel] = p.target; if (one()) return true; }
+    return false;
+  }
   private nextBlink() { this.blinkAt = this.t + 1.8 + this.rand() * 3.4; this.blinkKind = this.activity === "idle" && this.rand() < 0.3 ? "slow" : "quick"; }
   private blinkNow() {
     const shut = this.shutBy(0);
@@ -426,8 +420,19 @@ export class Character implements CharacterInterface {
     if (this.speech) {
       const now = this.speech.clock() + 0.05;
       if (now > this.speech.duration + 0.15) this.speech = null;
-      else for (const v of this.speech.visemes) { if (v.at > now) break; target = scaled(VISEMES[v.shape], v.weight); }
+      else {
+        const { pose, index } = mouthAt(this.speech, now), sound = this.speech.visemes[index];
+        target = pose;
+        if (index !== this.spokenAt) {
+          this.spokenAt = index;
+          if (stressed(sound) && this.t > this.accentEnds + 0.12) { this.accentNow = accent(this.emotion, this.accentCount++); this.accentEnds = this.t + 0.2; }
+          // people blink where a phrase ends
+          if (sound?.shape === "sil" && index > 0 && this.rand() < 0.5) this.blinkAt = Math.min(this.blinkAt, this.t + 0.1);
+        }
+      }
     }
+    const marking = this.speech !== null && this.t < this.accentEnds && this.motion !== "still";
+    for (const [c, s] of this.accents) { s.target = marking ? this.accentNow[c] ?? 0 : 0; advance(s, dt); }
     this.voiceOn += ((this.speech ? 1 : 0) - this.voiceOn) * (1 - Math.exp(-dt * 11));
     for (const [c, s] of this.voice) { s.target = target[c] ?? 0; if (this.motion === "still") { s.x = s.target; s.v = 0; } else advance(s, dt); }
   }
@@ -463,7 +468,7 @@ export class Character implements CharacterInterface {
       face.cheekL += n(7, 0.04); face.cheekR += n(8, 0.04); face.cornerUpL += n(9, 0.045); face.cornerUpR += n(10, 0.045); face.lidLowL += n(11, 0.03); face.lidLowR += n(12, 0.03);
       face.lidUpL += n(13, 0.025); face.lidUpR += n(13.2, 0.025); face.mouthX += n(14, 0.05); face.jaw += n(15, 0.03) * smooth(0.05, 0.3, face.jaw);
       body.headX += n(16, 0.016); body.headY += n(17, 0.024); body.headZ += n(18, 0.022); body.chestZ += n(19, 0.012); body.hipsX += n(20, 0.006); body.hipsRoll += n(20, 0.012);
-      body.handLy += n(21, 0.008); body.handRy += n(22, 0.008); body.finTopL += n(23, 0.03); body.finTopR += n(24, 0.03); body.finMidL += n(25, 0.03); body.finMidR += n(26, 0.03);
+      body.handLy += n(21, 0.008); body.handRy += n(22, 0.008); body.curlL += n(27, 0.09); body.curl2L += n(27.3, 0.09); body.curl3L += n(27.6, 0.09); body.curlR += n(28, 0.09); body.curl2R += n(28.3, 0.09); body.curl3R += n(28.6, 0.09); body.finTopL += n(23, 0.03); body.finTopR += n(24, 0.03); body.finMidL += n(25, 0.03); body.finMidR += n(26, 0.03);
       // his weight never sits on both feet for long
       if (t > this.nextStance) { this.nextStance = t + 5 + this.rand() * 5; this.stance.target = (this.stance.target > 0 ? -1 : 1) * (0.5 + this.rand() * 0.5); }
       advance(this.stance, dt);
@@ -484,24 +489,35 @@ export class Character implements CharacterInterface {
       const turn = v("headZ") + v("neckZ") * 0.6, nod = v("headX") + v("neckX") * 0.6 + v("chestX") * 0.4, lift = v("hipsY") + v("rootY");
       this.pull("finTopL", -turn * 0.055 - lift * 0.5); this.pull("finTopR", turn * 0.055 - lift * 0.5); this.pull("finMidL", -turn * 0.07 - lift * 0.6); this.pull("finMidR", turn * 0.07 - lift * 0.6);
       this.pull("finLowL", -turn * 0.05 - lift * 0.7); this.pull("finLowR", turn * 0.05 - lift * 0.7); this.pull("finSweepL", -nod * 0.09); this.pull("finSweepR", -nod * 0.09); this.pull("crest", nod * 0.025);
+      // his fingers trail behind a hand that moves, and catch up when it stops
+      for (const S of ["L", "R"] as const) { const swing = v(`hand${S}y`) * 0.09 - v(`wrist${S}x`) * 0.02; for (const c of [`curl${S}`, `curl2${S}`, `curl3${S}`] as const) this.pull(c, swing); }
       for (const c of DRAGGED) body[c] += this.drag.get(c)!.x;
       for (const s of this.drag.values()) advance(s, dt);
     }
 
-    // speech rides on top of the emotion: the mouth talks, the rest of the face keeps feeling
+    // a pose counts his corners from the smile he wears, his face from a level mouth
+    face.cornerUpL = fromLevel(face.cornerUpL); face.cornerUpR = fromLevel(face.cornerUpR);
+
+    // his mouth talks, and the smile it gives up goes on in his cheeks and under his eyes
     if (this.voiceOn > 0.01) {
-      const on = this.voiceOn;
-      for (const [c, s] of this.voice) face[c as "jaw"] = face[c as "jaw"] * (1 - on * (c === "jaw" || c === "press" || c === "pucker" ? 0.85 : c.startsWith("corner") ? 0.5 : 0.35)) + s.x * on;
-      const beat = this.voice.get("jaw")!;
-      body.headX -= beat.x * 0.045 * on * life; face.browMidL += beat.x * 0.18 * on; face.browMidR += beat.x * 0.12 * on; body.chestX -= beat.x * 0.015 * on * life;
+      const on = this.voiceOn, grin = { L: Math.max(0, face.cornerUpL), R: Math.max(0, face.cornerUpR) };
+      for (const [c, s] of this.voice) face[c as "jaw"] = face[c as "jaw"] * (1 - on * (1 - SPOKEN[c as "jaw"])) + s.x * on;
+      for (const S of ["L", "R"] as const) { face[`cheek${S}`] += grin[S] * 0.2 * on; face[`lidLow${S}`] += grin[S] * 0.12 * on; }
+      const jaw = this.voice.get("jaw")!.x;
+      body.headX -= jaw * 0.03 * on * life; body.chestX -= jaw * 0.015 * on * life;
+    }
+    for (const [c, s] of this.accents) {
+      if (!FACE.has(c)) body[c as "headX"] += s.x * life;
+      // a brow that is already high marks a word by dipping
+      else face[c as "jaw"] += c.startsWith("browP") || !c.startsWith("brow") || s.x < 0 ? s.x : s.x * (1 - 1.7 * smooth(0.45, 0.9, face[c as "jaw"]));
     }
 
-    if (awake && !still && this.blinkFrom === null && t >= this.blinkAt) this.blinkFrom = t;
+    if (awake && !still && this.blinkFrom === null && t >= this.blinkAt) { if (this.winking()) this.blinkAt = t + 0.3; else this.blinkFrom = t; }
     if (this.blinkFrom !== null) {
       const { close, hold, open } = BLINK[this.blinkKind], shut = this.shutBy(0), late = this.shutBy(0.004);
       face.lidUpL += (1 - face.lidUpL) * shut; face.lidUpR += (1 - face.lidUpR) * late;
       // over a grin the lids meet in the middle, because an upper lid coming down alone looks tipsy
-      if (t - this.blinkFrom < 0.02) this.blinkGrin = smooth(0.15, 0.4, face.jaw) * smooth(0.2, 0.6, face.cornerUpL);
+      if (t - this.blinkFrom < 0.02) this.blinkGrin = smooth(0.15, 0.4, face.jaw) * smooth(0.2, 0.6, Math.max(face.cornerUpL, face.cheekL - 0.3));
       face.lidLowL += clamp(0.9 - face.lidLowL, 0, 0.8) * shut * this.blinkGrin; face.lidLowR += clamp(0.9 - face.lidLowR, 0, 0.8) * late * this.blinkGrin;
       face.browMidL -= shut * 0.09; face.browMidR -= late * 0.09; face.cheekL += shut * 0.06; face.cheekR += late * 0.06;
       if (still || t - this.blinkFrom > close + hold + open + 0.004) {
@@ -512,16 +528,21 @@ export class Character implements CharacterInterface {
     return { face, body };
   }
 
-  private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3, TOP_SPEED.drag)]));
+  private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, c.startsWith("curl") ? spring(c.startsWith("curl2") ? 3.4 : c.startsWith("curl3") ? 2.9 : 4, 0.5, TOP_SPEED.trail) : spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3, TOP_SPEED.drag)]));
   private pull(c: (typeof DRAGGED)[number], to: number) { this.drag.get(c)!.target = 0.2 * Math.tanh(to / 0.2); }
 }
 
-const DRAGGED = ["finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest"] as const;
+const DRAGGED = ["finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest", "curlL", "curl2L", "curl3L", "curlR", "curl2R", "curl3R"] as const;
 
 function scaled(p: Pose, k: number): Pose {
   const out: Pose = {};
   for (const c in p) out[c as Channel] = p[c as Channel]! * k;
   return out;
+}
+
+/** What a pose wants from a channel. His other fingers do what the first one does, unless the pose says otherwise. */
+function asked(p: Pose, c: Channel): number {
+  return p[c] ?? (c.startsWith("curl") && c.length === 6 ? p[`curl${c[5]}` as Channel] ?? 0 : 0);
 }
 
 function clamp(x: number, a: number, b: number) { return x < a ? a : x > b ? b : x; }

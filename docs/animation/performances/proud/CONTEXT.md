@@ -16,7 +16,7 @@ He is showing off, and what he is showing off is the student.
 
 | Part | Does |
 |---|---|
-| Eyes | At the student, then shut while he enjoys it, then back |
+| Eyes | At the student, then shut while he enjoys it, then one opens to see who is looking |
 | Lids and brows | Lids a little lowered, brows high and easy |
 | Cheeks and mouth | Closed smile while he shows off, then an open grin with his chin level |
 | Fins, tail and flame | Fins tall, tail up, flame bright |

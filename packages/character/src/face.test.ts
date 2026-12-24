@@ -82,7 +82,7 @@ test("the shipped body matches the rig", () => {
   const body = readGlb(asset("studigo.glb"));
   assert.deepEqual(body.joints, BONES.map((b) => b.name));
   assert.equal(body.bind.length, BONES.length * 16);
-  assert.equal(body.image?.mime, "image/jpeg");
+  assert.deepEqual(body.images.map((i) => i.mime), ["image/webp", "image/webp", "image/webp"], "colour, relief and embroidery");
   const w = body.attributes.WEIGHTS_0!;
   for (let i = 0; i < w.count; i += 97) assert.equal(w.data[i * 4]! + w.data[i * 4 + 1]! + w.data[i * 4 + 2]! + w.data[i * 4 + 3]!, 255);
 });

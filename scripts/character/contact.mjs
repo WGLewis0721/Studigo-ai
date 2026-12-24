@@ -18,9 +18,9 @@ const { attributes: A } = glb, raw = read(A.POSITION), joint = read(A.JOINTS_0),
 const bind = glb.bind, unit = bind[0], shift = [0, 1, 2].map((k) => bind[12 + k] + BONES[boneIndex(glb.joints[0])].at[k]);
 export const rest = raw.map((x, i) => x * unit + shift[i % 3]);
 const names = glb.joints.map((j) => boneIndex(j));
-const arm = { L: ["foreL", "handL"].map(boneIndex), R: ["foreR", "handR"].map(boneIndex) }, limb = new Set(["armL", "armR", "foreL", "foreR", "handL", "handR"].map(boneIndex));
+const fingers = (S) => ["index", "middle", "ring", "thumb"].flatMap((f) => [`${f}${S}`, `${f}Tip${S}`]), arm = { L: ["foreL", "handL"].map(boneIndex), R: ["foreR", "handR"].map(boneIndex) }, limb = new Set(["L", "R"].flatMap((S) => [`arm${S}`, `fore${S}`, `hand${S}`, ...fingers(S)]).map(boneIndex));
 const share = (i, set) => { let w = 0; for (let k = 0; k < 4; k++) if (set.has(names[joint[i * 4 + k]])) w += weight[i * 4 + k]; return w; };
-export const hand = Object.fromEntries(["L", "R"].map((S) => { const set = new Set([boneIndex(`hand${S}`)]); return [S, Array.from({ length: n }, (_, i) => i).filter((i) => share(i, set) > 0.9)]; }));
+export const hand = Object.fromEntries(["L", "R"].map((S) => { const set = new Set([`hand${S}`, ...fingers(S)].map(boneIndex)); return [S, Array.from({ length: n }, (_, i) => i).filter((i) => share(i, set) > 0.9)]; }));
 export const isLimb = Array.from({ length: n }, (_, i) => share(i, limb) > 0.05);
 export const solid = []; for (let t = 0; t < glb.index.length; t += 3) if (![0, 1, 2].some((k) => isLimb[glb.index[t + k]])) solid.push(glb.index[t], glb.index[t + 1], glb.index[t + 2]);
 
@@ -46,8 +46,9 @@ function wraps(P, T, x, y, z) {
   }
   return total / (2 * Math.PI);
 }
-/** Share of the hand that is inside his head, neck or chest. */
-export function buried(shape, S, step = 6) {
+/** Share of the hand that is inside his head, neck or chest, from points spread over palm and fingers. */
+export function buried(shape, S, points = 60) {
+  const step = Math.max(1, Math.floor(hand[S].length / points));
   let inside = 0, count = 0;
   for (let q = 0; q < hand[S].length; q += step) {
     const i = hand[S][q] * 3, x = shape.body[i], y = shape.body[i + 1], z = shape.body[i + 2];
@@ -76,7 +77,7 @@ if (process.argv[1]?.endsWith("contact.mjs")) {
     for (let f = 0; f < seconds * 60; f++) {
       const p = c.update(1 / 60); if (f % 10) continue;
       const s = pose(p), under = sunk(s); if (under > floor) { floor = under; floorAt = f / 60; }
-      for (const S of ["L", "R"]) { const b = buried(s, S, 12); if (b > worst) { worst = b; when = f / 60; which = S; } }
+      for (const S of ["L", "R"]) { const b = buried(s, S); if (b > worst) { worst = b; when = f / 60; which = S; } }
     }
     const bad = worst > LIMIT.hand || floor > LIMIT.floor; failed += bad;
     console.log(`${bad ? "FAIL" : "ok  "} ${name.padEnd(18)} hand ${which || "-"} ${(worst * 100).toFixed(0).padStart(3)}% inside at ${when.toFixed(2)} s   floor ${(floor * 100).toFixed(1)} cm at ${floorAt.toFixed(2)} s`);

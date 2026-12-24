@@ -1,5 +1,5 @@
 import {
-  Character, CharacterView, VoicePlayer, bodyImage, readAloud, webSpeaker,
+  Character, CharacterView, VoicePlayer, bodyImages, readAloud, webSpeaker,
   type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
 
@@ -36,8 +36,8 @@ const file = async (name: string) => {
 function loadAssets() {
   assets ??= (async () => {
     const [body, face] = await Promise.all([file("studigo.glb"), file("studigo-face.bin")]);
-    const { bytes, mime } = bodyImage(body);
-    return { body, face, image: await createImageBitmap(new Blob([bytes as BlobPart], { type: mime }), { colorSpaceConversion: "none", premultiplyAlpha: "none" }) };
+    const images = await Promise.all(bodyImages(body).map(({ bytes, mime }) => createImageBitmap(new Blob([bytes as BlobPart], { type: mime }), { colorSpaceConversion: "none", premultiplyAlpha: "none" })));
+    return { body, face, images };
   })();
   // a failed download can be tried again on the next page
   assets.catch(() => { assets = null; });

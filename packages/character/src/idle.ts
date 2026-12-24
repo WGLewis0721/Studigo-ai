@@ -14,19 +14,19 @@ export const IDLE = { habitsFrom: 8, gap: [10, 14], leanAt: 60, sleepAt: 180 } a
  * never holds one pose from habit to habit.
  */
 export const STANCES: Pose[] = [
-  // a hand on his hip, weight on that leg
-  { handLx: -0.06, handLy: 0.03, wristLz: -0.9, elbowL: 0.9, hipsX: 0.034, hipsRoll: 0.09, chestZ: -0.09, chestY: 0.1, headY: -0.08, headZ: 0.13, handRy: -0.01, cornerUpL: 0.45, cornerUpR: 0.2, browMidL: 0.3, tailCurl: 0.2 },
-  // paws together in front of him, looking up at whoever is there
-  both({ handLx: -0.13, handLy: 0.1, handLz: 0.07, handRx: -0.13, handRy: 0.09, handRz: 0.07, chestX: 0.06, bellyX: 0.02, headX: -0.09, headZ: -0.1, hipsX: -0.02, hipsRoll: -0.05, chestZ: 0.04, cornerUp: 0.35, cheek: 0.25, browMid: 0.35, browIn: 0.25, wag: 0.4 }),
+  // a hand on his hip, weight on that leg, chin up
+  { headX: -0.05, lidUpR: 0.12, browOutL: 0.3, curlL: 0.9, thumbL: 0.4, curlR: 0.2, handLx: -0.06, handLy: 0.03, wristLz: -0.9, elbowL: 0.9, hipsX: 0.034, hipsRoll: 0.09, chestZ: -0.09, chestY: 0.1, headY: -0.08, headZ: 0.13, handRy: -0.01, cornerUpL: 0.45, cornerUpR: 0.2, browMidL: 0.3, tailCurl: 0.2 },
+  // both fists on his hips, chest out, one brow up: what's next?
+  both({ curl: 0.95, thumb: 0.5, handLx: -0.06, handLy: 0.03, handRx: -0.06, handRy: 0.03, wristLz: -0.9, wristRz: -0.9, elbow: 0.9, chestX: -0.13, bellyX: -0.03, headX: -0.06, headZ: -0.07, hipsX: -0.016, hipsRoll: -0.04, cornerUpL: 0.2, cornerUpR: 0.62, cheekR: 0.35, browMidR: 0.55, browOutR: 0.45, browInL: -0.15, tailLift: 0.25, blaze: 0.25, wag: 0.3 }),
   // tall, with his ears up, interested in something past the student
-  both({ stretch: 0.025, chestX: -0.07, neckX: 0.05, chestY: -0.14, headY: -0.16, gazeX: -0.3, gazeY: 0.15, headZ: 0.05, finTop: 0.24, finMid: 0.16, browMid: 0.45, lidUp: -0.16, cornerUp: 0.12, tailLift: 0.25 }),
+  both({ curl: 0.15, stretch: 0.025, chestX: -0.07, neckX: 0.05, chestY: -0.14, headY: -0.16, gazeX: -0.3, gazeY: 0.15, headZ: 0.05, finTop: 0.24, finMid: 0.16, browMid: 0.45, lidUp: -0.16, cornerUp: 0.12, tailLift: 0.25 }),
   // slouched on one leg, arms loose
-  { hipsX: -0.04, hipsRoll: -0.11, hipsY: -0.02, bellyX: 0.04, chestZ: 0.11, chestX: 0.09, chestY: 0.08, headZ: -0.14, headX: 0, handLx: 0.09, handLy: 0.03, handLz: 0.05, handRx: 0.03, handRy: 0.04, handRz: 0.04, finTopL: -0.16, finTopR: -0.1, mouthX: -0.25, cornerUpR: 0.4, lidUpL: 0.1, lidUpR: 0.14, tailLift: -0.2 },
-  // paws behind his back, rocking forward a little
-  both({ handLx: 0, handLz: -0.2, handLy: 0.03, handRx: 0, handRz: -0.2, handRy: 0.03, elbow: 0.5, chestX: 0.09, neckX: 0.09, headX: -0.06, chestY: 0.06, headY: 0.12, headZ: 0.09, cornerUp: 0.45, cheek: 0.35, lidLow: 0.2, browMid: 0.2, hipsZ: 0.015 }),
+  { hipsX: -0.04, hipsRoll: -0.11, hipsY: -0.02, bellyX: 0.04, chestZ: 0.11, chestX: 0.09, chestY: 0.08, headZ: -0.14, headX: 0, handLx: 0.09, handLy: 0.03, handLz: 0.05, handRx: 0.03, handRy: 0.04, handRz: 0.04, finTopL: -0.16, finTopR: -0.1, mouthX: -0.2, cornerUpR: 0.55, cheekR: 0.25, browMidR: 0.3, lidUpL: 0.16, lidUpR: 0.2, tailLift: -0.1 },
+  // knees soft, fists loose, weight forward: he could go at any moment
+  both({ curl: 0.75, thumb: 0.5, hipsY: -0.028, hipsZ: 0.018, chestX: 0.11, chestY: 0.07, neckX: 0.05, headX: -0.1, headY: 0.06, headZ: 0.06, handLx: 0.03, handLy: 0.13, handLz: 0.08, handRx: 0.05, handRy: 0.09, handRz: 0.02, elbow: 0.35, cornerUpL: 0.6, cornerUpR: 0.3, cheekL: 0.35, lidLow: 0.15, browInL: -0.15, browInR: -0.2, browOut: 0.3, tailLift: 0.3, finSweep: -0.15, blaze: 0.3 }),
 ];
 
-export type Habit = "flame" | "vest" | "peek" | "stretch" | "ear" | "wiggle" | "draw" | "heels" | "paw" | "sniff";
+export type Habit = "flame" | "vest" | "peek" | "stretch" | "ear" | "wiggle" | "draw" | "heels" | "paw" | "sniff" | "tap" | "jog";
 /** `pace` scales how fast every part answers. Under 1 is lazier than a reaction, which suits a character with nothing to do. */
 type HabitSpec = { size: "small" | "medium" | "big"; hold: number; pace: number; beats: Omit<Beat, "over">[] };
 
@@ -38,8 +38,8 @@ export const HABITS: Record<Habit, HabitSpec> = {
       { at: 0, pose: { gazeX: 0.2, headY: 0.05 } },
       { at: 0.18, pose: { gazeX: -0.95, gazeY: -0.05, headY: -0.42, neckY: -0.16, chestY: -0.12, headZ: -0.06, browMidR: 0.35, browOutR: 0.3, tailLift: 0.35, tailCurl: -0.3, finTopR: 0.12 } },
       { at: 1.1, pose: { pucker: 0.75, puffL: 0.35, puffR: 0.35, headX: -0.05, chestX: -0.04, flame: 0.12 } },
-      { at: 1.45, pose: { pucker: 0.2, puffL: 0, puffR: 0, headX: 0.05, chestX: 0.03, flame: -0.35, tailLift: 0.5, browMidR: 0.7, browMidL: 0.6, lidUpL: -0.25, lidUpR: -0.25 } },
-      { at: 2.1, pose: { ...both({ cornerUp: 0.6, cheek: 0.55, lidUp: 0.1, lidLow: 0.35, browMid: 0.25 }), pucker: 0, gazeX: -0.1, headY: -0.1, neckY: -0.03, chestY: 0, flame: 0, tailLift: 0.15, wag: 0.6 } },
+      { at: 1.45, pose: { pucker: 0.2, puffL: 0, puffR: 0, headX: 0.05, chestX: 0.03, flame: -0.35, blaze: 1.2, tailLift: 0.5, browMidR: 0.7, browMidL: 0.6, lidUpL: -0.25, lidUpR: -0.25 } },
+      { at: 2.1, pose: { ...both({ cornerUp: 0.6, cheek: 0.55, lidUp: 0.1, lidLow: 0.35, browMid: 0.25 }), pucker: 0, gazeX: -0.1, headY: -0.1, neckY: -0.03, chestY: 0, flame: 0, blaze: 0.2, tailLift: 0.15, wag: 0.6 } },
       { at: 3, pose: { gazeX: 0, headY: 0, headZ: 0, tailCurl: 0, tailLift: 0 } },
     ],
   },
@@ -48,11 +48,11 @@ export const HABITS: Record<Habit, HabitSpec> = {
     size: "medium", hold: 3.1, pace: 0.75,
     beats: [
       { at: 0, pose: both({ gazeY: -0.7, lidUp: 0.15 }) },
-      { at: 0.16, pose: both({ headX: 0.2, neckX: 0.05, handLx: -0.12, handLy: 0.13, handLz: 0.1, handRx: -0.12, handRy: 0.13, handRz: 0.1, elbow: 0.35, browMid: 0.12 }) },
-      { at: 0.85, pose: both({ handLy: 0.05, handRy: 0.05, chestX: -0.09, headX: 0.14, stretch: 0.014, press: 0.4 }) },
+      { at: 0.16, pose: both({ curl: 0.1, thumb: -0.3, headX: 0.2, neckX: 0.05, handLx: -0.12, handLy: 0.13, handLz: 0.1, handRx: -0.12, handRy: 0.13, handRz: 0.1, elbow: 0.35, browMid: 0.12 }) },
+      { at: 0.85, pose: both({ curl: 1, thumb: 0.8, handLy: 0.05, handRy: 0.05, chestX: -0.09, headX: 0.14, stretch: 0.014, press: 0.4 }) },
       { at: 1.15, pose: { handLy: 0.08, handRy: 0.03, chestZ: 0.05, headZ: -0.05 } },
       { at: 1.45, pose: { handLy: 0.03, handRy: 0.08, chestZ: -0.05, headZ: 0.05 } },
-      { at: 1.85, pose: both({ gazeY: 0.05, headX: -0.07, headZ: 0.06, neckX: 0, chestZ: 0, chestX: -0.06, handLx: 0, handLy: 0, handLz: 0, handRx: 0, handRy: 0, handRz: 0, elbow: 0, press: 0.15, cornerUp: 0.55, cheek: 0.4, lidLow: 0.25, stretch: 0 }) },
+      { at: 1.85, pose: both({ curl: 0, thumb: 0, gazeY: 0.05, headX: -0.07, headZ: 0.06, neckX: 0, chestZ: 0, chestX: -0.06, handLx: 0, handLy: 0, handLz: 0, handRx: 0, handRy: 0, handRz: 0, elbow: 0, press: 0.15, cornerUp: 0.55, cheek: 0.4, lidLow: 0.25, stretch: 0 }) },
     ],
   },
   // Sneaks a look at the question. The Character turns it towards the work.
@@ -70,13 +70,13 @@ export const HABITS: Record<Habit, HabitSpec> = {
   stretch: {
     size: "big", hold: 5.2, pace: 0.5,
     beats: [
-      { at: 0, pose: both({ hipsY: -0.05, stretch: -0.03, chestX: 0.08, headX: 0.08, lidUp: 0.35 }) },
-      { at: 0.35, pose: both({ hipsY: 0.012, stretch: 0.055, chestX: -0.15, bellyX: -0.06, headX: -0.14, handLx: 0.16, handLy: 0.56, handLz: -0.02, handRx: 0.13, handRy: 0.58, handRz: -0.02, wristLx: -0.35, wristRx: -0.35, lidUp: 0.94, lidLow: 0.35, browIn: -0.25, browMid: 0.1, jaw: 0.5, cheek: 0.35, cornerOut: 0.12, toe: 0.18, finTop: 0.22, finMid: 0.2, finSweep: -0.2, tailLift: 0.45 }) },
+      { at: 0, pose: both({ curl: 0.6, hipsY: -0.05, stretch: -0.03, chestX: 0.08, headX: 0.08, lidUp: 0.35 }) },
+      { at: 0.35, pose: both({ curl: -1, fan: 1, thumb: -0.9, hipsY: 0.012, stretch: 0.055, chestX: -0.15, bellyX: -0.06, headX: -0.14, handLx: 0.16, handLy: 0.56, handLz: -0.02, handRx: 0.13, handRy: 0.58, handRz: -0.02, wristLx: -0.35, wristRx: -0.35, lidUp: 0.94, lidLow: 0.35, browIn: -0.25, browMid: 0.1, jaw: 0.5, cheek: 0.35, cornerOut: 0.12, toe: 0.18, finTop: 0.22, finMid: 0.2, finSweep: -0.2, tailLift: 0.45 }) },
       { at: 1.5, pose: { chestZ: 0.09, headZ: 0.09, handLy: 0.6, handRy: 0.52, jaw: 0.6 } },
       { at: 2.25, pose: { chestZ: -0.08, headZ: -0.08, handLy: 0.52, handRy: 0.6, jaw: 0.35 } },
-      { at: 3.05, pose: both({ stretch: -0.024, hipsY: -0.035, chestX: 0.05, bellyX: 0.02, chestZ: 0, headX: 0.08, headZ: 0, handLx: 0.09, handLy: 0.05, handLz: 0, handRx: 0.09, handRy: 0.05, handRz: 0, wristLx: 0, wristRx: 0, jaw: 0, toe: 0, lidUp: 0.5, finTop: -0.15, finMid: -0.1, finSweep: 0, tailLift: 0 }) },
+      { at: 3.05, pose: both({ curl: 0.2, fan: 0, thumb: 0, stretch: -0.024, hipsY: -0.035, chestX: 0.05, bellyX: 0.02, chestZ: 0, headX: 0.08, headZ: 0, handLx: 0.09, handLy: 0.05, handLz: 0, handRx: 0.09, handRy: 0.05, handRz: 0, wristLx: 0, wristRx: 0, jaw: 0, toe: 0, lidUp: 0.5, finTop: -0.15, finMid: -0.1, finSweep: 0, tailLift: 0 }) },
       { at: 3.55, pose: { headY: 0.13, headZ: 0.05 } }, { at: 3.75, pose: { headY: -0.13, headZ: -0.05 } }, { at: 3.95, pose: { headY: 0.07, headZ: 0.02 } },
-      { at: 4.2, pose: both({ headY: 0, headZ: 0, headX: -0.03, hipsY: 0, stretch: 0, chestX: 0, handLx: 0, handLy: 0, handRx: 0, handRy: 0, lidUp: 0, lidLow: 0.2, cheek: 0.4, cornerUp: 0.5, cornerOut: 0, browIn: 0, browMid: 0.2, finTop: 0.08 }) },
+      { at: 4.2, pose: both({ curl: 0, headY: 0, headZ: 0, headX: -0.03, hipsY: 0, stretch: 0, chestX: 0, handLx: 0, handLy: 0, handRx: 0, handRy: 0, lidUp: 0, lidLow: 0.2, cheek: 0.4, cornerUp: 0.5, cornerOut: 0, browIn: 0, browMid: 0.2, finTop: 0.08 }) },
     ],
   },
   // One fin hears something.
@@ -93,12 +93,12 @@ export const HABITS: Record<Habit, HabitSpec> = {
   wiggle: {
     size: "medium", hold: 2.9, pace: 1,
     beats: [
-      { at: 0, pose: both({ hipsY: -0.03, stretch: -0.012, handLy: 0.05, handRy: 0.05, handLx: 0.04, handRx: 0.04, elbow: 0.2, wag: 1.1 }) },
+      { at: 0, pose: both({ curl: 0.8, thumb: 0.5, hipsY: -0.03, stretch: -0.012, handLy: 0.05, handRy: 0.05, handLx: 0.04, handRx: 0.04, elbow: 0.2, wag: 1.1 }) },
       { at: 0.2, pose: both({ hipsX: 0.026, hipsRoll: 0.07, chestZ: -0.07, headZ: 0.07, cornerUp: 0.75, cheek: 0.7, lidLow: 0.45, jaw: 0.16, browMid: 0.25 }) },
       { at: 0.52, pose: { hipsX: -0.026, hipsRoll: -0.07, chestZ: 0.07, headZ: -0.06 } },
       { at: 0.84, pose: { hipsX: 0.024, hipsRoll: 0.065, chestZ: -0.06, headZ: 0.05 } },
       { at: 1.16, pose: { hipsX: -0.02, hipsRoll: -0.055, chestZ: 0.05, headZ: -0.04 } },
-      { at: 1.55, pose: both({ hipsX: 0, hipsRoll: 0, chestZ: 0, headZ: 0.03, hipsY: 0, stretch: 0, handLy: 0, handRy: 0, handLx: 0, handRx: 0, elbow: 0, jaw: 0, cheek: 0.4, cornerUp: 0.45, wag: 0.5 }) },
+      { at: 1.55, pose: both({ curl: 0, thumb: 0, hipsX: 0, hipsRoll: 0, chestZ: 0, headZ: 0.03, hipsY: 0, stretch: 0, handLy: 0, handRy: 0, handLx: 0, handRx: 0, elbow: 0, jaw: 0, cheek: 0.4, cornerUp: 0.45, wag: 0.5 }) },
     ],
   },
   // Writes in the air with his flame, and his eyes follow the line.
@@ -119,12 +119,38 @@ export const HABITS: Record<Habit, HabitSpec> = {
   heels: {
     size: "medium", hold: 4, pace: 0.7,
     beats: [
-      { at: 0, pose: both({ handLx: 0.02, handLz: -0.12, handRx: 0.02, handRz: -0.12, elbow: 0.4 }) },
+      { at: 0, pose: both({ curl: 0.5, handLx: 0.02, handLz: -0.12, handRx: 0.02, handRz: -0.12, elbow: 0.4 }) },
       { at: 0.2, pose: both({ toe: -0.32, hipsZ: -0.05, hipsY: -0.012, chestX: 0.1, headX: -0.1, gazeY: 0.6, gazeX: 0.25, pucker: 0.75, browMid: 0.45 }) },
       { at: 0.95, pose: both({ toe: 0.42, hipsZ: 0.045, hipsY: 0.045, stretch: 0.02, chestX: -0.08, headX: 0.02, headZ: 0.12 }) },
       { at: 1.7, pose: both({ toe: -0.32, hipsZ: -0.05, hipsY: -0.012, stretch: 0, chestX: 0.1, headX: -0.1, gazeX: -0.3, headZ: -0.1, pucker: 0.6 }) },
       { at: 2.45, pose: both({ toe: 0.36, hipsZ: 0.04, hipsY: 0.04, stretch: 0.015, chestX: -0.07, headX: 0.01, headZ: 0.05 }) },
-      { at: 3.1, pose: both({ toe: 0, hipsZ: 0, hipsY: 0, stretch: 0, chestX: 0, headX: 0, headZ: 0, gazeX: 0, gazeY: 0, pucker: 0, handLx: 0, handLz: 0, handRx: 0, handRz: 0, elbow: 0, cornerUp: 0.35 }) },
+      { at: 3.1, pose: both({ curl: 0, toe: 0, hipsZ: 0, hipsY: 0, stretch: 0, chestX: 0, headX: 0, headZ: 0, gazeX: 0, gazeY: 0, pucker: 0, handLx: 0, handLz: 0, handRx: 0, handRz: 0, elbow: 0, cornerUp: 0.35 }) },
+    ],
+  },
+  // Fists on hips and a tapping foot. He is not cross, he just wants to get going, and he knows you saw.
+  tap: {
+    size: "medium", hold: 3.9, pace: 0.9,
+    beats: [
+      { at: 0, pose: { gazeX: 0.6, gazeY: 0.15, browMidL: 0.4 } },
+      { at: 0.16, pose: both({ curl: 0.95, thumb: 0.5, handLx: -0.06, handLy: 0.03, handRx: -0.06, handRy: 0.03, wristLz: -0.9, wristRz: -0.9, elbow: 0.9, chestX: -0.08, hipsX: -0.02, hipsRoll: -0.05, headY: 0.18, neckY: 0.05, headZ: 0.09, press: 0.25, mouthX: 0.3, cornerUpL: 0.35, cornerUpR: 0, blaze: 0.35 }) },
+      { at: 0.6, pose: { toeL: -0.42 } }, { at: 0.78, pose: { toeL: 0 } }, { at: 0.98, pose: { toeL: -0.42, headZ: 0.05 } }, { at: 1.16, pose: { toeL: 0 } }, { at: 1.36, pose: { toeL: -0.42 } }, { at: 1.54, pose: { toeL: 0 } },
+      { at: 1.7, pose: { gazeX: -0.05, gazeY: 0.05 } },
+      { at: 1.82, pose: { headY: 0.03, neckY: 0, headZ: -0.08, headX: -0.05, mouthX: 0, press: 0.1, cornerUpL: 0.95, cornerUpR: 0.45, cheekL: 0.65, lidLowL: 0.35, browMidL: 0.75, browOutL: 0.6 } },
+      { at: 2.3, pose: { toeL: -0.4 } }, { at: 2.48, pose: { toeL: 0 } },
+      { at: 3.0, pose: both({ curl: 0.2, thumb: 0, handLx: 0, handLy: 0, handRx: 0, handRy: 0, wristLz: 0, wristRz: 0, elbow: 0, chestX: 0, hipsX: 0, hipsRoll: 0, headY: 0, headZ: 0, headX: 0, gazeX: 0, gazeY: 0, blaze: 0.1, cheekL: 0.3, lidLowL: 0 }) },
+    ],
+  },
+  // Warms up like a runner: quick steps on the spot, a roll of the shoulders, ready.
+  jog: {
+    size: "big", hold: 4.1, pace: 1,
+    beats: [
+      { at: 0, pose: both({ curl: 0.95, thumb: 0.8, hipsY: -0.03, stretch: -0.014, chestX: 0.07, headX: -0.05, handLy: 0.14, handRy: 0.14, handLz: 0.05, handRz: 0.05, elbow: 0.45, blaze: 0.3 }) },
+      { at: 0.22, pose: both({ footLy: 0.055, footRy: 0, handLz: -0.04, handRz: 0.13, handRy: 0.2, chestY: -0.09, hipsY: -0.012, hipsRoll: 0.03, cornerUpL: 0.8, cornerUpR: 0.45, cheekL: 0.55, browMid: 0.35, jaw: 0.12, blaze: 0.7 }) },
+      ...[0.46, 0.7, 0.94, 1.18, 1.42].map((at, i) => ({ at, pose: i % 2 ? { footLy: 0.055, footRy: 0, handLz: -0.04, handLy: 0.13, handRz: 0.13, handRy: 0.2, chestY: -0.09, hipsRoll: 0.03, hipsX: -0.012 } : { footLy: 0, footRy: 0.055, handLz: 0.13, handLy: 0.2, handRz: -0.04, handRy: 0.13, chestY: 0.09, hipsRoll: -0.03, hipsX: 0.012 } })),
+      { at: 1.68, pose: both({ footLy: 0, footRy: 0, chestY: 0, hipsRoll: 0, hipsX: 0, hipsY: -0.03, stretch: -0.02, handLy: 0.05, handRy: 0.05, handLz: 0, handRz: 0, handLx: 0.05, handRx: 0.05, jaw: 0 }) },
+      { at: 2.05, pose: both({ curl: 0.5, hipsY: 0.004, stretch: 0.024, chestX: -0.12, chestZ: 0.07, headZ: -0.12, elbow: 0.2, browMidL: 0.6, browMidR: 0.1 }) },
+      { at: 2.55, pose: both({ chestZ: -0.07, headZ: 0.12, stretch: 0.01 }) },
+      { at: 3.1, pose: both({ curl: 0.2, thumb: 0, hipsY: 0, stretch: 0, chestX: -0.03, chestZ: 0, headZ: 0.03, headX: 0, handLx: 0, handLy: 0, handRx: 0, handRy: 0, elbow: 0, cheekL: 0.25, blaze: 0.1 }) },
     ],
   },
   // Finds his own hand interesting.
@@ -132,9 +158,11 @@ export const HABITS: Record<Habit, HabitSpec> = {
     size: "small", hold: 3, pace: 0.75,
     beats: [
       { at: 0, pose: { gazeX: 0.45, gazeY: -0.5 } },
-      { at: 0.14, pose: { handLx: 0.0, handLy: 0.3, handLz: 0.15, elbowL: -0.1, wristLx: -0.6, headY: 0.24, neckY: 0.06, headX: 0.13, headZ: 0.09, browMidL: 0.6, browOutL: 0.45, pucker: 0.2 } },
-      { at: 0.95, pose: { wristLy: 0.45, wristLx: -0.3 } }, { at: 1.35, pose: { wristLy: -0.35, wristLx: -0.55 } },
-      { at: 1.8, pose: { handLx: 0, handLy: 0, handLz: 0, elbowL: 0, wristLx: 0, wristLy: 0, gazeX: 0, gazeY: 0, headY: 0, neckY: 0, headX: 0, headZ: 0, pucker: 0, cornerUpL: 0.4, cornerUpR: 0.3 } },
+      { at: 0.14, pose: { curlL: 0.8, thumbL: 0.5, handLx: 0.0, handLy: 0.3, handLz: 0.15, elbowL: -0.1, wristLx: -0.6, headY: 0.24, neckY: 0.06, headX: 0.13, headZ: 0.09, browMidL: 0.6, browOutL: 0.45, pucker: 0.2 } },
+      // opens it one finger at a time, turns it over, and closes it again
+      { at: 0.75, pose: { curlL: -0.7, thumbL: -0.7, fanL: 0.7 } }, { at: 0.9, pose: { curl2L: -0.8 } }, { at: 1.05, pose: { curl3L: -0.8 } },
+      { at: 0.95, pose: { wristLy: 0.45, wristLx: -0.3 } }, { at: 1.35, pose: { wristLy: -0.35, wristLx: -0.55, curlL: 0.5, curl2L: 0.5, curl3L: 0.6 } },
+      { at: 1.8, pose: { curlL: 0, curl2L: 0, curl3L: 0, thumbL: 0, fanL: 0, handLx: 0, handLy: 0, handLz: 0, elbowL: 0, wristLx: 0, wristLy: 0, gazeX: 0, gazeY: 0, headY: 0, neckY: 0, headX: 0, headZ: 0, pucker: 0, cornerUpL: 0.4, cornerUpR: 0.3 } },
     ],
   },
   // Smells something, and it is not a snack.

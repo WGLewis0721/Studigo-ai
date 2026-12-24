@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Character, CHIRP, CHIRPS, LINES, REACTIONS, VOICE, VoicePlayer, chirp, readAloud, recorded, wordMouth, type LineId, type Speaker, type SpeechTrack, type Viseme } from "./index.ts";
+import type { Controls } from "./controls.ts";
+import { decodeFace } from "./face-data.ts";
+import { FaceSolver } from "./face.ts";
+import { Character, CHIRP, CHIRPS, LINES, REACTIONS, VOICE, VoicePlayer, chirp, readAloud, recorded, wordMouth, type Emotion, type LineId, type Speaker, type SpeechTrack, type Viseme } from "./index.ts";
 
 const FPS = 60, CLOSED = new Set<Viseme>(["PP"]), OPEN = new Set<Viseme>(["aa", "E", "O"]);
 /** Plays a track against a perfect clock and records his mouth on every frame. */
@@ -156,4 +159,51 @@ test("he can move his mouth to any text", () => {
   t += 5; assert.ok(read.track.clock() - divide < 1, "he waits for the voice at the end of a word");
   read.pause(); const held = read.track.clock(); t += 3; assert.equal(read.track.clock(), held); read.resume();
   read.reached(text.indexOf("Move")); assert.equal(read.track.clock(), 0, "he follows the voice back");
+});
+
+const bytes = readFileSync(new URL("../../../apps/web/public/mascot/character/studigo-face.bin", import.meta.url));
+const skin = decodeFace(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer), solver = new FaceSolver(skin);
+/** His mouth in thousandths of his height: from corner to corner, corners above the middle of the lips, and lips apart. */
+function mouth(face: Controls) {
+  solver.solve(face);
+  const m = skin.mid.length, p = (i: number, k: number) => solver.position[i * 3 + k]! * 1000, L = skin.mid[m - 1]!, R = skin.mid[0]!, up = p(skin.mid[(m - 1) / 2]!, 1), low = p(skin.midlow[(m - 1) / 2]!, 1);
+  return { wide: p(L, 0) - p(R, 0), high: (p(L, 1) + p(R, 1) - up - low) / 2, apart: up - low };
+}
+function sounding(feeling: Emotion, shape: Viseme) {
+  const c = new Character({ seed: 4 }); let t = 0, pose = c.update(1 / FPS);
+  for (let i = 0; i < 60; i++) c.update(1 / FPS);
+  c.feel(feeling);
+  for (let i = 0; i < 28; i++) pose = c.update(1 / FPS);
+  const quiet = mouth(pose.face);
+  c.say({ id: "x", duration: 9, visemes: [{ at: 0, shape, weight: 1 }], clock: () => t });
+  for (let i = 0; i < 20; i++) { t += 1 / FPS; pose = c.update(1 / FPS); }
+  return { quiet, now: mouth(pose.face) };
+}
+
+test("the corners of his mouth shape every sound, even through a grin", () => {
+  for (const feeling of ["neutral", "happiness", "excitement", "proud"] as const) {
+    const at = Object.fromEntries((["PP", "FF", "SS", "aa", "E", "I", "O", "U"] as const).map((s) => [s, sounding(feeling, s)])) as Record<Viseme, ReturnType<typeof sounding>>;
+    const wide = (s: Viseme) => at[s].now.wide, high = (s: Viseme) => at[s].now.high;
+    assert.ok(wide("I") > wide("E") && wide("E") > wide("aa") && wide("aa") > wide("O") && wide("O") > wide("U"), `${feeling}: ee ${wide("I").toFixed(0)}, eh ${wide("E").toFixed(0)}, ah ${wide("aa").toFixed(0)}, oh ${wide("O").toFixed(0)}, oo ${wide("U").toFixed(0)}`);
+    assert.ok(wide("I") - wide("aa") > 45, `${feeling}: corners travel only ${(wide("I") - wide("aa")).toFixed(0)} between ee and ah`);
+    assert.ok(wide("I") - wide("FF") > 35 && wide("SS") - wide("FF") > 20, `${feeling}: f ${wide("FF").toFixed(0)}, s ${wide("SS").toFixed(0)}, ee ${wide("I").toFixed(0)}`);
+    assert.ok(wide("O") < at.O.now.apart * 3.6 && wide("U") < at.U.now.apart * 4.5, `${feeling}: oh is ${wide("O").toFixed(0)} by ${at.O.now.apart.toFixed(0)}, oo ${wide("U").toFixed(0)} by ${at.U.now.apart.toFixed(0)}`);
+    for (const s of ["aa", "SS", "E"] as const) assert.ok(high(s) < Math.max(50, at[s].quiet.high * 0.62), `${feeling}: corners stay up at ${high(s).toFixed(0)} for ${s}, ${at[s].quiet.high.toFixed(0)} when quiet`);
+    assert.ok(at.FF.now.apart > 6 && at.PP.now.apart < 2, `${feeling}: f opens ${at.FF.now.apart.toFixed(0)}, p opens ${at.PP.now.apart.toFixed(0)}`);
+  }
+});
+
+test("his brows, cheeks and lids act while he talks, and not in step with his jaw", () => {
+  for (const line of ["correct2", "stuck", "done1"] as const) {
+    const c = new Character({ seed: 4 }), track = recorded(line)!; let t = 0;
+    for (let i = 0; i < 90; i++) c.update(1 / FPS);
+    c.say({ id: "x", ...track, clock: () => t });
+    const seen: Controls[] = [];
+    for (; t < track.duration; t += 1 / FPS) seen.push({ ...c.update(1 / FPS).face });
+    const range = (k: keyof Controls) => Math.max(...seen.map((f) => f[k])) - Math.min(...seen.map((f) => f[k]));
+    assert.ok(Math.max(range("browMidL"), range("browMidR")) > 0.35, `${line}: brows move ${range("browMidL").toFixed(2)}`);
+    assert.ok(Math.max(range("cheekL"), range("cheekR")) > 0.25, `${line}: cheeks move ${range("cheekL").toFixed(2)}`);
+    const mean = (k: keyof Controls) => seen.reduce((s, f) => s + f[k], 0) / seen.length, along = (a: keyof Controls, b: keyof Controls) => seen.reduce((s, f) => s + (f[a] - mean(a)) * (f[b] - mean(b)), 0);
+    assert.ok(Math.abs(along("browMidL", "jaw") / Math.sqrt(along("browMidL", "browMidL") * along("jaw", "jaw"))) < 0.75, `${line}: his brow bobs with his jaw`);
+  }
 });

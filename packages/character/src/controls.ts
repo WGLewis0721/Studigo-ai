@@ -10,7 +10,7 @@ export const CONTROLS = [
   "cheekL", "cheekR", "puffL", "puffR",
   "cornerUpL", "cornerUpR", "cornerOutL", "cornerOutR",
   "lipUpL", "lipUpR", "lipUpC", "lipLowL", "lipLowR", "lipLowC",
-  "jaw", "jawX", "mouthX", "pucker", "press", "nose",
+  "jaw", "jawX", "mouthX", "pucker", "press", "tongue", "nose",
 ] as const;
 
 export type Control = (typeof CONTROLS)[number];
@@ -26,5 +26,5 @@ export const LIMITS: Record<Control, readonly [number, number]> = {
   cheekL: [-0.4, 1.1], cheekR: [-0.4, 1.1], puffL: [-0.4, 1], puffR: [-0.4, 1],
   cornerUpL: [-1.1, 1.1], cornerUpR: [-1.1, 1.1], cornerOutL: [-1, 1.1], cornerOutR: [-1, 1.1],
   lipUpL: [-0.6, 1.1], lipUpR: [-0.6, 1.1], lipUpC: [-0.8, 1.1], lipLowL: [-0.6, 1.1], lipLowR: [-0.6, 1.1], lipLowC: [-0.8, 1.1],
-  jaw: [-0.12, 1.1], jawX: [-1, 1], mouthX: [-1, 1], pucker: [0, 1], press: [0, 1], nose: [-1, 1],
+  jaw: [-0.12, 1.1], jawX: [-1, 1], mouthX: [-1, 1], pucker: [0, 1], press: [0, 1], tongue: [0, 1], nose: [-1, 1],
 };

@@ -39,7 +39,7 @@ jobs:
       - name: Hands that sink into him, and anything under the floor
         shell: bash
         run: |
-          for part in 1 2 3; do pnpm --filter @studigo/character exec tsx ../../scripts/character/contact.mjs $part/3 > artifacts/contact-$part.txt & pids+=($!); done
+          for part in 1 2 3 4; do pnpm --filter @studigo/character exec tsx ../../scripts/character/contact.mjs $part/4 > artifacts/contact-$part.txt & pids+=($!); done
           bad=0; for p in "${pids[@]}"; do wait $p || bad=1; done
           cat artifacts/contact-*.txt; exit $bad
       - name: Three minutes of idling, three times

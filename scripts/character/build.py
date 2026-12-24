@@ -2,7 +2,7 @@
 
     python scripts/character/build.py
 
-Needs numpy, scipy, opencv-python and Pillow. Takes about two minutes.
+Needs numpy, scipy, opencv-python and Pillow. Takes about four minutes.
 """
 import pathlib
 import subprocess
@@ -21,6 +21,9 @@ with tempfile.TemporaryDirectory() as temp:
         ["face_patch.py", work],
         ["face_weights.py", work],
         ["rig.py", work],
+        ["refine.py", work],
+        ["surface.py", work],
+        ["embroidery.py", work],
         ["export.py", work, out],
     ):
         print("--", step[0], flush=True)

@@ -1,6 +1,6 @@
 # What makes him Studigo
 
-The approved Higgsfield films decide how he looks. Where older art disagrees, the film wins.
+The approved Higgsfield films decide how he looks. Where older art disagrees, the film wins. William's own words win over the film: on 2026-12-24 he took the eyelashes off and asked for a demeanor closer to Sonic the Hedgehog.
 
 ![Approved film frames](images/identity-reference.jpg)
 
@@ -8,11 +8,12 @@ The approved Higgsfield films decide how he looks. Where older art disagrees, th
 
 - Saturated warm orange skin with soft shading. No scales.
 - Large round eyes, dark brown iris, amber glow at the bottom, one strong highlight at the top.
-- A dark upper lash line with a fan of lashes at the outer corner. It must survive the widest eyes and the tightest smile.
-- Slim, soft brows that taper at both ends and move with the skin under them.
-- A short, rounded muzzle and small rounded teeth.
-- Cream feather-like ear fins with carved grooves and brown rims, and one horn in the middle.
-- A teal vest with gold embroidery, a cream plated belly, and a tail like a wrapped crayon with a flame at the tip.
+- **No eyelashes and no dark lash line**, in any view, outfit or drawing. The film has them. William does not want them. The rim of the lid is skin in shade.
+- Strong dark brows that taper at both ends and move with the skin under them. They carry most of his attitude.
+- A short, rounded muzzle, and small even teeth with two fangs that show in a grin.
+- Cream feather-like ear fins with carved grooves and warm orange rims, and one horn in the middle. The rims are never dark: a dark one behind an eye reads as a lash.
+- A teal vest of woven cloth with stitched gold trim, a vine on each front panel and a flame on the back. A cream plated belly, and a tail like a wrapped crayon.
+- A live flame at the tip of his tail. It lights him and the floor, and grows and sinks with how he feels.
 - No wings.
 
 ## The films

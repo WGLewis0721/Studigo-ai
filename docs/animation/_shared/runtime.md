@@ -32,9 +32,9 @@ The first two rows decide it. The standard asks for regions that move separately
 
 ### What this costs, and how it is contained
 
-- **Weight.** He must never delay a lesson. Everything loads after the page is interactive, and only when the companion is visible. Budget: asset at most 3 MB, compressed renderer at most 200 KB, no change to page LCP. Measured: asset 1.25 MB (about 0.8 MB compressed), and 20 KB of compressed code for behaviour, face and renderer together.
+- **Weight.** He must never delay a lesson. Everything loads after the page is interactive, and only when the companion is visible. Budget: asset at most 3 MB, compressed renderer at most 200 KB, no change to page LCP. Measured on 2026-12-22: asset 1.25 MB (about 0.8 MB compressed), and 20 KB of compressed code for behaviour, face and renderer together.
 - **Speed.** Target 60 frames per second on a mid-range phone and at least 30 on a low-end tablet. Device pixel ratio is capped at 2, drawing pauses when he is hidden or off-screen, and rate drops when he is idle. If the frame time stays above 33 ms he falls back to the still WebP pose.
-- **Native risk.** `expo-gl` has to be proved on real hardware. The renderer uses only plain vertex buffers, one 2D texture and uniform arrays, and no array textures or extensions, which keeps that risk small.
+- **Native risk.** `expo-gl` has to be proved on real hardware. The renderer uses only plain vertex buffers, three 2D pictures, one shadow picture and uniform arrays, and no array textures or extensions, which keeps that risk small.
 
 ## The contract
 
@@ -110,7 +110,7 @@ type CharacterState = {
 };
 ```
 
-`CharacterPose` holds 36 facial controls and the body controls. `FaceSolver` turns the first into geometry and `RigPose` turns the second into bone rotations. Tests check that the bones in the package and in the glTF file are the same, and that every control stays valid across its range.
+`CharacterPose` holds 37 facial controls and the body controls. `FaceSolver` turns the first into geometry and `RigPose` turns the second into bone rotations. Tests check that the bones in the package and in the glTF file are the same, and that every control stays valid across its range.
 
 ### Events
 
@@ -166,7 +166,7 @@ The files involved are `engine.ts` and `math-question.css`. PR #296, which chang
 
 **Web (this track).** Lazy-loaded view in `apps/web`, behind `STUDIGO_COMPANION_3D`. Uses today's docking, quiet rules and preferences without changes.
 
-**Expo and React Native (when that client exists).** Use the behaviour package as it is. Give `CharacterView` the context from `expo-gl`, and decode the body picture with the platform's image loader. Prove skinning, the texture and the frame rate on one older iPad and one low-end Android tablet first. Map haptics to `touch`. Drive speech from the audio player's position.
+**Expo and React Native (when that client exists).** Use the behaviour package as it is. Give `CharacterView` the context from `expo-gl`, and decode the three body pictures with the platform's image loader. Prove skinning, the texture and the frame rate on one older iPad and one low-end Android tablet first. Map haptics to `touch`. Drive speech from the audio player's position.
 
 **Games (Phaser 3).** Two routes with the same contract: a live view drawn into a Phaser texture when he is a character on screen, or an atlas baked from this same asset by script when he is small or there are many sprites. Atlases are never drawn by hand, so he cannot drift. Moon Keep and Core Clash are not changed by this track.
 
@@ -225,3 +225,17 @@ The 68 are 47 versions of his reactions, 10 idle habits, 5 stances, and sleep, w
 Cost does not decide it. One attempt at 68 clips is about $23 with Kling 3.0 and about $155 with Seedance 2.5 at 1080p, at December 2026 reseller prices.
 
 Goal 1 asks for "not a static character playing predefined animations". That is a description of the clip route.
+
+### 2026-12-24: a richer picture, still without a library
+
+William asked for the quality of a big-budget game character. All drawing code moved to `shaders.ts`, and the model file now carries three pictures.
+
+| Picture | Holds | Who can use it |
+|---|---|---|
+| Colour, 2048 px | Skin, fins, cloth dye | Any glTF viewer |
+| Relief, 1024 px | Height in red, roughness in green, metal in blue | Any glTF viewer for roughness and metal. Height is ours |
+| Thread, 1024 by 512 | The distance to the edge of the embroidery on the vest | Only our renderer. Elsewhere he wears a plain teal vest |
+
+The flame, its light, the woven cloth, the lens of the eye and the shadows are worked out while drawing and are only in our renderer too. A game that loads the plain glTF file gets a simpler Studigo, so games should use the view or an atlas baked from it.
+
+The asset is now 1.86 MB of the 3 MB allowed. On a laptop with built-in Intel Iris Xe graphics a frame takes 9 to 12 ms in the sizes the app uses. Phones and tablets have not been measured. `surface.py` and `embroidery.py` build the pictures, and `build.py` runs them in order.

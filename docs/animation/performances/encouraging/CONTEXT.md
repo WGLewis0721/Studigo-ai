@@ -8,7 +8,7 @@ status: built
 
 He believes it, so the student might.
 
-- **Reference:** V1 frame 276, the raised fist. He cannot close his hand, so it is an elbow pump instead
+- **Reference:** V1 frame 276, the raised fist
 - **Used when:** After a flicker of concern, the second part of a long pause, offering a hint
 - **Code:** `emotions.ts`, `encouraging`
 
@@ -16,7 +16,7 @@ He believes it, so the student might.
 
 | Part | Does |
 |---|---|
-| Eyes | Warm, on the student, then a long look at the question, then back |
+| Eyes | Warm, on the student, a wink, then a long look at the question, then back |
 | Lids and brows | Brows up in the middle, lids soft |
 | Cheeks and mouth | Open smile, smaller than happiness |
 | Fins, tail and flame | Fins up, easy wag |

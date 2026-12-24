@@ -8,7 +8,7 @@ export interface GlbMesh {
   joints: string[];
   /** 16 numbers per joint, column by column. */
   bind: Float32Array;
-  image: { bytes: Uint8Array; mime: string } | null;
+  images: { bytes: Uint8Array; mime: string }[];
 }
 
 interface Doc {
@@ -34,12 +34,12 @@ export function readGlb(buffer: ArrayBuffer): GlbMesh {
     return { data: bytes(a.bufferView).subarray(a.byteOffset ?? 0), stride: doc.bufferViews[a.bufferView]!.byteStride ?? n * BYTES[a.componentType]!, size: n, type: a.componentType, normalized: a.normalized ?? false, count: a.count };
   };
   const primitive = doc.meshes[0]!.primitives[0]!, ia = doc.accessors[primitive.indices]!, raw = bytes(ia.bufferView).slice().buffer;
-  const skin = doc.skins?.[0], image = doc.images?.[0];
+  const skin = doc.skins?.[0];
   return {
     attributes: Object.fromEntries(Object.entries(primitive.attributes).map(([k, i]) => [k, attribute(i)])),
     index: ia.componentType === 5125 ? new Uint32Array(raw, 0, ia.count) : new Uint16Array(raw, 0, ia.count),
     joints: skin ? skin.joints.map((j) => doc.nodes[j]!.name ?? "") : [],
     bind: skin ? new Float32Array(bytes(doc.accessors[skin.inverseBindMatrices]!.bufferView).slice().buffer) : new Float32Array(0),
-    image: image ? { bytes: bytes(image.bufferView), mime: image.mimeType } : null,
+    images: (doc.images ?? []).map((image) => ({ bytes: bytes(image.bufferView), mime: image.mimeType })),
   };
 }

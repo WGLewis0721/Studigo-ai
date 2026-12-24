@@ -1,12 +1,11 @@
-import { Character, CharacterView, VoicePlayer, bodyImage } from "/src/index.ts";
+import { Character, CharacterView, VoicePlayer, bodyImages } from "/src/index.ts";
 
 const canvas = document.getElementById("c"), nav = document.querySelector("nav");
 const get = async (url) => (await fetch(url)).arrayBuffer();
 const [body, face] = await Promise.all([get("/asset/studigo.glb"), get("/asset/studigo-face.bin")]);
-const { bytes, mime } = bodyImage(body);
-const image = await createImageBitmap(new Blob([bytes], { type: mime }), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+const images = await Promise.all(bodyImages(body).map(({ bytes, mime }) => createImageBitmap(new Blob([bytes], { type: mime }), { colorSpaceConversion: "none", premultiplyAlpha: "none" })));
 const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
-const view = new CharacterView(gl, { body, face, image });
+const view = new CharacterView(gl, { body, face, images });
 
 export const SHOTS = {
   front: { at: [0, 1.2, 0.35], yaw: 0, pitch: 0, distance: 2.45, fov: 20 },

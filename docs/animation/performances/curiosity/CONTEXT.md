@@ -24,4 +24,4 @@ Something caught his attention and he has to know.
 
 - **Starts with:** Eyes go before anything else moves
 - **While held:** Eyes move between two points, the tilt shifts
-- **Most likely to go wrong:** Both sides matching, which reads as surprise. Lashes vanishing on the wide eye
+- **Most likely to go wrong:** Both sides matching, which reads as surprise.

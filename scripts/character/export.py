@@ -11,64 +11,20 @@ import sys
 
 import numpy as np
 from PIL import Image
-from scipy.spatial import cKDTree
-
-from common import vertex_normals
 
 work, out = sys.argv[1:3]
-face, rig = np.load(f"{work}/face.npz", allow_pickle=True), np.load(f"{work}/rig.npz")
+face, built = np.load(f"{work}/face.npz", allow_pickle=True), np.load(f"{work}/body.npz")
 normals, influence = np.load(f"{work}/normals.npz"), np.load(f"{work}/weights.npz")
 bones = json.load(open(f"{work}/bones.json"))
-V, F, UV = face["body_v"], face["body_f"], face["body_uv"]
+V, F, UV, body_normal = built["v"], built["f"], built["uv"], built["normal"]
 P, T, nb = face["pos"], face["tri"], len(face["border_body"])
-
-
-def tidy_vest(picture):
-    """Skin-coloured specks were painted into the dark inside of his collar. Each takes the colour of the cloth round it."""
-    px = np.asarray(picture).astype(np.float64)
-    S, face_n = len(px), np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    face_n /= np.linalg.norm(face_n, axis=1, keepdims=True) + 1e-12
-    where, point, facing = [], [], []
-    middle = V[F].mean(1)
-    for t in np.flatnonzero((middle[:, 1] > 0.6) & (middle[:, 1] < 1.12) & (np.abs(middle[:, 0]) < 0.36)):
-        uv = UV.reshape(-1, 3, 2)[t] * S - 0.5
-        a, b = np.floor(uv.min(0)).astype(int) - 1, np.ceil(uv.max(0)).astype(int) + 2
-        x, y = (g.ravel() for g in np.meshgrid(np.arange(a[0], b[0]), np.arange(a[1], b[1])))
-        e1, e2 = uv[1] - uv[0], uv[2] - uv[0]
-        det = e1[0] * e2[1] - e1[1] * e2[0]
-        if abs(det) < 1e-9:
-            continue
-        p, q = x - uv[0, 0], y - uv[0, 1]
-        s, r = (p * e2[1] - q * e2[0]) / det, (q * e1[0] - p * e1[1]) / det
-        slack = 0.8 / max(1.0, abs(det) ** 0.5)
-        ok = (s > -slack) & (r > -slack) & (s + r < 1 + slack) & (x >= 0) & (y >= 0) & (x < S) & (y < S)
-        where.append(np.c_[y, x][ok])
-        point.append(V[F[t, 0]] + s[ok, None] * (V[F[t, 1]] - V[F[t, 0]]) + r[ok, None] * (V[F[t, 2]] - V[F[t, 0]]))
-        facing.append(np.repeat(face_n[t][None], ok.sum(), 0))
-    where, point, facing = map(np.concatenate, (where, point, facing))
-    colour = px[where[:, 0], where[:, 1]]
-    cloth = (colour[:, 0] < colour[:, 1]) & (colour[:, 1] < 95)
-    speck = colour[:, 0] > colour[:, 1]
-    # only the lining, which faces him. The outside has gold on it
-    inward = (facing[:, [0, 2]] * (point[:, [0, 2]] - [0, 0.12])).sum(1) < 0
-    # facing counts as distance, so his neck never borrows from the collar that touches it
-    near = cKDTree(np.c_[point, facing * 0.05]).query(np.c_[point, facing * 0.05], k=160, distance_upper_bound=0.034)[1]
-    known = near < len(point)
-    near = np.where(known, near, 0)
-    share = (cloth[near] & known).sum(1) / np.maximum(1, known.sum(1))
-    orange = colour[:, 0] > 1.7 * colour[:, 1]
-    wrong = np.flatnonzero(speck & inward & (share > np.where(orange, 0.5, 0.66)))
-    for i in wrong:
-        px[where[i, 0], where[i, 1]] = colour[near[i][known[i] & cloth[near[i]]]].mean(0)
-    print("collar specks cleaned", len(wrong))
-    return Image.fromarray(px.round().clip(0, 255).astype("u1"))
 
 
 # --- how much sky each point sees, for soft shadow in folds and under the chin --
 rng = np.random.default_rng(3)
 allv = np.vstack([V, P])
 allf = np.vstack([F, T + len(V)])
-alln = np.vstack([normals["body"], normals["face"]])
+alln = np.vstack([body_normal, normals["face"]])
 area = np.linalg.norm(np.cross(allv[allf[:, 1]] - allv[allf[:, 0]], allv[allf[:, 2]] - allv[allf[:, 0]]), axis=1)
 pick = rng.choice(len(allf), 600_000, p=area / area.sum())
 b = rng.random((len(pick), 2))
@@ -114,16 +70,26 @@ lo, hi = V.min(0), V.max(0)
 size = float((hi - lo).max())
 q = lambda x, k: np.clip(np.round(x * k), -k, k)
 pos = np.c_[np.round((V[v] - lo) / size * 65535), np.zeros(len(v))].astype("u2")
-nor = np.c_[q(normals["body"][v], 127), np.zeros(len(v))].astype("i1")
+nor = np.c_[q(body_normal[v], 127), np.zeros(len(v))].astype("i1")
 uvs = key[:, 1:].astype("u2")
-joints = rig["joints"][v].astype("u1")
-w = np.round(rig["weights"][v] * 255).astype(int)
+joints = built["joints"][v].astype("u1")
+w = np.round(built["weights"][v] * 255).astype(int)
 w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)
 shade = np.repeat((body_ao[v] * 255).round().astype("u1")[:, None], 4, 1)
 shade[:, 3] = 255
-img = tidy_vest(Image.open(f"{work}/apose.jpg").convert("RGB").resize((1024, 1024), Image.LANCZOS))
-jpg = io.BytesIO()
-img.save(jpg, "JPEG", quality=88, subsampling=0, optimize=True)
+
+
+def packed(name, quality, size=None):
+    picture = Image.open(f"{work}/{name}.png").convert("RGB")
+    if size:
+        picture = picture.resize((size, size), Image.LANCZOS)
+    out = io.BytesIO()
+    picture.save(out, "WEBP", quality=quality, method=6)
+    print(name, len(out.getvalue()), "bytes")
+    return out.getvalue()
+
+
+pictures = [packed("colour", 84), packed("relief", 88, 1024), packed("thread", 90)]
 
 blob, views, accs = b"", [], []
 
@@ -175,13 +141,14 @@ for i, bone in enumerate(bones):
 nodes.append({"name": "Studigo", "mesh": 0, "skin": 0})
 doc = {
     "asset": {"version": "2.0", "generator": "studigo scripts/character"},
-    "extensionsUsed": ["KHR_mesh_quantization"], "extensionsRequired": ["KHR_mesh_quantization"],
+    "extensionsUsed": ["KHR_mesh_quantization", "EXT_texture_webp"], "extensionsRequired": ["KHR_mesh_quantization", "EXT_texture_webp"],
     "scene": 0, "scenes": [{"nodes": [0, len(bones)]}], "nodes": nodes,
     "skins": [{"joints": list(range(len(bones))), "skeleton": 0, "inverseBindMatrices": inverse}],
     "meshes": [{"name": "body", "primitives": [{"attributes": attributes, "indices": indices, "material": 0}]}],
-    "materials": [{"name": "body", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": 0.8}}],
-    "textures": [{"source": 0, "sampler": 0}], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
-    "images": [{"mimeType": "image/jpeg", "bufferView": view(jpg.getvalue())}],
+    "materials": [{"name": "body", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}, "metallicFactor": 1, "roughnessFactor": 1}}],
+    "textures": [{"sampler": 0, "extensions": {"EXT_texture_webp": {"source": i}}} for i in range(2)], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+    # the embroidery is not a standard glTF map, so only our own renderer sews it on
+    "images": [{"name": name, "mimeType": "image/webp", "bufferView": view(data)} for name, data in zip(("colour", "relief", "embroidery"), pictures)],
     "accessors": accs, "bufferViews": views,
 }
 blob += b"\0" * (-len(blob) % 4)

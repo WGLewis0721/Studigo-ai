@@ -40,6 +40,22 @@ export const BONES: readonly { name: string; parent: string | null; at: Vec }[] 
   { name: "finLowL", parent: "head", at: [0.225, 1.09, 0.27] },
   { name: "finLowR", parent: "head", at: [-0.225, 1.09, 0.27] },
   { name: "crest", parent: "head", at: [0, 1.41, 0.33] },
+  { name: "indexL", parent: "handL", at: [0.607, 0.612, 0.405] },
+  { name: "indexTipL", parent: "indexL", at: [0.627, 0.58, 0.418] },
+  { name: "middleL", parent: "handL", at: [0.643, 0.606, 0.361] },
+  { name: "middleTipL", parent: "middleL", at: [0.658, 0.562, 0.36] },
+  { name: "ringL", parent: "handL", at: [0.628, 0.61, 0.308] },
+  { name: "ringTipL", parent: "ringL", at: [0.634, 0.575, 0.3] },
+  { name: "thumbL", parent: "handL", at: [0.545, 0.628, 0.424] },
+  { name: "thumbTipL", parent: "thumbL", at: [0.535, 0.594, 0.452] },
+  { name: "indexR", parent: "handR", at: [-0.572, 0.612, 0.402] },
+  { name: "indexTipR", parent: "indexR", at: [-0.596, 0.575, 0.418] },
+  { name: "middleR", parent: "handR", at: [-0.614, 0.604, 0.358] },
+  { name: "middleTipR", parent: "middleR", at: [-0.628, 0.562, 0.356] },
+  { name: "ringR", parent: "handR", at: [-0.594, 0.61, 0.303] },
+  { name: "ringTipR", parent: "ringR", at: [-0.605, 0.573, 0.297] },
+  { name: "thumbR", parent: "handR", at: [-0.522, 0.627, 0.42] },
+  { name: "thumbTipR", parent: "thumbR", at: [-0.51, 0.592, 0.447] },
 ];
 
 const INDEX = new Map(BONES.map((b, i) => [b.name, i]));
@@ -59,14 +75,18 @@ export const REST_OFFSET: readonly Vec[] = BONES.map((b, i) => {
  * Body controls. Angles are radians, positions are model units (he is 1.7 tall).
  * hand* is an offset from the relaxed hand, in chest space, with x mirrored so
  * a positive value always moves the hand outwards.
+ * curl bends his fingers: 0 is a loose hand, 1 a fist, -1 flat and open. curl2 and
+ * curl3 are his middle and outer finger, which copy curl a moment later unless a
+ * pose names them. thumb is the same for the thumb, and fan spreads his fingers.
  */
 export const BODY = [
   "rootX", "rootY", "rootZ", "rootTurn", "rootLean", "stretch",
   "hipsX", "hipsY", "hipsZ", "hipsTurn", "hipsRoll", "hipsPitch",
   "bellyX", "bellyY", "bellyZ", "chestX", "chestY", "chestZ", "breath", "neckX", "neckY", "neckZ", "headX", "headY", "headZ",
   "handLx", "handLy", "handLz", "handRx", "handRy", "handRz", "elbowL", "elbowR", "wristLx", "wristLy", "wristLz", "wristRx", "wristRy", "wristRz",
+  "curlL", "curl2L", "curl3L", "thumbL", "fanL", "curlR", "curl2R", "curl3R", "thumbR", "fanR",
   "footLy", "footLz", "footRy", "footRz", "toeL", "toeR",
-  "tailCurl", "tailLift", "tail1", "tail2", "tail3", "tail4", "tail5", "flame",
+  "tailCurl", "tailLift", "tail1", "tail2", "tail3", "tail4", "tail5", "flame", "blaze",
   "finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest",
 ] as const;
 export type BodyControl = (typeof BODY)[number];
@@ -101,6 +121,12 @@ const between = (from: Vec, to: Vec): Quat => {
   return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
 };
 
+const spin = (axis: Vec, angle: number): Quat => { const s = Math.sin(angle / 2); return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]; };
+/** The hinge of his left fingers, the way out of his left palm, and the hinge of his left thumb. */
+const HINGE = unit([-0.26, -0.08, 0.96]), PALM_OUT = unit([-0.44, -0.89, -0.19]), THUMB_HINGE = unit([0.646, 0.334, 0.685]);
+/** Finger, the control that bends it, which way it leans when they fan out, and how far it opens. */
+const FINGERS = [["index", "curl", 1, 0.7], ["middle", "curl2", 0.08, 0.52], ["ring", "curl3", -1, 0.7]] as const;
+
 const at = (name: string) => BONES[boneIndex(name)]!.at;
 /** Where a relaxed hand hangs, for his left side. */
 export const HAND_REST: Vec = [0.318, 0.55, 0.385];
@@ -116,8 +142,13 @@ const KNEE_POLE: Vec = [0.75, 0.1, 0.65];
 const TORSO = { axis: 0.3, low: 0.36, step: 0.13, turn: Math.PI / 4, reach: [[0.28, 0.36, 0.37, 0.38, 0.37], [0.33, 0.335, 0.3, 0.297, 0.3], [0.32, 0.313, 0.257, 0.25, 0.24], [0.284, 0.276, 0.246, 0.22, 0.183], [0.207, 0.24, 0.22, 0.198, 0.146], [0.15, 0.2, 0.17, 0.16, 0.14]] } as const;
 /** The same for his jaw and muzzle, as distance from the middle of the head by angle up and angle round. */
 const JAW = { centre: [0, 1.17, 0.25] as Vec, low: -1.3, step: 0.4, turn: 0.5, reach: [[0.27, 0.26, 0.25, 0.25], [0.32, 0.31, 0.285, 0.27], [0.42, 0.37, 0.295, 0.27], [0.505, 0.411, 0.336, 0.3], [0.431, 0.394, 0.322, 0.3]] } as const;
-/** The palm and curled fingers as one ball. */
-const PALM = { along: 0.12, radius: 0.072 } as const;
+/** The heel of the hand as a ball, and how thick his fingers are where they could touch him. */
+const PALM = { along: 0.07, radius: 0.062 } as const, FINGER = { knuckle: 0.034, tip: 0.028 } as const;
+/** The end of each finger at rest. */
+const TIPS: Record<string, Vec> = {
+  indexL: [0.643, 0.555, 0.422], middleL: [0.668, 0.531, 0.357], ringL: [0.62, 0.561, 0.292], thumbL: [0.528, 0.575, 0.465],
+  indexR: [-0.583, 0.569, 0.428], middleR: [-0.639, 0.532, 0.347], ringR: [-0.599, 0.557, 0.288], thumbR: [-0.493, 0.583, 0.448],
+};
 
 /** How far his toes reach past the ankle, so tipping up on them lifts the heel and not the floor. */
 const TOES = 0.148;
@@ -132,13 +163,15 @@ function lookup(rows: readonly (readonly number[])[], y: number, x: number): num
   return (a[i]! * (1 - u + i) + a[i + 1]! * (u - i)) * (1 - v + j) + (b[i]! * (1 - u + i) + b[i + 1]! * (u - i)) * (v - j);
 }
 /** Zero while there is room, then as much as it takes, with a soft start so nothing snaps. */
-const push = (depth: number) => (depth < -0.02 ? 0 : depth > 0.02 ? depth : ((depth + 0.02) ** 2) / 0.08);
+const push = (depth: number, soft = 0.02) => (depth < -soft ? 0 : depth > soft ? depth : ((depth + soft) ** 2) / (4 * soft));
+/** A hand sliding along him meets one finger after another. A longer start keeps each from stopping it dead. */
+const GLIDE = 0.04;
 
 /** The way out of his trunk. Thighs rise and spread as he crouches. */
-function around(p: Vec, crouch: number): [number, number, number] {
+function around(p: Vec, crouch: number, radius: number): [number, number, number] {
   const x = p[0], z = p[2] - TORSO.axis, flat = Math.hypot(x, z) || 1e-6;
   const wide = lookup(TORSO.reach, (p[1] - TORSO.low) / TORSO.step, Math.atan2(Math.abs(x), z) / TORSO.turn) + crouch * 0.6;
-  const a = push(wide + PALM.radius - flat) / flat;
+  const a = push(wide + radius - flat, GLIDE) / flat;
   return [x * a, 0, z * a];
 }
 
@@ -176,12 +209,34 @@ export class RigPose {
       const swing = c[`elbow${S}`], fold = Math.min(1, Math.max(0, -c[`hand${S}x`] / 0.28));
       const pole = flip([ELBOW_POLE[0] + swing * 0.6 + fold * FOLDED[0], ELBOW_POLE[1] + swing * 0.9 + fold * FOLDED[1], ELBOW_POLE[2] + swing * 0.5 + fold * FOLDED[2]]);
       const wrist = euler(c[`wrist${S}x`], c[`wrist${S}y`] * s, c[`wrist${S}z`] * s);
-      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), at(`hand${S}`), target, pole);
-      for (let k = 0; k < 4; k++) {
-        const out = this.crowding(add(target, rotate(mul(mul(upper, lower), wrist), scale(unit(sub(at(`hand${S}`), at(`fore${S}`))), PALM.along))), Math.max(0, -c.hipsY));
-        if (size(out) < 1e-4) break;
-        for (let i = 0; i < 3; i++) target[i]! += out[i]!;
-        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), at(`hand${S}`), target, pole);
+      const turnBy = (axis: Vec, angle: number) => { const r = spin(axis, angle); return s > 0 ? r : ([r[0], -r[1], -r[2], r[3]] as Quat); };
+      const wristAt = at(`hand${S}`), feelers: [Vec, number][] = [[scale(unit(sub(wristAt, at(`fore${S}`))), PALM.along), PALM.radius]];
+      const bendFinger = (name: string, first: Quat, second: Quat) => {
+        set(`${name}${S}`, first); set(`${name}Tip${S}`, second);
+        const base = at(`${name}${S}`), middle = at(`${name}Tip${S}`), knuckle = add(sub(base, wristAt), rotate(first, sub(middle, base)));
+        feelers.push([knuckle, FINGER.knuckle], [add(knuckle, rotate(mul(first, second), sub(TIPS[`${name}${S}`]!, middle))), FINGER.tip]);
+      };
+      for (const [finger, control, side, opens] of FINGERS) {
+        const bend = Math.min(1.15, Math.max(-1.1, c[`${control}${S}`]));
+        bendFinger(finger, mul(turnBy(PALM_OUT, c[`fan${S}`] * side * 0.3), turnBy(HINGE, -bend * (bend > 0 ? 1.05 : opens))), turnBy(HINGE, -bend * (bend > 0 ? 1.3 : 0.4)));
+      }
+      const thumb = Math.min(1.1, Math.max(-1, c[`thumb${S}`]));
+      bendFinger("thumb", turnBy(THUMB_HINGE, thumb * (thumb > 0 ? 0.95 : 0.5)), turnBy(THUMB_HINGE, thumb * (thumb > 0 ? 0.7 : 0.25)));
+
+      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, target, pole);
+      // palm and every finger ask for room, and the one in deepest counts most. One after another, they would fight and jerk the hand
+      for (let k = 0; k < 6; k++) {
+        const held = mul(mul(upper, lower), wrist);
+        let moved = 0, weight = 0;
+        const sum = [0, 0, 0];
+        for (const [feeler, radius] of feelers) {
+          const out = this.crowding(add(target, rotate(held, feeler)), Math.max(0, -c.hipsY), radius), much = size(out);
+          moved = Math.max(moved, much); weight += much;
+          for (let i = 0; i < 3; i++) sum[i]! += out[i]! * much;
+        }
+        if (weight > 1e-9) for (let i = 0; i < 3; i++) target[i]! += sum[i]! / weight;
+        if (moved < 1e-4) break;
+        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, target, pole);
       }
       set(`arm${S}`, upper); set(`fore${S}`, lower);
       set(`hand${S}`, wrist);
@@ -223,18 +278,18 @@ export class RigPose {
   }
 
   /** Which way, and how far, a palm has to move to clear his chest, belly and jaw. In chest space. */
-  private crowding(p: Vec, crouch: number): [number, number, number] {
+  private crowding(p: Vec, crouch: number, radius: number): [number, number, number] {
     const spine = this.q[boneIndex("chest")]!, waist = this.q[boneIndex("belly")]!, turned = mul(waist, spine);
     // the chest carries the hand, but belly and thighs stay behind when he leans
     const low = add(rotate(waist, sub(add(rotate(spine, sub(p, at("chest"))), at("chest")), at("belly"))), at("belly"));
-    const upper = Math.min(1, Math.max(0, (p[1] - 0.6) / 0.15)), top = around(p, 0), base = around(low, crouch);
+    const upper = Math.min(1, Math.max(0, (p[1] - 0.6) / 0.15)), top = around(p, 0, radius), base = around(low, crouch, radius);
     // above the shoulders there is only neck, and the head has its own shape
     const out = add(scale(top, upper * Math.min(1, Math.max(0, (1.12 - p[1]) / 0.1))), scale(rotate(inverse(turned), base), 1 - upper));
     const moved = add(p, out);
     const neck = at("neck"), head = at("head"), turnNeck = this.q[boneIndex("neck")]!, turnHead = this.q[boneIndex("head")]!;
     const h = sub(add(rotate(inverse(turnHead), sub(add(rotate(inverse(turnNeck), sub(moved, neck)), neck), head)), head), JAW.centre);
     const r = size(h) || 1e-6, up = Math.asin(h[1] / r);
-    const b = push(lookup(JAW.reach, (up - JAW.low) / JAW.step, Math.atan2(Math.abs(h[0]), h[2]) / JAW.turn) + PALM.radius - r) * Math.min(1, Math.max(0, (0.7 - up) / 0.2));
+    const b = push(lookup(JAW.reach, (up - JAW.low) / JAW.step, Math.atan2(Math.abs(h[0]), h[2]) / JAW.turn) + radius - r, GLIDE) * Math.min(1, Math.max(0, (0.7 - up) / 0.2));
     return add(sub(moved, p), rotate(mul(turnNeck, turnHead), scale(h, b / r)));
   }
 
