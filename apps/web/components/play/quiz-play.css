@@ -188,6 +188,10 @@
   .pQuizHost :is(img, canvas), .pQuiz[data-phase="result"] .pQuizHost :is(img, canvas) { height: 96px !important; }
   .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 26px; }
   .pQuizChoice { min-height: 54px; }
+  .pQuizEnd { gap: 10px; }
+  .pQuizEnd > :is(.studigoFigure, img), .pQuizEnd .studigoFigure :is(img, canvas) { width: auto !important; height: 116px !important; }
+  .pQuizEnd .pKey[data-size="big"] { min-height: 68px; font-size: 1.6rem; }
+  .pQuizEndKeys { margin-top: 0; }
 }
 /* A small phone has no room for boxes inside boxes: the question and its answers scroll as one, and the keys that send stay put. */
 @media (max-height: 740px) and (max-aspect-ratio: 1 / 1) {
@@ -196,7 +200,7 @@
   .pQuiz:not([data-phase="result"]) :is(.pQuizPrompt, .pQuizChoices) { max-height: none; overflow: visible; }
   .pQuiz:not([data-phase="result"]) .pQuizSendRow { position: sticky; bottom: 0; z-index: 2; }
   .pQuizSendRow:empty { min-height: 0; }
-  .pQuiz[data-phase="result"] .pQuizTablet:has([data-long]) { display: none; }
+  .pQuiz[data-phase="result"] .pQuizTablet { display: none; }
   .pQuiz[data-phase="result"] .pQuizChoice[data-verdict="right"] { order: -1; }
   .pQuizSheet { flex-shrink: 0; max-height: 56dvh; }
   .pQuizNext { position: sticky; bottom: -12px; margin-top: 4px; padding-top: 8px; background: var(--cream); }
@@ -221,6 +225,17 @@
   .pQuizQ { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); column-gap: 18px; row-gap: 8px; align-content: start; }
   .pQuizTablet { grid-column: 1; grid-row: 1; padding: 14px 16px 28px; }
   .pQuizPrompt { max-height: 40dvh; font-size: 1.15rem; }
+  .pQuizPrompt[data-long] { max-height: 46dvh; font-size: 1rem; }
+  .pQuizEnd { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; justify-items: center; column-gap: 28px; }
+  .pQuizEnd > .studigoFigure { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+  .pQuizEnd > :not(.studigoFigure) { grid-column: 2; }
+  .pQuizEnd { row-gap: 6px; }
+  .pQuizEnd > .studigoFigure { height: 210px !important; }
+  .pQuizScore { font-size: 2.2rem; }
+  .pQuizEndBand .pBand { height: 28px; }
+  .pQuizEnd .pSays { max-width: 400px; padding-block: 8px; }
+  .pQuizEndKeys { gap: 8px; }
+  .pQuizEnd .pKey[data-size="big"] { min-height: 56px; }
   .pQuizPick { grid-column: 2; grid-row: 1 / span 2; }
   .pQuizChoices { gap: 2px; max-height: 58dvh; }
   .pQuizChoice { min-height: 46px; margin-bottom: 5px; padding-block: 3px; font-size: 1rem; }

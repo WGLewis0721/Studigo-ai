@@ -28,11 +28,11 @@ export default async function RoomPage({
   searchParams
 }: {
   params: Promise<{ roomId: string }>;
-  searchParams: Promise<{ mode?: string; topic?: string; all?: string }>;
+  searchParams: Promise<{ mode?: string; topic?: string; all?: string; settings?: string }>;
 }) {
   await requireUser();
   const { roomId } = await params;
-  const { mode, topic, all } = await searchParams;
+  const { mode, topic, all, settings } = await searchParams;
   const play = playFirst();
 
   const room = await getRoom(roomId);
@@ -74,6 +74,7 @@ export default async function RoomPage({
       readiness={readiness}
       initialMode={mode}
       initialTopicId={topics.some((item) => item.id === topic) ? topic : undefined}
+      openSettings={settings === "1"}
       play={play}
       phase3Learn={phase3Learn}
       phase3FoundationUi={phase3FoundationUi}

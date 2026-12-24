@@ -320,7 +320,7 @@ Everything a child sees follows this section when the flag is on. The rest of th
 
 **Sound.** Made in the browser from one five-note scale (`lib/play-sound.ts`). Quiet, one tap to mute, remembered on the device. A miss gets two soft notes, never a buzzer.
 
-**Items are skeletons plus skins.** William: "make as many skeletons and skins as you can... That way the items can have exponentially more permutations without needing redraws of items." Each item is drawn once in three marker colors (red main, green trim, blue details). `lib/skins.ts` repaints it with a palette, a pattern and a finish. A new look is a line of data. Never draw the same item twice in another color. 8 skeletons, 12 palettes, 8 patterns and 5 finishes make 3,840 items today.
+**Items are skeletons plus skins.** William: "make as many skeletons and skins as you can... That way the items can have exponentially more permutations without needing redraws of items." Each item is drawn once in three marker colors (red main, green trim, blue details). `lib/skins.ts` repaints it with a palette, a pattern and a finish. A new look is a line of data. Never draw the same item twice in another color. 32 skeletons, 20 palettes, 14 patterns and 7 finishes make 62,720 items today. On screen now: the gems on the class map. Things Studigo wears are solid 3D objects on his body, never pictures laid over him, so they arrive with the 3D character.
 
 **Words.** Studigo speaks. He is confident, funny and on the child's side. He never scolds, hurries, guilts, compares or mentions days away. Plain words, one line.
 

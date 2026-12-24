@@ -87,6 +87,7 @@ export function RoomWorkspace({
   readiness,
   initialMode,
   initialTopicId,
+  openSettings = false,
   play = false,
   evidence, planEvents, asOf,
   phase3Learn = false,
@@ -100,6 +101,7 @@ export function RoomWorkspace({
   initialMode?: string;
   /** The topic a link asks for. */
   initialTopicId?: string;
+  openSettings?: boolean;
   /** Opened from the class map: one thing at a time, and back leads to the map. */
   play?: boolean;
   evidence: PracticeEvidence[];
@@ -124,7 +126,7 @@ export function RoomWorkspace({
     nonce: 0
   });
   const [coachView, setCoachView] = useState<"chat" | "topics">("chat");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(openSettings);
   const [settingsClosing, setSettingsClosing] = useState(false);
   const closeTimer = useRef(0);
   const surfaceRef = useRef<HTMLDivElement>(null);

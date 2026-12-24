@@ -43,6 +43,7 @@ export function QuizScreen({ roomId, topicIds }: { roomId: string; topicIds: str
 export function BagScreen({ roomId, title, documents }: { roomId: string; title: string; documents: StudyDocument[] }) {
   const router = useRouter(), map = `/app/rooms/${roomId}`;
   const { files, add, problem } = useBag({ roomId, documents, onChanged: () => router.refresh() });
+  const stuck = files.some((file) => file.status === "stuck");
   const ready = files.some((file) => file.status === "ready" || file.status === "partial") && !files.some((file) => file.status === "reading");
   return (
     <main className="play pWorld pFirst" data-step="bag">
@@ -57,7 +58,7 @@ export function BagScreen({ roomId, title, documents }: { roomId: string; title:
       </header>
       <div className="pFirstBody">
         <h1 className="srOnly">{title}: my stuff</h1>
-        <div className="pFirstHead"><StudigoFigure pose={ready ? "celebrate" : files.length ? "read" : "center"} size={116} /><Says>{bagLine(files)}</Says></div>
+        <div className="pFirstHead"><StudigoFigure pose={ready && !stuck ? "celebrate" : files.length ? "read" : "center"} size={116} /><Says>{bagLine(files)}</Says></div>
         <Bag documents={files} onAdd={add} problem={problem} onOpenAll={() => router.push(`${map}?mode=materials&all=1`)} onGo={ready ? () => { router.push(map); router.refresh(); } : undefined} />
       </div>
     </main>
