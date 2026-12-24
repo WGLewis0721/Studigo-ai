@@ -2,8 +2,8 @@
 
 import "./bag.css";
 import { useState, type DragEvent } from "react";
-import { STATUS_WORD, bagLine, type BagDocument, type BagStatus } from "@/lib/play-first";
-import { Says } from "./kit";
+import { STATUS_WORD, type BagDocument, type BagStatus } from "@/lib/play-first";
+import { PlayKey } from "./kit";
 
 const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,text/markdown,image/png,image/jpeg,image/webp";
 
@@ -21,19 +21,20 @@ function StateMark({ status }: { status: BagStatus }) {
   );
 }
 
-/** My stuff: one class's files. One big drop spot, one line from him, each file with its state. */
-export function Bag({ documents, onAdd, onOpenAll, busy = false, problem = null }: {
+/** My stuff: one class's files. One big drop spot, and each file with its state. */
+export function Bag({ documents, onAdd, onOpenAll, onGo, problem = null }: {
   documents: BagDocument[];
   onAdd: (files: File[]) => void;
   onOpenAll: () => void;
-  busy?: boolean;
+  /** Where to go once there is something to learn from. It takes over as the big key. */
+  onGo?: () => void;
   problem?: string | null;
 }) {
   const [over, setOver] = useState(false);
 
   function take(list: FileList | null) {
     const files = Array.from(list ?? []);
-    if (files.length && !busy) onAdd(files);
+    if (files.length) onAdd(files);
   }
   function drop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
@@ -45,30 +46,27 @@ export function Bag({ documents, onAdd, onOpenAll, busy = false, problem = null 
     <section
       className="pTablet pBag"
       aria-labelledby="pBagTitle"
-      aria-busy={busy || undefined}
       data-over={over || undefined}
       onDragOver={(event) => { event.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={drop}
     >
       <h2 className="pTitle" id="pBagTitle">My stuff</h2>
-      <Says tail={false}>{bagLine(documents)}</Says>
 
       <div className="pBagDrop">
-        <label className="pKey pBagAdd" data-size="big" data-slant data-busy={busy || undefined}>
-          <span>Add a page, photo or file</span>
+        <label className="pKey pBagAdd" data-size={onGo ? "small" : "big"} data-tone={onGo ? "stone" : undefined} data-slant={onGo ? undefined : true}>
+          <span>{onGo ? "Add more" : "Add a page, photo or file"}</span>
           <input
             type="file"
             multiple
             accept={ACCEPT}
-            disabled={busy}
             onChange={(event) => {
               take(event.currentTarget.files);
               event.currentTarget.value = "";
             }}
           />
         </label>
-        <p className="pBagHint">Drop files here, or tap the key.</p>
+        {!onGo && <p className="pBagHint">Drop files here, or tap the key.</p>}
       </div>
 
       {problem && <p className="pBagProblem" role="alert">{problem}</p>}
@@ -85,7 +83,8 @@ export function Bag({ documents, onAdd, onOpenAll, busy = false, problem = null 
         </ul>
       )}
 
-      <button type="button" className="pBagMore" onClick={onOpenAll}>Remove files or see details</button>
+      {onGo && <PlayKey size="big" slant wide sound="portal" onClick={onGo}>Go to my island</PlayKey>}
+      {documents.length > 0 && <button type="button" className="pBagMore" onClick={onOpenAll}>Remove files or see details</button>}
     </section>
   );
 }

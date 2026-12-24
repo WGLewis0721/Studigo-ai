@@ -7,7 +7,7 @@ import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
 import { rankWeakAreas } from "@/lib/study-planning";
-import { ClassMapScreen, QuizScreen } from "@/components/play/class-screens";
+import { BagScreen, ClassMapScreen, QuizScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 
@@ -28,11 +28,11 @@ export default async function RoomPage({
   searchParams
 }: {
   params: Promise<{ roomId: string }>;
-  searchParams: Promise<{ mode?: string; topic?: string }>;
+  searchParams: Promise<{ mode?: string; topic?: string; all?: string }>;
 }) {
   await requireUser();
   const { roomId } = await params;
-  const { mode, topic } = await searchParams;
+  const { mode, topic, all } = await searchParams;
   const play = playFirst();
 
   const room = await getRoom(roomId);
@@ -44,6 +44,7 @@ export default async function RoomPage({
   ]);
 
   if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
+  if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
   if (play && (!mode || mode === "quiz")) {
     const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);
     const resting = topics.some((item) => item.canonical?.profile) && topics.every((item) => item.canonical?.profile?.independent.earned);

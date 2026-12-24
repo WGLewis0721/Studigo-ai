@@ -7,9 +7,11 @@ import {
   LINES,
   NAME_LIMIT,
   STATUS_WORD,
+  bagFiles,
   bagLine,
   classFields,
   cleanName,
+  fileKind,
   ideaAnswer,
   pickedIdea,
   plainProblem,
@@ -108,4 +110,18 @@ test("his lines and the status words have no em dash, no exclamation mark and no
     assert.equal(line.includes("!"), false, line);
     assert.equal(/\p{Extended_Pictographic}/u.test(line), false, line);
   }
+});
+
+test("a file's kind comes from its own name, and only a study guide is called one", () => {
+  assert.equal(fileKind("Unit 3 Study Guide.pdf"), "study_guide");
+  assert.equal(fileKind("synthetic-linear-equations-worksheet.pdf"), "worksheet");
+  assert.equal(fileKind("homework_4.docx"), "worksheet");
+  assert.equal(fileKind("Cells.pptx"), "presentation");
+  assert.equal(fileKind("IMG_2041.jpg"), "student_notes");
+});
+
+test("the bag shows each file once, and a failed step beats a server that is still waiting", () => {
+  const saved = [{ id: "a", name: "a.pdf", status: "ready" as const }, { id: "b", name: "b.pdf", status: "queued" as const }];
+  const files = bagFiles(saved, [{ key: "1", name: "b.pdf", documentId: "b", stuck: true }, { key: "2", name: "c.pdf" }, { key: "3", name: "d.pdf", stuck: true }]);
+  assert.deepEqual(files.map((file) => [file.name, file.status]), [["a.pdf", "ready"], ["b.pdf", "stuck"], ["c.pdf", "reading"], ["d.pdf", "stuck"]]);
 });

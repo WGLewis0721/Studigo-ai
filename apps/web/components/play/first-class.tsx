@@ -16,18 +16,14 @@ import {
   plainProblem,
   sampleFields,
   startStepFor,
-  type BagDocument,
   type ClassFields,
   type FirstStep,
   type Idea,
   type SampleFacts
 } from "@/lib/play-first";
-import { Bag } from "./bag";
 import { PlayKey, Says, SoundKey } from "./kit";
 
 export type CreateResult = { roomId?: string; error?: string };
-
-const NO_FILES: BagDocument[] = [];
 
 function toFormData(fields: ClassFields) {
   const data = new FormData();
@@ -35,7 +31,7 @@ function toFormData(fields: ClassFields) {
   return data;
 }
 
-/** The first minute: meet Studigo, name a class in one answer, then add its stuff. */
+/** The first minute: meet Studigo and name a class in one answer. Its bag opens next. */
 export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
   firstTime: boolean;
   onCreate: (data: FormData) => Promise<CreateResult>;
@@ -50,7 +46,6 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
   const moved = useRef(false);
   const [step, setStep] = useState<FirstStep>(startStepFor(firstTime));
   const [answer, setAnswer] = useState("");
-  const [roomId, setRoomId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const picked = pickedIdea(answer);
@@ -82,7 +77,6 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
       setProblem(plainProblem(result.error));
       return;
     }
-    setRoomId(result.roomId);
     await then(result.roomId);
     setBusy(false);
   }
@@ -97,7 +91,7 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
   }
 
   function makeMine() {
-    void make(classFields(answer), () => setStep("bag"));
+    void make(classFields(answer), (id) => open(id, roomEntryForFirstRun(id, "own")));
   }
 
   function pickIdea(idea: Idea) {
@@ -106,33 +100,9 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
     if (idea === "Something else") field.current?.focus();
   }
 
-  function materials() {
-    if (roomId) open(roomId, roomEntryForFirstRun(roomId, "own"));
-  }
-
   function back() {
     setProblem(null);
     setStep("meet");
-  }
-
-  if (step === "bag") {
-    return (
-      <main className="play pWorld pFirst" data-step="bag">
-        <div className="pSky" aria-hidden="true" />
-        <header className="pTop">
-          <div />
-          <div><SoundKey /></div>
-        </header>
-        <div className="pFirstBody">
-          <h1 className="srOnly" ref={heading} tabIndex={-1}>New class</h1>
-          <div className="pFirstHead"><StudigoStage size={116} /></div>
-          <Bag documents={NO_FILES} onAdd={materials} onOpenAll={materials} />
-          <PlayKey size="small" tone="stone" className="pFirstOpen" onClick={() => { if (roomId) open(roomId, roomEntryForFirstRun(roomId, "sample")); }}>
-            Open my class
-          </PlayKey>
-        </div>
-      </main>
-    );
   }
 
   if (step === "ask") {

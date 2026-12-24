@@ -23,6 +23,7 @@
   margin: 0; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain;
   font: 800 clamp(1.3rem, 5vw, 1.8rem)/1.2 var(--display); letter-spacing: -.015em; text-wrap: balance; color: var(--plum-ink);
 }
+.pQuizPrompt[data-long] { font-size: clamp(1.06rem, 4.2vw, 1.5rem); line-height: 1.25; text-wrap: pretty; }
 /* Focus lands on these so a screen reader starts there. They are not controls, so they get no ring. */
 .pQuiz :is(.pQuizPrompt, .pQuizVerdictTitle, .pQuizScore):focus-visible { box-shadow: none; outline: none; }
 .pQuizBlank {
@@ -70,6 +71,11 @@
 }
 .pQuizChoice[data-verdict="right"] .pQuizGem { background: var(--plum-ink); color: var(--cream); box-shadow: 0 0 0 3px rgba(255, 246, 227, .85); }
 .pQuizText { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+@media (max-width: 560px) {
+  .pQuizChoice[data-long] { flex-wrap: wrap; row-gap: 4px; }
+  .pQuizChoice[data-long] .pQuizText { flex-basis: calc(100% - 60px); }
+  .pQuizChoice[data-long] .pQuizVerdict { margin: 0 0 4px 56px; }
+}
 .pQuizVerdict { flex: none; padding: 4px 9px; border-radius: 10px; background: var(--plum-ink); color: var(--cream); font: 800 .82rem/1.2 var(--sans); }
 
 .pQuizChoices[data-binary] { grid-template-columns: 1fr 1fr; align-items: stretch; }
@@ -183,6 +189,18 @@
   .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 26px; }
   .pQuizChoice { min-height: 54px; }
 }
+/* A small phone has no room for boxes inside boxes: the question and its answers scroll as one, and the keys that send stay put. */
+@media (max-height: 740px) and (max-aspect-ratio: 1 / 1) {
+  .pQuiz:not([data-phase="result"]) .pQuizQ { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -14px; padding: 0 14px 6px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ > * { flex: none; }
+  .pQuiz:not([data-phase="result"]) :is(.pQuizPrompt, .pQuizChoices) { max-height: none; overflow: visible; }
+  .pQuiz:not([data-phase="result"]) .pQuizSendRow { position: sticky; bottom: 0; z-index: 2; }
+  .pQuizSendRow:empty { min-height: 0; }
+  .pQuiz[data-phase="result"] .pQuizTablet:has([data-long]) { display: none; }
+  .pQuiz[data-phase="result"] .pQuizChoice[data-verdict="right"] { order: -1; }
+  .pQuizSheet { flex-shrink: 0; max-height: 56dvh; }
+  .pQuizNext { position: sticky; bottom: -12px; margin-top: 4px; padding-top: 8px; background: var(--cream); }
+}
 
 /* ---- Wide: he takes the left half, the question and its answers the right. His verdict appears under him. ---- */
 @media (min-aspect-ratio: 1 / 1) {
@@ -216,4 +234,6 @@
   .pQuiz[data-phase="result"] .pQuizSheet { grid-column: 2; grid-row: 2; padding: 20px 18px 6px; }
   .pQuizVerdictTitle { font-size: 1.6rem; }
   .pQuizNext .pKey[data-size="big"] { min-height: 52px; font-size: 1.4rem; }
+  .pQuizNext { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 4px; }
+  .pQuizWhere { padding: 0 6px; }
 }

@@ -157,7 +157,7 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
                 {run.phase === "answering" && <ListenKey key={question.id} text={spokenQuestion(question)} />}
               </div>
               <div className="pTablet pQuizTablet">
-                <h2 className="pQuizPrompt" ref={questionRef} tabIndex={-1}>
+                <h2 className="pQuizPrompt" ref={questionRef} tabIndex={-1} data-long={question.prompt.length > 90 || undefined}>
                   {math ? <MathPrompt ask={math} typed={run.written.trim()} /> : question.kind === "fill_blank" ? <BlankPrompt question={question} filled={run.written.trim()} /> : question.prompt}
                 </h2>
               </div>
@@ -169,7 +169,7 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
                       const verdict = run.result ? index === run.result.correctChoice ? "right" : index === run.choice ? "wrong" : undefined : undefined;
                       return (
                         <button key={index} type="button" role="radio" aria-checked={run.choice === index} className="pQuizChoice"
-                          data-verdict={verdict} disabled={locked} onClick={() => run.setChoice(index)}>
+                          data-verdict={verdict} data-long={text.length > 40 || undefined} disabled={locked} onClick={() => run.setChoice(index)}>
                           <span className="pQuizGem" aria-hidden="true">{binary ? index === 0 ? "T" : "F" : String.fromCharCode(65 + index)}</span>
                           <span className="pQuizText">{math && !binary ? <MathText source={text} /> : text}</span>
                           {verdict === "right" && <b className="pQuizVerdict">Right answer</b>}

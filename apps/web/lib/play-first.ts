@@ -1,4 +1,6 @@
+import type { SourceType } from "@studigo/documents";
 import { SAMPLE, SAMPLE_LABEL } from "./first-run";
+import type { StudyDocument } from "./rooms";
 
 /** The first minute: one answer names a class. Pure, so the screens stay simple. */
 
@@ -9,7 +11,7 @@ export const NAME_LIMIT = 80;
 export const FALLBACK_NAME = "My class";
 
 export type SampleFacts = typeof SAMPLE;
-export type FirstStep = "meet" | "ask" | "bag";
+export type FirstStep = "meet" | "ask";
 export type BagStatus = "reading" | "ready" | "partial" | "stuck";
 export type BagDocument = { id: string; name: string; status: BagStatus };
 
@@ -28,8 +30,9 @@ export const LINES = {
   failed: "The island did not come up. Your answer is still here, so try again.",
   bagEmpty: "Add a page, a photo or a file. I read every bit before I ask you anything.",
   bagReading: "Reading your notes. Don't let me skip a page.",
-  bagReady: "Got it all. Ready when you are.",
+  bagReady: "Got it all. Your island has new places on it.",
   bagPartial: "Most of it is in. One part I could not read, so I will be careful with that bit.",
+  bagLost: "That file didn't make it up here. Try adding it again.",
   bagStuck: "I got stuck on one file. Try it again, or add a clearer photo of the page."
 } as const;
 
@@ -91,6 +94,28 @@ export function startStepFor(firstTime: boolean): "meet" | "ask" {
 export function plainProblem(error?: string): string {
   const said = error?.trim();
   return said ? said : LINES.failed;
+}
+
+/** A file on its way in. It has a document once it is stored. */
+export type BagUpload = { key: string; name: string; documentId?: string; stuck?: boolean };
+
+/** The kind comes from the file's own name. Only a name that says "study guide" is called the teacher's guide. */
+export function fileKind(name: string): SourceType {
+  if (/study[\s_-]*guide/i.test(name)) return "study_guide";
+  if (/work[\s_-]*sheet|home[\s_-]*work/i.test(name)) return "worksheet";
+  return /\.pptx$/i.test(name) ? "presentation" : "student_notes";
+}
+
+const STATUS: Record<StudyDocument["status"], BagStatus> = { ready: "ready", partial: "partial", failed: "stuck", processing: "reading", queued: "reading", uploaded: "reading" };
+
+/** One row for each file: what the server says about it, or the upload until the server knows it. */
+export function bagFiles(documents: ReadonlyArray<Pick<StudyDocument, "id" | "name" | "status">>, uploads: readonly BagUpload[]): BagDocument[] {
+  const stuck = new Set(uploads.filter((upload) => upload.stuck).map((upload) => upload.documentId));
+  const known = new Set(documents.map((file) => file.id));
+  return [
+    ...documents.map(({ id, name, status }) => ({ id, name, status: STATUS[status] === "reading" && stuck.has(id) ? "stuck" as const : STATUS[status] })),
+    ...uploads.filter((upload) => !upload.documentId || !known.has(upload.documentId)).map(({ key, name, stuck: failed }) => ({ id: key, name, status: failed ? "stuck" as const : "reading" as const }))
+  ];
 }
 
 /** What he says over the bag: the most important thing about the files right now. */
