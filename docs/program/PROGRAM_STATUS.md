@@ -10,7 +10,7 @@ Slice A: Coach teaches math from uploaded material. The engine is merged (#274).
 
 Slice B: reading math out of a student's own files. It is on `feat/math-from-documents` (#285), stacked on #275, behind `STUDIGO_DOCUMENT_MATH`. What Studigo can and cannot read is listed in [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
 
-Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
+Track D (animation) runs in its own branches under `animation/`. Its workspace, stages and record are in `docs/animation/`. Start at `docs/animation/AGENTS.md`.
 
 Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey` (#286), stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs that came out of it were live faults, so they went to `main` first (#287).
 
