@@ -11,7 +11,7 @@ import { both, type Channel, type Emotion, type Pose } from "./emotions.ts";
 const VISEMES: Record<Viseme, Pose> = {
   sil: {},
   PP: both({ press: 0.9, pucker: 0.1, cornerOut: -0.14, puff: 0.2, cheek: -0.04 }),
-  FF: both({ jaw: 0.16, lipUpC: 0.5, lipUp: 0.3, lipLowC: -0.6, cornerOut: -0.16, cheek: 0.06 }),
+  FF: both({ jaw: 0.16, lipUpC: 0.5, lipUp: 0.06, lipLowC: -0.6, cornerOut: -0.16, cheek: 0.06 }),
   TH: both({ jaw: 0.24, tongue: 0.75, lipUpC: 0.3, lipUp: 0.12, lipLowC: 0.25, cornerOut: 0.06, cheek: -0.04 }),
   DD: both({ jaw: 0.2, tongue: 1, lipUpC: 0.22, lipLowC: 0.3, cornerOut: 0.12 }),
   kk: both({ jaw: 0.3, lipUpC: 0.15, lipLowC: 0.2, cornerOut: -0.02, cheek: -0.08 }),
