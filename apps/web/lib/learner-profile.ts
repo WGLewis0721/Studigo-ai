@@ -131,7 +131,7 @@ export async function loadTopicProfiles<T extends TopicRow>(args: Scope & { serv
 }
 
 async function loadTestDate(supabase: SupabaseClient, roomId: string): Promise<string | null> {
-  const { data, error } = await supabase.from("rooms").select("test_date").eq("id", roomId).single();
+  const { data, error } = await supabase.from("study_rooms").select("test_date").eq("id", roomId).single();
   if (error) throw new Error("Could not read the test date.");
   return data.test_date as string | null;
 }

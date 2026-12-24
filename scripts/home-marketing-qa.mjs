@@ -88,8 +88,11 @@ try {
     // which retained the same sticky offset after Learn was fixed.
     for (const [name, route] of [["Quiz", "quiz"], ["Flashcards", "cards"], ["Coach", "coach"]]) {
       await page.locator(`.modeStep[data-mode="${name}"] .modeChoose`).click();
-      await page.waitForFunction(expected => document.querySelector("#homeModeIframe")?.getAttribute("src") === expected,
-        `/demo/room?mode=${route}`);
+      // The attribute changes before the page does, so wait for the new page itself.
+      await page.waitForFunction(expected => {
+        const frame = document.querySelector("#homeModeIframe");
+        return frame?.getAttribute("src") === expected && frame.contentWindow?.location.href.endsWith(expected) && frame.contentDocument?.readyState === "complete";
+      }, `/demo/room?mode=${route}`);
       await page.frameLocator("#homeModeIframe").locator(".modeFrame .modeHead").first().waitFor({ timeout: 30000 });
       assertModeTopGap(await readModeTopGap(page, "#homeModeIframe"), `Section 03 iPad ${name}`);
     }
