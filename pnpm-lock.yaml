@@ -96,6 +96,18 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/character:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.2
+        version: 22.20.2
+      tsx:
+        specifier: 4.23.16
+        version: 4.23.16
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/documents:
     dependencies:
       jszip:

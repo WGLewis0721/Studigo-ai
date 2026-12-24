@@ -1,0 +1,70 @@
+import type { Controls } from "./controls.ts";
+import type { Emotion } from "./emotions.ts";
+import type { BodyControls } from "./rig.ts";
+
+/** Sent only after the software that owns the result has saved it. */
+export type LearningEvent =
+  | { name: "correct" | "correctFast" | "wrong" | "blindspot" | "comeback" }
+  | { name: "cardGood" | "cardMiss" | "setDone" | "missionComplete" }
+  | { name: "hintOpened" | "sessionReturn" }
+  | { name: "stall"; level: 1 | 2 };
+
+/** Sent only by the ledger that verifies achievements. */
+export type AchievementEvent = { name: "achievement"; id: string; tier: "small" | "big" };
+
+/** The game decides what happened. He only reacts. */
+export type GameEvent = { name: "gameStart" | "gameHit" | "gameMiss" | "gameWin" | "gameOver" };
+
+/** Points run from -1 to 1 across his bounding box, x to the right, y up. */
+export type TouchInput =
+  | { kind: "poke" | "pet" | "hold"; x: number; y: number }
+  | { kind: "drag"; dx: number; dy: number }
+  | { kind: "release" };
+
+export type Viseme = "sil" | "PP" | "FF" | "TH" | "DD" | "kk" | "CH" | "SS" | "nn" | "RR" | "aa" | "E" | "I" | "O" | "U";
+
+export type SpeechTrack = {
+  id: string;
+  /** Seconds from the start of the audio. */
+  visemes: { at: number; shape: Viseme; weight: number }[];
+  duration: number;
+  /** Position of the audio in seconds. The audio is the clock, not the frame count. */
+  clock: () => number;
+};
+
+export type CosmeticSlot = "eyes" | "head" | "neck" | "body" | "tail";
+export type Cosmetics = Partial<Record<CosmeticSlot, string>>;
+export type Placement = "window" | "seat" | "question" | "stage" | "game";
+export type MotionLevel = "full" | "calm" | "still";
+export type Mood = "bright" | "steady" | "cozy";
+
+export type CharacterState = {
+  emotion: Emotion;
+  intensity: number;
+  activity: "idle" | "reacting" | "thinking" | "speaking" | "lean" | "sleep";
+  mood: Mood;
+  streak: number;
+  cosmetics: Cosmetics;
+  placement: Placement;
+  motion: MotionLevel;
+};
+
+/** What an adapter draws: controls for `FaceSolver` and `RigPose`. */
+export type CharacterPose = { face: Controls; body: BodyControls };
+
+export interface CharacterInterface {
+  event(event: LearningEvent | AchievementEvent | GameEvent): void;
+  touch(input: TouchInput): void;
+  look(target: { x: number; y: number } | null): void;
+  thinking(on: boolean): void;
+  /** Shows an emotion directly. Rooms send events instead; this is for tests, story beats and tools. */
+  feel(emotion: Emotion, intensity?: number): void;
+  say(track: SpeechTrack): () => void;
+  setCosmetics(cosmetics: Cosmetics): void;
+  setPlacement(placement: Placement): void;
+  setMotion(level: MotionLevel): void;
+  state(): CharacterState;
+  /** Advances time and returns the pose an adapter applies. */
+  update(dt: number): CharacterPose;
+  dispose(): void;
+}

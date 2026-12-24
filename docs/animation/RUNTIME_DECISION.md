@@ -1,14 +1,14 @@
 # Runtime decision
 
-Decided 2026-12-22, after the [reconciliation](RECONCILIATION.md) and before any code depends on it.
+Decided 2026-12-22, after the [reconciliation](RECONCILIATION.md) and before any code depends on it. Amended the same day while building the face, see [Amendments](#amendments).
 
 ## Decision
 
 **One 3D character, one behaviour package, and a thin adapter for each platform.**
 
-1. **Shared asset.** One Studigo authored in Blender and exported as a single glTF binary: mesh, bones, facial shapes, textures and named cosmetic anchors.
-2. **Shared behaviour.** A TypeScript package with no DOM, no React and no rendering in it. It takes events, touch, gaze, speech and cosmetics, and returns the pose for this moment. Every facial region has its own spring, delay and target.
-3. **Adapters.** Each platform loads the asset, applies the pose and draws it. Web uses three.js. The planned Expo client and the games use the adapters described below.
+1. **Shared asset.** One Studigo, built by script from the approved mesh: a standard skinned glTF for the body, and a small face file that says how far each facial handle reaches.
+2. **Shared behaviour.** A TypeScript package with no DOM, no React and no rendering in it. It takes events, touch, gaze, speech and cosmetics, and returns the pose for this moment. Every facial region has its own spring, delay and target. The same package turns a facial pose into geometry on the CPU, so a face is identical on every platform.
+3. **Adapters.** Each platform loads the asset and gives the package a WebGL 2 context to draw in. Web, the planned Expo client and the games all have one.
 4. **Fallback.** The WebP companion that is live today stays for devices without WebGL, for data-saving mode, and for when the flag is off.
 
 Rive is not used. This is not presented as one component that runs everywhere: what is shared is the asset, the behaviour and the contract.
@@ -19,12 +19,12 @@ Rive is not used. This is not presented as one component that runs everywhere: w
 |---|---|---|---|
 | Can brows, each lid, cheeks, corners, muzzle, mouth and jaw move on their own? | Only by redrawing the face as many meshes. The existing rig swaps whole-face patches. | Yes. The local facial rig proved it with 48 separate skin shapes plus lid, brow, tongue and jaw controls. | Yes, but built again for each engine |
 | Can the head turn? | Faked with offsets, fails past about 15 degrees | Yes, any angle | Depends on the engine |
-| Web | Good runtime | three.js, loaded only when he appears. Size is measured when it is built. | Same as shared |
-| Expo and React Native | Good native runtime | three.js on `expo-gl`. Workable, needs proof on real devices. | A second character to maintain |
-| Games (Phaser 3) | Canvas texture per frame | Same three.js view drawn into a Phaser texture, or an atlas baked from the asset | Sprite sheets that drift from the original |
+| Web | Good runtime | Plain WebGL 2, loaded only when he appears | Same as shared |
+| Expo and React Native | Good native runtime | The same drawing code on `expo-gl`. Workable, needs proof on real devices. | A second character to maintain |
+| Games (Phaser 3) | Canvas texture per frame | The same view drawn into a Phaser texture, or an atlas baked from the asset | Sprite sheets that drift from the original |
 | Lip sync | Viseme states | Viseme weights on lips, corners, jaw and tongue | Built again for each engine |
 | Cosmetics | New art for every angle and mask | A mesh on an anchor, correct from every angle | New art for each engine |
-| Cost on a low-end tablet | Lowest | One skinned mesh of about 31,000 triangles, reducible. Budget below. | Varies |
+| Cost on a low-end tablet | Lowest | One skinned mesh of about 29,000 triangles and a face of 15,000. Budget below. | Varies |
 | Authoring with the tools here | Needs the Rive editor by hand, and free-plan exports show a splash screen | Blender 5.2 headless, repeatable scripts | Most work |
 | Same identity everywhere | One flat view | One character | Hard to guarantee |
 
@@ -32,9 +32,9 @@ The first two rows decide it. The standard asks for regions that move separately
 
 ### What this costs, and how it is contained
 
-- **Weight.** three.js and the asset must never delay a lesson. Both load after the page is interactive, and only when the companion is visible. Target: asset at most 3 MB, compressed renderer at most 200 KB (both are targets, not measurements), no change to page LCP.
+- **Weight.** He must never delay a lesson. Everything loads after the page is interactive, and only when the companion is visible. Budget: asset at most 3 MB, compressed renderer at most 200 KB, no change to page LCP. Measured: asset 1.25 MB (about 0.8 MB compressed), and 20 KB of compressed code for behaviour, face and renderer together.
 - **Speed.** Target 60 frames per second on a mid-range phone and at least 30 on a low-end tablet. Device pixel ratio is capped at 2, drawing pauses when he is hidden or off-screen, and rate drops when he is idle. If the frame time stays above 33 ms he falls back to the still WebP pose.
-- **Native risk.** Many shapes on one mesh use WebGL 2 array textures, and support in `expo-gl` has to be proved on real hardware. The adapter plan therefore includes applying shapes on the CPU, which is affordable because facial shapes touch only the head.
+- **Native risk.** `expo-gl` has to be proved on real hardware. The renderer uses only plain vertex buffers, one 2D texture and uniform arrays, and no array textures or extensions, which keeps that risk small.
 
 ## The contract
 
@@ -84,6 +84,8 @@ interface CharacterInterface {
   touch(input: TouchInput): void;
   look(target: { x: number; y: number } | null): void;
   thinking(on: boolean): void;
+  /** Shows a feeling on request, for scripted moments and tests. */
+  feel(emotion: Emotion, intensity?: number): void;
   say(track: SpeechTrack): () => void;
   setCosmetics(cosmetics: Cosmetics): void;
   setPlacement(placement: Placement): void;
@@ -92,7 +94,7 @@ interface CharacterInterface {
   /** Read-only: for tests, captions and adapters. */
   state(): CharacterState;
   /** Advances time and returns the pose an adapter applies. */
-  update(dt: number): Pose;
+  update(dt: number): CharacterPose;
   dispose(): void;
 }
 
@@ -108,7 +110,7 @@ type CharacterState = {
 };
 ```
 
-`Pose` holds named weights for facial shapes and rotations for bones. The names are part of the asset, and a test checks that every name the package can output exists in the glTF file.
+`CharacterPose` holds 36 facial controls and the body controls. `FaceSolver` turns the first into geometry and `RigPose` turns the second into bone rotations. Tests check that the bones in the package and in the glTF file are the same, and that every control stays valid across its range.
 
 ### Events
 
@@ -162,9 +164,9 @@ The files involved, `engine.ts` and `math-question.css`, belong to PR #296. The 
 
 ## What each adapter has to do
 
-**Web (this track).** Lazy-loaded three.js view in `apps/web`, behind `STUDIGO_COMPANION_3D`. Uses today's docking, quiet rules and preferences without changes.
+**Web (this track).** Lazy-loaded view in `apps/web`, behind `STUDIGO_COMPANION_3D`. Uses today's docking, quiet rules and preferences without changes.
 
-**Expo and React Native (when that client exists).** Use the behaviour package as it is. Draw with three.js on `expo-gl`. Prove shapes, skinning and textures on one older iPad and one low-end Android tablet first. If array textures are missing, apply shapes on the CPU. Map haptics to `touch`. Drive speech from the audio player's position.
+**Expo and React Native (when that client exists).** Use the behaviour package as it is. Give `CharacterView` the context from `expo-gl`, and decode the body picture with the platform's image loader. Prove skinning, the texture and the frame rate on one older iPad and one low-end Android tablet first. Map haptics to `touch`. Drive speech from the audio player's position.
 
 **Games (Phaser 3).** Two routes with the same contract: a live view drawn into a Phaser texture when he is a character on screen, or an atlas baked from this same asset by script when he is small or there are many sprites. Atlases are never drawn by hand, so he cannot drift. Moon Keep and Core Clash are not changed by this track.
 
@@ -172,3 +174,17 @@ The files involved, `engine.ts` and `math-question.css`, belong to PR #296. The 
 
 - The face gate cannot be passed with this asset.
 - Real devices cannot hold 30 frames per second after the measures above.
+
+## Amendments
+
+### 2026-12-22: facial geometry is solved on the CPU, not stored as shapes in the glTF
+
+The first plan stored facial shapes in the glTF file and blended them on the graphics card. Building the face showed why that repeats the old stiffness. Blended shapes move every point in a straight line, so lids cut through the eyeball halfway through a blink, and lips slide instead of rolling. polish-v1 needed corrective shapes for exactly this and still looked stiff.
+
+The face now works on handles. Thirty-three handles move the skin, each with a smooth reach of its own. Lids are rebuilt around the eyeball every frame, brows sit on the moving forehead, and teeth and tongue follow the lips. A lid cannot enter the eye because it is defined by its distance from it.
+
+The cost is that a game engine cannot play the face from the glTF file alone. It needs this package, or an atlas baked by it. The body still plays anywhere.
+
+### 2026-12-22: plain WebGL 2 instead of three.js
+
+He needs four small shaders and one draw loop. Writing those directly takes 20 KB compressed with all of his behaviour included, where three.js alone is several times that. It also accepts any WebGL 2 context, so web, `expo-gl` and a Phaser texture use the same lines instead of three integrations. The cost is that this track maintains its own small glTF reader and renderer (`glb.ts` and `view.ts`).

@@ -1,0 +1,243 @@
+/**
+ * The skeleton, and the solver that turns body controls into bone rotations.
+ *
+ * Bones rest unrotated, so a rotation reads the same on every engine: x tips
+ * forward, y turns towards his left, z leans towards his right. Hands and feet
+ * are placed by position, which keeps feet planted when he crouches.
+ */
+
+type Vec = readonly [number, number, number];
+
+export const BONES: readonly { name: string; parent: string | null; at: Vec }[] = [
+  { name: "root", parent: null, at: [0, 0, 0.28] },
+  { name: "hips", parent: "root", at: [0, 0.46, 0.29] },
+  { name: "belly", parent: "hips", at: [0, 0.6, 0.3] },
+  { name: "chest", parent: "belly", at: [0, 0.76, 0.29] },
+  { name: "neck", parent: "chest", at: [0, 0.95, 0.27] },
+  { name: "head", parent: "neck", at: [0, 1.05, 0.25] },
+  { name: "armL", parent: "chest", at: [0.185, 0.87, 0.265] },
+  { name: "foreL", parent: "armL", at: [0.392, 0.778, 0.31] },
+  { name: "handL", parent: "foreL", at: [0.56, 0.687, 0.348] },
+  { name: "armR", parent: "chest", at: [-0.185, 0.87, 0.265] },
+  { name: "foreR", parent: "armR", at: [-0.392, 0.778, 0.31] },
+  { name: "handR", parent: "foreR", at: [-0.56, 0.687, 0.348] },
+  { name: "legL", parent: "hips", at: [0.14, 0.42, 0.34] },
+  { name: "shinL", parent: "legL", at: [0.29, 0.25, 0.4] },
+  { name: "footL", parent: "shinL", at: [0.29, 0.085, 0.32] },
+  { name: "legR", parent: "hips", at: [-0.14, 0.42, 0.34] },
+  { name: "shinR", parent: "legR", at: [-0.29, 0.25, 0.4] },
+  { name: "footR", parent: "shinR", at: [-0.29, 0.085, 0.32] },
+  { name: "tail1", parent: "hips", at: [-0.03, 0.24, 0.04] },
+  { name: "tail2", parent: "tail1", at: [-0.16, 0.15, -0.26] },
+  { name: "tail3", parent: "tail2", at: [-0.36, 0.22, -0.43] },
+  { name: "tail4", parent: "tail3", at: [-0.49, 0.37, -0.53] },
+  { name: "tail5", parent: "tail4", at: [-0.525, 0.54, -0.56] },
+  { name: "flame", parent: "tail5", at: [-0.6, 0.69, -0.625] },
+  { name: "finTopL", parent: "head", at: [0.2, 1.33, 0.24] },
+  { name: "finTopR", parent: "head", at: [-0.2, 1.33, 0.24] },
+  { name: "finMidL", parent: "head", at: [0.235, 1.215, 0.25] },
+  { name: "finMidR", parent: "head", at: [-0.235, 1.215, 0.25] },
+  { name: "finLowL", parent: "head", at: [0.225, 1.09, 0.27] },
+  { name: "finLowR", parent: "head", at: [-0.225, 1.09, 0.27] },
+  { name: "crest", parent: "head", at: [0, 1.41, 0.33] },
+];
+
+const INDEX = new Map(BONES.map((b, i) => [b.name, i]));
+export const boneIndex = (name: string) => {
+  const i = INDEX.get(name);
+  if (i === undefined) throw new Error(`No bone named ${name}`);
+  return i;
+};
+const PARENT = BONES.map((b) => (b.parent === null ? -1 : boneIndex(b.parent)));
+/** Rest position of each bone relative to its parent. */
+export const REST_OFFSET: readonly Vec[] = BONES.map((b, i) => {
+  const p = PARENT[i]! < 0 ? ([0, 0, 0] as const) : BONES[PARENT[i]!]!.at;
+  return [b.at[0] - p[0], b.at[1] - p[1], b.at[2] - p[2]];
+});
+
+/**
+ * Body controls. Angles are radians, positions are model units (he is 1.7 tall).
+ * hand* is an offset from the relaxed hand, in chest space, with x mirrored so
+ * a positive value always moves the hand outwards.
+ */
+export const BODY = [
+  "rootX", "rootY", "rootZ", "rootTurn", "rootLean", "stretch",
+  "hipsX", "hipsY", "hipsZ", "hipsTurn", "hipsRoll", "hipsPitch",
+  "bellyX", "bellyY", "bellyZ", "chestX", "chestY", "chestZ", "breath", "neckX", "neckY", "neckZ", "headX", "headY", "headZ",
+  "handLx", "handLy", "handLz", "handRx", "handRy", "handRz", "elbowL", "elbowR", "wristLx", "wristLy", "wristLz", "wristRx", "wristRy", "wristRz",
+  "footLy", "footLz", "footRy", "footRz", "toeL", "toeR",
+  "tailCurl", "tailLift", "tail1", "tail2", "tail3", "tail4", "tail5", "flame",
+  "finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest",
+] as const;
+export type BodyControl = (typeof BODY)[number];
+export type BodyControls = Record<BodyControl, number>;
+export const bodyNeutral = (): BodyControls => Object.fromEntries(BODY.map((c) => [c, 0])) as BodyControls;
+
+export type Quat = [number, number, number, number];
+const mul = (a: Quat, b: Quat): Quat => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
+const inverse = (q: Quat): Quat => [-q[0], -q[1], -q[2], q[3]];
+/** Turn, then tip, then lean. */
+const euler = (x: number, y: number, z: number): Quat => mul(mul([0, Math.sin(y / 2), 0, Math.cos(y / 2)], [Math.sin(x / 2), 0, 0, Math.cos(x / 2)]), [0, 0, Math.sin(z / 2), Math.cos(z / 2)]);
+const rotate = (q: Quat, v: Vec): [number, number, number] => {
+  const [x, y, z, w] = q, tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx];
+};
+const sub = (a: Vec, b: Vec): [number, number, number] => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: Vec, b: Vec): [number, number, number] => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const scale = (a: Vec, s: number): [number, number, number] => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const size = (a: Vec) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a: Vec) => scale(a, 1 / (size(a) || 1));
+/** The smallest rotation that carries one direction onto another. */
+const between = (from: Vec, to: Vec): Quat => {
+  const a = unit(from), b = unit(to), d = dot(a, b);
+  if (d < -0.9999) return [0, 0, 1, 0];
+  const q: Quat = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 1 + d], l = Math.hypot(...q);
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+};
+
+const at = (name: string) => BONES[boneIndex(name)]!.at;
+/** Where a relaxed hand hangs, for his left side. */
+export const HAND_REST: Vec = [0.318, 0.55, 0.385];
+const ELBOW_POLE: Vec = [0.55, -0.35, -0.75];
+const KNEE_POLE: Vec = [0.75, 0.1, 0.65];
+
+/**
+ * How far his body reaches from its axis, so a hand can rest on him and never
+ * sink in. Rows go up, columns go from his front round to his back.
+ */
+const TORSO = { axis: 0.3, low: 0.36, step: 0.13, turn: Math.PI / 4, reach: [[0.28, 0.33, 0.35, 0.34, 0.37], [0.31, 0.335, 0.295, 0.285, 0.28], [0.31, 0.31, 0.25, 0.235, 0.23], [0.28, 0.275, 0.245, 0.215, 0.17], [0.2, 0.24, 0.22, 0.19, 0.145], [0.15, 0.2, 0.17, 0.16, 0.14]] } as const;
+/** The same for his jaw and muzzle, as distance from the middle of the head by angle up and angle round. */
+const JAW = { centre: [0, 1.17, 0.25] as Vec, low: -1.3, step: 0.4, turn: 0.5, reach: [[0.27, 0.26, 0.25, 0.25], [0.32, 0.31, 0.285, 0.27], [0.42, 0.37, 0.295, 0.27], [0.505, 0.411, 0.336, 0.3], [0.431, 0.394, 0.322, 0.3]] } as const;
+/** The palm and curled fingers as one ball. */
+const PALM = { along: 0.12, radius: 0.072 } as const;
+
+/** Reads a table between its rows and columns. */
+function lookup(rows: readonly (readonly number[])[], y: number, x: number): number {
+  const v = Math.min(rows.length - 1.0001, Math.max(0, y)), u = Math.min(rows[0]!.length - 1.0001, Math.max(0, x)), j = Math.floor(v), i = Math.floor(u), a = rows[j]!, b = rows[j + 1]!;
+  return (a[i]! * (1 - u + i) + a[i + 1]! * (u - i)) * (1 - v + j) + (b[i]! * (1 - u + i) + b[i + 1]! * (u - i)) * (v - j);
+}
+/** Zero while there is room, then as much as it takes, with a soft start so nothing snaps. */
+const push = (depth: number) => (depth < -0.02 ? 0 : depth > 0.02 ? depth : ((depth + 0.02) ** 2) / 0.08);
+
+/** The way out of his trunk. Thighs rise and spread as he crouches. */
+function around(p: Vec, crouch: number): [number, number, number] {
+  const x = p[0], z = p[2] - TORSO.axis, flat = Math.hypot(x, z) || 1e-6;
+  const wide = lookup(TORSO.reach, (p[1] - TORSO.low) / TORSO.step, Math.atan2(Math.abs(x), z) / TORSO.turn) + crouch * 0.6;
+  const a = push(wide + PALM.radius - flat) / flat;
+  return [x * a, 0, z * a];
+}
+
+export class RigPose {
+  /** Local rotation of every bone, x y z w, in BONES order. */
+  readonly rotation = new Float32Array(BONES.length * 4);
+  /** Local position of every bone, relative to its parent. */
+  readonly translation = new Float32Array(BONES.length * 3);
+  /** Squash and stretch, applied to the root bone only. Keeps his volume. */
+  readonly rootScale: [number, number, number] = [1, 1, 1];
+  private readonly q: Quat[] = BONES.map(() => [0, 0, 0, 1]);
+
+  solve(c: BodyControls) {
+    const { q, translation: t } = this, set = (name: string, r: Quat) => { q[boneIndex(name)] = r; };
+    REST_OFFSET.forEach((o, i) => { t[i * 3] = o[0]; t[i * 3 + 1] = o[1]; t[i * 3 + 2] = o[2]; });
+    t[0]! += c.rootX; t[1]! += c.rootY; t[2]! += c.rootZ;
+    const hips = boneIndex("hips") * 3;
+    t[hips]! += c.hipsX; t[hips + 1]! += c.hipsY; t[hips + 2]! += c.hipsZ;
+    const tall = 1 + c.stretch, wide = 1 / Math.sqrt(Math.max(0.2, tall));
+    this.rootScale[0] = wide; this.rootScale[1] = tall; this.rootScale[2] = wide;
+
+    const root = euler(0, c.rootTurn, c.rootLean), hipsQ = euler(c.hipsPitch, c.hipsTurn, c.hipsRoll);
+    set("root", root); set("hips", hipsQ);
+    set("belly", euler(c.bellyX - c.breath * 0.35, c.bellyY, c.bellyZ));
+    set("chest", euler(c.chestX - c.breath * 0.65, c.chestY, c.chestZ));
+    set("neck", euler(c.neckX + c.breath * 0.5, c.neckY, c.neckZ));
+    set("head", euler(c.headX + c.breath * 0.4, c.headY, c.headZ));
+
+    for (const [S, s] of [["L", 1], ["R", -1]] as const) {
+      const flip = (v: Vec): [number, number, number] => [v[0] * s, v[1], v[2]];
+      const target = flip([HAND_REST[0] + c[`hand${S}x`], HAND_REST[1] + c[`hand${S}y`], HAND_REST[2] + c[`hand${S}z`]]);
+      const swing = c[`elbow${S}`], pole = flip([ELBOW_POLE[0] + swing * 0.6, ELBOW_POLE[1] + swing * 0.9, ELBOW_POLE[2] + swing * 0.5]);
+      const wrist = euler(c[`wrist${S}x`], c[`wrist${S}y`] * s, c[`wrist${S}z`] * s);
+      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), at(`hand${S}`), target, pole);
+      for (let k = 0; k < 4; k++) {
+        const out = this.crowding(add(target, rotate(mul(mul(upper, lower), wrist), scale(unit(sub(at(`hand${S}`), at(`fore${S}`))), PALM.along))), Math.max(0, -c.hipsY));
+        if (size(out) < 1e-4) break;
+        for (let i = 0; i < 3; i++) target[i]! += out[i]!;
+        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), at(`hand${S}`), target, pole);
+      }
+      set(`arm${S}`, upper); set(`fore${S}`, lower);
+      set(`hand${S}`, wrist);
+
+      // feet stay where they are planted while the hips move over them
+      const rest = at(`foot${S}`), pivot = at("hips"), planted: Vec = [rest[0], rest[1] + c[`foot${S}y`], rest[2] + c[`foot${S}z`]];
+      const local = add(rotate(inverse(hipsQ), sub(planted, add(pivot, [c.hipsX, c.hipsY, c.hipsZ]))), pivot);
+      const [thigh, shin] = limb(at(`leg${S}`), at(`shin${S}`), rest, local, flip(KNEE_POLE));
+      set(`leg${S}`, thigh); set(`shin${S}`, shin);
+      set(`foot${S}`, mul(inverse(mul(mul(hipsQ, thigh), shin)), euler(c[`toe${S}`], 0, 0)));
+
+      const sweep = c[`finSweep${S}`];
+      set(`finTop${S}`, euler(sweep * 0.7, sweep * 0.5 * s, s * c[`finTop${S}`]));
+      set(`finMid${S}`, euler(sweep * 0.4, sweep * 0.7 * s, s * c[`finMid${S}`]));
+      set(`finLow${S}`, euler(0, sweep * 0.6 * s, s * c[`finLow${S}`]));
+    }
+    set("crest", euler(c.crest, 0, 0));
+    for (let i = 1; i <= 5; i++) set(`tail${i}`, euler(-c.tailLift * (i === 1 ? 0.5 : 0.22), c[`tail${i}` as BodyControl] + c.tailCurl * 0.2 * i, 0));
+    set("flame", euler(0, 0, c.flame));
+    q.forEach((r, i) => this.rotation.set(r, i * 4));
+  }
+
+  /** Which way, and how far, a palm has to move to clear his chest, belly and jaw. In chest space. */
+  private crowding(p: Vec, crouch: number): [number, number, number] {
+    const spine = this.q[boneIndex("chest")]!, waist = this.q[boneIndex("belly")]!, turned = mul(waist, spine);
+    // the chest carries the hand, but belly and thighs stay behind when he leans
+    const low = add(rotate(waist, sub(add(rotate(spine, sub(p, at("chest"))), at("chest")), at("belly"))), at("belly"));
+    const upper = Math.min(1, Math.max(0, (p[1] - 0.6) / 0.15)), top = around(p, 0), base = around(low, crouch);
+    // above the shoulders there is only neck, and the head has its own shape
+    const out = add(scale(top, upper * Math.min(1, Math.max(0, (1.12 - p[1]) / 0.1))), scale(rotate(inverse(turned), base), 1 - upper));
+    const moved = add(p, out);
+    const neck = at("neck"), head = at("head"), turnNeck = this.q[boneIndex("neck")]!, turnHead = this.q[boneIndex("head")]!;
+    const h = sub(add(rotate(inverse(turnHead), sub(add(rotate(inverse(turnNeck), sub(moved, neck)), neck), head)), head), JAW.centre);
+    const r = size(h) || 1e-6, up = Math.asin(h[1] / r);
+    const b = push(lookup(JAW.reach, (up - JAW.low) / JAW.step, Math.atan2(Math.abs(h[0]), h[2]) / JAW.turn) + PALM.radius - r) * Math.min(1, Math.max(0, (0.7 - up) / 0.2));
+    return add(sub(moved, p), rotate(mul(turnNeck, turnHead), scale(h, b / r)));
+  }
+
+  /** Bone matrices in model space, three rows of four, ready to skin rest positions. */
+  matrices(out: Float32Array = new Float32Array(BONES.length * 12)): Float32Array {
+    const { q, translation: t, rootScale: s } = this;
+    for (let i = 0; i < BONES.length; i++) {
+      const [x, y, z, w] = q[i]!, k = i ? ([1, 1, 1] as const) : s;
+      const r = [
+        (1 - 2 * (y * y + z * z)) * k[0], 2 * (x * y - z * w) * k[1], 2 * (x * z + y * w) * k[2], t[i * 3]!,
+        2 * (x * y + z * w) * k[0], (1 - 2 * (x * x + z * z)) * k[1], 2 * (y * z - x * w) * k[2], t[i * 3 + 1]!,
+        2 * (x * z - y * w) * k[0], 2 * (y * z + x * w) * k[1], (1 - 2 * (x * x + y * y)) * k[2], t[i * 3 + 2]!,
+      ];
+      const p = PARENT[i]! * 12, o = i * 12;
+      if (p < 0) { out.set(r, o); continue; }
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) out[o + a * 4 + b] = out[p + a * 4]! * r[b]! + out[p + a * 4 + 1]! * r[4 + b]! + out[p + a * 4 + 2]! * r[8 + b]! + (b === 3 ? out[p + a * 4 + 3]! : 0);
+    }
+    for (let i = 0; i < BONES.length; i++) {
+      const o = i * 12, [x, y, z] = BONES[i]!.at;
+      for (let a = 0; a < 3; a++) out[o + a * 4 + 3]! -= out[o + a * 4]! * x + out[o + a * 4 + 1]! * y + out[o + a * 4 + 2]! * z;
+    }
+    return out;
+  }
+}
+
+/** Two-bone reach. Returns the local rotations of the upper and lower bone. */
+function limb(a: Vec, b: Vec, c: Vec, target: Vec, pole: Vec): [Quat, Quat] {
+  const upper = sub(b, a), lower = sub(c, b), l1 = size(upper), l2 = size(lower);
+  let to = sub(target, a);
+  const far = l1 + l2 - 1e-3, near = Math.abs(l1 - l2) + 0.02, reach = Math.min(far, Math.max(near, size(to)));
+  to = scale(unit(to), reach);
+  const dir = unit(to), side = unit(sub(pole, scale(dir, dot(pole, dir))));
+  const along = (reach * reach + l1 * l1 - l2 * l2) / (2 * reach), out = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const elbow = add(scale(dir, along), scale(side, out));
+  const first = between(upper, elbow);
+  return [first, between(lower, rotate(inverse(first), sub(to, elbow)))];
+}

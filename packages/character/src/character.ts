@@ -1,0 +1,342 @@
+import type { AchievementEvent, CharacterInterface, CharacterPose, CharacterState, Cosmetics, GameEvent, LearningEvent, MotionLevel, Placement, SpeechTrack, TouchInput, Viseme } from "./contract.ts";
+import { CONTROLS, neutral } from "./controls.ts";
+import { EMOTIONS, MOOD, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
+import { GESTURES, type Gesture } from "./gestures.ts";
+import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
+import { BODY, bodyNeutral } from "./rig.ts";
+
+const CHANNELS: readonly Channel[] = [...CONTROLS, ...BODY, "wag", "shiver"];
+const FACE = new Set<string>(CONTROLS);
+/** Channels that carry him through space. Calm motion shrinks these and leaves the face alone. */
+const LARGE = /^(root|hips|stretch|foot|toe|hand|elbow|wrist|chest|belly|shiver|wag|tail)/;
+
+const SLEEP_AFTER = 75;
+const BLINK = { close: 0.075, hold: 0.045, open: 0.16 };
+
+/** Mouth shape of each speech sound, as controls. */
+const VISEMES: Record<Viseme, Pose> = {
+  sil: {},
+  PP: { press: 0.85, pucker: 0.12 },
+  FF: { lipLowC: -0.55, lipUpC: 0.35, jaw: 0.06, cornerOutL: 0.08, cornerOutR: 0.08 },
+  TH: { jaw: 0.2, lipUpC: 0.25, lipLowC: 0.2 },
+  DD: { jaw: 0.2, lipUpC: 0.22, lipLowC: 0.28, cornerOutL: 0.12, cornerOutR: 0.12 },
+  kk: { jaw: 0.28, lipUpC: 0.15, lipLowC: 0.2, cornerOutL: 0.1, cornerOutR: 0.1 },
+  CH: { jaw: 0.14, pucker: 0.45, lipUpC: 0.4, lipLowC: 0.4 },
+  SS: { jaw: 0.08, lipUpL: 0.3, lipUpR: 0.3, lipLowC: 0.42, cornerOutL: 0.32, cornerOutR: 0.32 },
+  nn: { jaw: 0.14, lipUpC: 0.15, lipLowC: 0.18 },
+  RR: { jaw: 0.2, pucker: 0.4, lipUpC: 0.25, lipLowC: 0.25 },
+  aa: { jaw: 0.72, lipUpC: 0.25, cornerOutL: 0.1, cornerOutR: 0.1 },
+  E: { jaw: 0.4, lipUpL: 0.3, lipUpR: 0.3, cornerOutL: 0.4, cornerOutR: 0.4 },
+  I: { jaw: 0.26, lipUpL: 0.32, lipUpR: 0.32, lipLowC: 0.2, cornerOutL: 0.55, cornerOutR: 0.55 },
+  O: { jaw: 0.5, pucker: 0.62 },
+  U: { jaw: 0.22, pucker: 0.92 },
+};
+const SPOKEN = ["jaw", "press", "pucker", "lipUpC", "lipLowC", "lipUpL", "lipUpR", "cornerOutL", "cornerOutR"] as const satisfies readonly Channel[];
+
+export interface CharacterOptions { seed?: number; motion?: MotionLevel; placement?: Placement; cosmetics?: Cosmetics }
+
+export class Character implements CharacterInterface {
+  private readonly s = new Map<Channel, Spring>();
+  private pending: { at: number; channel: Channel; target: number; ease: number }[] = [];
+  private readonly rand: () => number;
+  private readonly face = neutral();
+  private readonly body = bodyNeutral();
+
+  private t = 0;
+  private aim: Pose = {};
+  private emotion: Emotion = "neutral";
+  private intensity = 0;
+  private activity: CharacterState["activity"] = "idle";
+  private endsAt = 0;
+  private spark = 2;
+  private streak = 0;
+  private lastActive = 0;
+  private isThinking = false;
+  private cosmetics: Cosmetics;
+  private placement: Placement;
+  private motion: MotionLevel;
+
+  private lookAt: { x: number; y: number } | null = null;
+  private readonly lookX = spring(3.2, 0.8);
+  private readonly lookY = spring(3.2, 0.8);
+  private readonly dart = { x: 0, y: 0, next: 1.4 };
+  private blinkAt = 1.1;
+  private blinkTwice = false;
+  private wagPhase = 0;
+  private speech: SpeechTrack | null = null;
+  private readonly voice = new Map<Channel, Spring>(SPOKEN.map((c) => [c, spring(9, 0.85)]));
+  private voiceOn = 0;
+  private pets = 0;
+  private gone = false;
+
+  constructor(options: CharacterOptions = {}) {
+    this.rand = random(options.seed ?? 7);
+    this.motion = options.motion ?? "full";
+    this.placement = options.placement ?? "window";
+    this.cosmetics = { ...options.cosmetics };
+    for (const c of CHANNELS) { const r = response(c); this.s.set(c, spring(r.hz, r.damping)); }
+    this.settle(true);
+  }
+
+  // --- what the outside world tells him ------------------------------------------
+
+  event(event: LearningEvent | AchievementEvent | GameEvent) {
+    if (this.gone) return;
+    this.lastActive = this.t;
+    switch (event.name) {
+      case "correct": case "correctFast": case "cardGood": case "gameHit": {
+        this.streak += 1;
+        this.cheer(event.name === "cardGood" ? 0.5 : 1);
+        const n = this.streak;
+        if (n > 0 && n % 5 === 0) return this.play("excitement", 0.95, "hop");
+        if (n === 3) return this.play("happiness", 1, "pump");
+        return this.play("happiness", event.name === "cardGood" ? 0.7 : 0.85, "nod");
+      }
+      case "comeback": this.streak += 1; this.cheer(2); return this.play("excitement", 1, "proud");
+      case "wrong": this.streak = 0; return this.play("concern", 0.45, "lean", { emotion: "curiosity", intensity: 0.8, after: 0.75 });
+      case "blindspot": this.streak = 0; return this.play("curiosity", 0.9, "lean");
+      case "cardMiss": this.streak = 0; return this.play("curiosity", 0.6, "nod");
+      case "setDone": case "missionComplete": case "gameWin": this.cheer(2); return this.play("excitement", 1, "celebrate");
+      case "achievement": this.cheer(2); return event.tier === "big" ? this.play("excitement", 1, "celebrate") : this.play("happiness", 1, "pump");
+      case "hintOpened": return this.play("curiosity", 0.75, "nod");
+      case "sessionReturn": case "gameStart": this.cheer(1); return this.play("happiness", 1, "wave");
+      case "stall": return event.level === 1 ? this.play("thoughtfulness", 0.8) : this.play("curiosity", 0.85, "lean");
+      case "gameMiss": this.streak = 0; return this.play("concern", 0.35, undefined, { emotion: "happiness", intensity: 0.5, after: 0.7 });
+      case "gameOver": this.streak = 0; return this.play("contentment", 0.7, "nod");
+    }
+  }
+
+  touch(input: TouchInput) {
+    if (this.gone) return;
+    this.lastActive = this.t;
+    if (input.kind === "release") { this.lookAt = null; this.pets = 0; if (this.activity === "reacting" && this.emotion === "contentment") this.endsAt = Math.min(this.endsAt, this.t + 0.5); return; }
+    if (input.kind === "drag") {
+      this.lookAt = { x: clamp(this.lookX.target + input.dx, -1, 1), y: clamp(this.lookY.target + input.dy, -1, 1) };
+      this.kick("headZ", -input.dx * 1.6); this.kick("tail2", input.dx * 2);
+      return;
+    }
+    this.lookAt = { x: input.x, y: input.y };
+    const k = this.motion === "still" ? 0 : this.motion === "calm" ? 0.4 : 1;
+    if (input.kind === "poke") {
+      // the push arrives at once, the reaction follows it
+      this.blink(true);
+      this.kick("headZ", (input.x > 0 ? 1.5 : -1.5) * k); this.kick("headX", (input.y > 0.2 ? 1.6 : -1) * k); this.kick("stretch", -0.7 * k);
+      return this.play(this.rand() < 0.5 ? "curiosity" : "happiness", 0.85);
+    }
+    this.pets += 1;
+    this.kick("headZ", (input.x > 0 ? -0.7 : 0.7) * k);
+    if (this.emotion !== "contentment") return this.play("contentment", input.kind === "hold" ? 1 : 0.9);
+    this.endsAt = Math.max(this.endsAt, this.t + 1.2);
+  }
+
+  look(target: { x: number; y: number } | null) {
+    this.lookAt = target ? { x: clamp(target.x, -1, 1), y: clamp(target.y, -1, 1) } : null;
+    if (target) this.lastActive = this.t;
+  }
+
+  thinking(on: boolean) {
+    if (on === this.isThinking) return;
+    this.isThinking = on;
+    this.lastActive = this.t;
+    if (on) this.play("thoughtfulness", 0.9);
+    else if (this.emotion === "thoughtfulness") this.endsAt = this.t;
+  }
+
+  feel(emotion: Emotion, intensity = 1) {
+    if (emotion === "neutral") { this.endsAt = this.t; return; }
+    this.play(emotion, intensity);
+  }
+
+  say(track: SpeechTrack) {
+    this.speech = track;
+    this.lastActive = this.t;
+    return () => { if (this.speech === track) this.speech = null; };
+  }
+
+  setCosmetics(cosmetics: Cosmetics) { this.cosmetics = { ...cosmetics }; }
+  setPlacement(placement: Placement) { this.placement = placement; }
+  setMotion(level: MotionLevel) {
+    if (level === this.motion) return;
+    this.motion = level;
+    this.aimAt(this.aim, false);
+  }
+
+  state(): CharacterState {
+    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
+  }
+
+  dispose() { this.gone = true; this.pending = []; this.speech = null; }
+
+  // --- time ------------------------------------------------------------------------
+
+  update(dt: number): CharacterPose {
+    const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
+    if (!this.gone) {
+      this.t += step;
+      if (this.activity !== "idle" && this.activity !== "sleep" && this.t >= this.endsAt) {
+        if (this.then) { const n = this.then; this.then = null; this.play(n.emotion, n.intensity, n.gesture); }
+        else if (this.isThinking) this.play("thoughtfulness", 0.9);
+        else this.settle();
+      }
+      if (this.activity === "idle" && this.t - this.lastActive > SLEEP_AFTER && !this.speech) this.play("sleepy", 1);
+      this.spark += ((this.t - this.lastActive > SLEEP_AFTER ? 0 : 2) - this.spark) * (1 - Math.pow(0.5, step / 90));
+      this.pending = this.pending.filter((p) => {
+        if (p.at > this.t) return true;
+        const s = this.s.get(p.channel)!, r = response(p.channel);
+        s.target = p.target; s.hz = r.hz * p.ease; s.damping = this.motion === "full" ? r.damping : Math.max(0.85, r.damping);
+        return false;
+      });
+      if (this.motion === "still") for (const [c, s] of this.s) { s.x = FACE.has(c) ? s.target : 0; s.v = 0; }
+      else for (const s of this.s.values()) advance(s, step);
+      this.speak(step);
+    }
+    return this.compose(step);
+  }
+
+  // --- choosing a performance -------------------------------------------------------
+
+  private then: { emotion: Emotion; intensity: number; gesture?: Gesture } | null = null;
+
+  private play(emotion: Emotion, intensity = 1, gesture?: Gesture, then?: { emotion: Emotion; intensity: number; after: number }) {
+    const { beats, hold } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
+    this.emotion = emotion; this.intensity = power;
+    this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
+    this.pending = [];
+    this.then = then ? { emotion: then.emotion, intensity: then.intensity } : null;
+    const moves = gesture && this.motion !== "still" ? GESTURES[gesture] : null;
+    this.endsAt = this.t + (then ? then.after : Math.max(hold, moves?.hold ?? 0));
+    let pose: Pose = { ...this.aim };
+    const all = [...beats.map((b) => ({ ...b, gesture: false })), ...(moves?.beats ?? []).map((b) => ({ ...b, gesture: true }))].sort((a, b) => a.at - b.at);
+    let feeling: Pose = pose, acting: Pose = {};
+    for (const beat of all as (Beat & { gesture: boolean })[]) {
+      if (this.motion === "still" && beat.over) continue;
+      if (beat.gesture) acting = { ...acting, ...beat.pose };
+      else feeling = beat.over ? { ...feeling, ...scaled(beat.pose, power) } : { ...MOOD[this.mood()], ...scaled(beat.pose, power) };
+      pose = { ...feeling, ...acting };
+      this.schedule(pose, this.motion === "still" ? 0 : beat.at, 1);
+    }
+    this.aim = pose;
+    if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, this.t + 1.1 + this.rand() * 0.9);
+  }
+
+  private settle(now = false) {
+    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.then = null;
+    this.pending = [];
+    this.aimAt(MOOD[this.mood()], now);
+  }
+
+  private aimAt(pose: Pose, now: boolean) {
+    this.aim = { ...pose };
+    this.schedule(pose, 0, now ? 1 : 0.62, now ? 0 : 1.7);
+    if (now) for (const [c, s] of this.s) { s.target = this.sized(c, pose[c] ?? 0); s.x = s.target; s.v = 0; }
+  }
+
+  private schedule(pose: Pose, at: number, ease: number, spread = 1) {
+    for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, pose[c] ?? 0), ease });
+    this.pending.sort((a, b) => a.at - b.at);
+  }
+
+  private sized(c: Channel, v: number) {
+    if (this.motion === "full" || !LARGE.test(c)) return v;
+    return this.motion === "still" ? 0 : v * 0.25;
+  }
+
+  private kick(c: Channel, speed: number) { this.s.get(c)!.v += speed; }
+  /** Mistakes never lower his mood. Only good moments move it, and time brings it back to steady. */
+  private cheer(by: number) { this.spark = clamp(this.spark + by, 1, 4); }
+  private mood() { return this.spark >= 2.6 ? "bright" : this.spark >= 1.4 ? "steady" : "cozy"; }
+  private blink(now = false) { this.blinkAt = now ? this.t : this.t + 1.8 + this.rand() * 3.4; }
+
+  // --- layers that never stop -------------------------------------------------------
+
+  private speak(dt: number) {
+    let target: Pose = {};
+    if (this.speech) {
+      const now = this.speech.clock() + 0.05;
+      if (now > this.speech.duration + 0.15) this.speech = null;
+      else for (const v of this.speech.visemes) { if (v.at > now) break; target = scaled(VISEMES[v.shape], v.weight); }
+    }
+    this.voiceOn += ((this.speech ? 1 : 0) - this.voiceOn) * (1 - Math.exp(-dt * 11));
+    for (const [c, s] of this.voice) { s.target = target[c] ?? 0; if (this.motion === "still") { s.x = s.target; s.v = 0; } else advance(s, dt); }
+  }
+
+  private compose(dt: number): CharacterPose {
+    const { face, body, t } = this, x = (c: Channel) => this.s.get(c)!.x, v = (c: Channel) => this.s.get(c)!.v;
+    for (const c of CONTROLS) face[c] = x(c);
+    for (const c of BODY) body[c] = x(c);
+    const still = this.motion === "still", life = still ? 0 : this.motion === "calm" ? 0.5 : 1, awake = this.activity === "sleep" ? 0 : 1;
+
+    // eyes: hold, then dart. Eyes lead and the head follows.
+    if (this.lookAt) { this.lookX.target = this.lookAt.x; this.lookY.target = this.lookAt.y; }
+    else if (t > this.dart.next) {
+      const idle = this.activity === "idle";
+      this.dart.next = t + 0.7 + this.rand() * (idle ? 2.4 : 1.1);
+      const wide = idle && this.rand() < 0.35 ? 0.5 : 0.07;
+      this.lookX.target = (this.rand() * 2 - 1) * wide; this.lookY.target = (this.rand() * 2 - 1) * wide * 0.5;
+    }
+    if (still) { this.lookX.x = this.lookX.target; this.lookY.x = this.lookY.target; } else { advance(this.lookX, dt); advance(this.lookY, dt); }
+    const lead = awake * (this.lookAt ? 1 : 0.8);
+    if (!still || this.lookAt) {
+      face.gazeX += this.lookX.target * lead * 0.85 + (this.lookX.x - this.lookX.target) * 0.25; face.gazeY += this.lookY.target * lead * 0.8;
+      body.headY += this.lookX.x * 0.26 * lead; body.neckY += this.lookX.x * 0.1 * lead; body.headX -= this.lookY.x * 0.17 * lead;
+      face.lidUpL -= this.lookY.x * 0.16 * lead; face.lidUpR -= this.lookY.x * 0.16 * lead;
+    }
+
+    // moving hold: no part of a held face is ever frozen, and no two parts drift together
+    if (life) {
+      const n = (k: number, size: number) => drift(t, k) * size * life;
+      face.browInL += n(1, 0.05); face.browInR += n(2, 0.05); face.browMidL += n(3, 0.06); face.browMidR += n(4, 0.06); face.browOutL += n(5, 0.04); face.browOutR += n(6, 0.04);
+      face.cheekL += n(7, 0.04); face.cheekR += n(8, 0.04); face.cornerUpL += n(9, 0.045); face.cornerUpR += n(10, 0.045); face.lidLowL += n(11, 0.03); face.lidLowR += n(12, 0.03);
+      face.lidUpL += n(13, 0.025); face.lidUpR += n(13.2, 0.025); face.mouthX += n(14, 0.05); face.jaw += n(15, 0.03) * smooth(0.05, 0.3, face.jaw);
+      body.headX += n(16, 0.016); body.headY += n(17, 0.024); body.headZ += n(18, 0.022); body.chestZ += n(19, 0.012); body.hipsX += n(20, 0.006); body.hipsRoll += n(20, 0.012);
+      body.handLy += n(21, 0.008); body.handRy += n(22, 0.008); body.finTopL += n(23, 0.03); body.finTopR += n(24, 0.03); body.finMidL += n(25, 0.03); body.finMidR += n(26, 0.03);
+      const breath = Math.sin(t * Math.PI * 2 * (awake ? 0.27 : 0.17)) * (awake ? 0.024 : 0.036) * life;
+      body.breath += breath; body.handLy += breath * 0.25; body.handRy += breath * 0.25; face.nose += breath * 2;
+
+      const shiver = x("shiver") * life;
+      if (shiver > 0.01) { body.handLy += Math.sin(t * 41) * 0.012 * shiver; body.handRy += Math.sin(t * 43 + 1) * 0.012 * shiver; body.headZ += Math.sin(t * 37) * 0.008 * shiver; }
+      const wag = x("wag"), swing = (0.05 + wag * 0.13) * life;
+      this.wagPhase += dt * Math.PI * 2 * (0.35 + 1.35 * clamp(wag, 0, 1.3));
+      for (let i = 1; i <= 5; i++) body[`tail${i}` as "tail1"] += Math.sin(this.wagPhase - i * 0.75) * swing * (0.55 + i * 0.13);
+      body.hipsTurn += Math.sin(this.wagPhase + 0.9) * swing * 0.12;
+      body.flame += Math.sin(t * 7.3) * 0.05 + Math.sin(t * 11.9 + 1) * 0.035 - body.tail5 * 0.3;
+
+      // fins and tail are dragged by whatever carries them
+      const turn = v("headZ") + v("neckZ") * 0.6, nod = v("headX") + v("neckX") * 0.6 + v("chestX") * 0.4, lift = v("hipsY") + v("rootY");
+      this.pull("finTopL", -turn * 0.055 - lift * 0.5); this.pull("finTopR", turn * 0.055 - lift * 0.5); this.pull("finMidL", -turn * 0.07 - lift * 0.6); this.pull("finMidR", turn * 0.07 - lift * 0.6);
+      this.pull("finLowL", -turn * 0.05 - lift * 0.7); this.pull("finLowR", turn * 0.05 - lift * 0.7); this.pull("finSweepL", -nod * 0.09); this.pull("finSweepR", -nod * 0.09); this.pull("crest", nod * 0.025);
+      for (const c of DRAGGED) body[c] += this.drag.get(c)!.x;
+      for (const s of this.drag.values()) advance(s, dt);
+    }
+
+    // speech rides on top of the emotion: the mouth talks, the rest of the face keeps feeling
+    if (this.voiceOn > 0.01) {
+      const on = this.voiceOn;
+      for (const [c, s] of this.voice) face[c as "jaw"] = face[c as "jaw"] * (1 - on * (c === "jaw" || c === "press" || c === "pucker" ? 0.85 : 0.35)) + s.x * on;
+      const beat = this.voice.get("jaw")!;
+      body.headX -= beat.x * 0.045 * on * life; face.browMidL += beat.x * 0.18 * on; face.browMidR += beat.x * 0.12 * on; body.chestX -= beat.x * 0.015 * on * life;
+    }
+
+    if (awake && !still && t >= this.blinkAt) {
+      const k = t - this.blinkAt, end = BLINK.close + BLINK.hold + BLINK.open;
+      if (k > end) { if (!this.blinkTwice && this.rand() < 0.16) { this.blinkTwice = true; this.blinkAt = t + 0.06; } else { this.blinkTwice = false; this.blink(); } }
+      const shut = k < BLINK.close ? smooth(0, BLINK.close, k) : 1 - smooth(BLINK.close + BLINK.hold, end, k), late = k - 0.004 < BLINK.close ? smooth(0, BLINK.close, k - 0.004) : 1 - smooth(BLINK.close + BLINK.hold, end, k - 0.004);
+      face.lidUpL += (1 - face.lidUpL) * shut; face.lidUpR += (1 - face.lidUpR) * late;
+      face.browMidL -= shut * 0.09; face.browMidR -= late * 0.09; face.cheekL += shut * 0.06; face.cheekR += late * 0.06;
+    }
+    return { face, body };
+  }
+
+  private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3)]));
+  private pull(c: (typeof DRAGGED)[number], to: number) { this.drag.get(c)!.target = 0.2 * Math.tanh(to / 0.2); }
+}
+
+const DRAGGED = ["finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest"] as const;
+
+function scaled(p: Pose, k: number): Pose {
+  const out: Pose = {};
+  for (const c in p) out[c as Channel] = p[c as Channel]! * k;
+  return out;
+}
+
+function clamp(x: number, a: number, b: number) { return x < a ? a : x > b ? b : x; }
