@@ -9,9 +9,9 @@ const COLUMNS = [50, 76, 76, 50, 24, 24] as const;
 const FIRST = 96;
 const STEP = 232;
 
-/** What the saved answers say about one topic. A topic with no profile has never been answered. */
+/** What the saved answers say about one topic. Without a profile, all it knows is whether it was opened. */
 export function padState(profile: LearnerProfile | null | undefined, reading = false): PadState {
-  if (!profile) return "asleep";
+  if (!profile) return reading ? "awake" : "asleep";
   if (profile.needsCheck) return "slipped";
   if (profile.retained.earned) return "kept";
   if (profile.independent.earned) return "won";

@@ -139,3 +139,7 @@
 @media (prefers-reduced-motion: reduce) {
   .play *, .play *::before, .play *::after { animation: none !important; transition: none !important; }
 }
+
+/* Between screens. He is always there, so nothing flashes white. */
+.pWait { display: grid; place-items: center; }
+.pWait > .studigoFigure { position: relative; }

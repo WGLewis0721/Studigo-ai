@@ -6,12 +6,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { StudigoFigure } from "@/components/companion/figure";
 import { mapPath, padLine } from "@/lib/play-map";
 import { playSound } from "@/lib/play-sound";
+import type { MapTopic } from "@/lib/play-class";
 import type { IslandName, PadState } from "@/lib/play-world";
-import type { Item } from "@/lib/skins";
 import { IslandArt, PlayKey, Says, SoundKey } from "./kit";
 import { ItemArt } from "./item-art";
-
-export type MapTopic = { id: string; title: string; state: PadState; gem?: Item };
 
 export type ClassMapProps = {
   title: string;

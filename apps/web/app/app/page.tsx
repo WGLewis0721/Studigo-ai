@@ -8,6 +8,7 @@ import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
 import { RoomCardLink } from "@/components/room-card-link";
 import { PlayHome } from "@/components/play/home";
+import { playTopic } from "@/lib/play-class";
 import { homePlay } from "@/lib/play-home";
 import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
@@ -43,11 +44,10 @@ async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
   const now = Date.now(), room = pickFocusRoom(rooms, now);
   const next = await loadNext(rooms, now);
   if (!room || !next) redirect("/app/new");
-  const topic = next.topic ? { title: next.topic.title, started: Boolean(next.topic.last_practiced_at), needsCheck: Boolean(next.topic.canonical?.profile?.needsCheck ?? next.topic.canonical?.needsCheck) } : null;
   const islands = islandsFor(rooms);
   return (
     <PlayHome
-      play={homePlay(room, next, topic, now)}
+      play={homePlay(room, next, playTopic(next), now)}
       islands={rooms.map(({ id, title }) => ({ id, title, island: islands[id] }))}
       grownUpsHref="/app/grown-ups"
     />

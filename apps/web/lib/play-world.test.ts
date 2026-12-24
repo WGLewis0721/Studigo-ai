@@ -13,7 +13,7 @@ test("the first eight classes all get different islands", () => {
 test("a class keeps its island when newer classes arrive, in any order", () => {
   const rooms = Array.from({ length: 5 }, (_, i) => room(`room-${i}`, i + 1));
   const before = islandsFor(rooms);
-  const after = islandsFor([room("newest", 20), ...rooms.toReversed()]);
+  const after = islandsFor([room("newest", 20), ...rooms.slice().reverse()]);
   for (const { id } of rooms) assert.equal(after[id], before[id]);
 });
 

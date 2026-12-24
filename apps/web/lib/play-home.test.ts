@@ -6,7 +6,7 @@ import { homeLine, homeMood, homePlay, type HomeMood } from "./play-home";
 const NOW = Date.parse("2026-03-10T15:00:00Z");
 const room = (test_date: string | null = null, document_count = 0) => ({ document_count, id: "room-1", title: "Civics", test_date, updated_at: "2026-03-01T00:00:00Z" });
 const next = (mode: HomeNext["mode"]): HomeNext => ({ roomId: "room-1", title: "Civics", line: "", heading: "", note: "", progress: null, mode });
-const topic = (over = {}) => ({ title: "Separation of powers", needsCheck: false, started: false, ...over });
+const topic = (over = {}) => ({ id: "topic-1", title: "Separation of powers", needsCheck: false, started: false, ...over });
 
 test("the mood follows what is saved, and the test date comes first", () => {
   assert.equal(homeMood(room(), next("materials"), null, NOW), "empty");
@@ -35,7 +35,7 @@ test("a long topic name never fills the bubble, and the key still has all of it"
 
 test("one key, and it goes somewhere real", () => {
   assert.equal(homePlay(room(), next("materials"), null, NOW).go.href, "/app/rooms/room-1?mode=materials");
-  assert.equal(homePlay(room(), next("cards"), topic({ started: true }), NOW).go.href, "/app/rooms/room-1?mode=quiz");
+  assert.equal(homePlay(room(), next("cards"), topic({ started: true }), NOW).go.href, "/app/rooms/room-1?mode=quiz&topic=topic-1");
   assert.equal(homePlay(room(), next("quiz"), null, NOW).go.href, "/app/rooms/room-1");
   assert.equal(homePlay(room(null, 2), next("materials"), null, NOW).go.href, "/app/rooms/room-1");
 });

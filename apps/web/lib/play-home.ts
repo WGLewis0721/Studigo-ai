@@ -47,7 +47,8 @@ const LONGEST_TOPIC = 38;
 /** A long title would fill the whole bubble. The key below it still says the full name. */
 const short = (topic: string): string => (topic.length <= LONGEST_TOPIC ? topic : "This next one");
 
-type PlayRoom = FocusRoom & { document_count: number };
+export type PlayRoom = FocusRoom & { document_count: number };
+export type PlayTopic = { id: string; title: string; needsCheck: boolean; started: boolean };
 
 export function homeMood(room: PlayRoom, next: HomeNext, topic: { needsCheck: boolean; started: boolean } | null, now: number): HomeMood {
   // With files but no topics yet, they are still being read, or could not be read just now. Not empty.
@@ -66,7 +67,7 @@ export function homeLine(mood: HomeMood, topic: string, roomId: string, now: num
   return lines[seed % lines.length](short(topic));
 }
 
-export function homePlay(room: PlayRoom, next: HomeNext, topic: { title: string; needsCheck: boolean; started: boolean } | null, now: number) {
+export function homePlay(room: PlayRoom, next: HomeNext, topic: PlayTopic | null, now: number) {
   const mood = homeMood(room, next, topic, now);
   const mode = next.mode === "cards" ? "quiz" : next.mode;
   return {
@@ -74,7 +75,7 @@ export function homePlay(room: PlayRoom, next: HomeNext, topic: { title: string;
     go: {
       label: mood === "empty" ? "Add a page" : mood === "unread" ? "Go look" : mood === "resting" ? "One more anyway" : "Play",
       note: topic && mood !== "empty" ? `${room.title}: ${topic.title}` : room.title,
-      href: mood === "empty" ? `/app/rooms/${room.id}?mode=materials` : mood === "resting" || mood === "unread" ? `/app/rooms/${room.id}` : `/app/rooms/${room.id}?mode=${mode}`
+      href: mood === "empty" ? `/app/rooms/${room.id}?mode=materials` : mood === "resting" || mood === "unread" ? `/app/rooms/${room.id}` : `/app/rooms/${room.id}?mode=${mode}${topic ? `&topic=${topic.id}` : ""}`
     }
   };
 }

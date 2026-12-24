@@ -17,9 +17,9 @@ const profile = (over: Partial<LearnerProfile> = {}): LearnerProfile => ({
   ...over,
 });
 
-test("no profile is asleep, even when the lesson was read", () => {
+test("with no profile, a topic is awake once it was opened and is never called won", () => {
   assert.equal(padState(null), "asleep");
-  assert.equal(padState(undefined, true), "asleep");
+  assert.equal(padState(undefined, true), "awake");
 });
 
 test("a profile with nothing practiced is asleep", () => {

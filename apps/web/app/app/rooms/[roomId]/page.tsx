@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { loadStudyEvidence } from "@/lib/study-evidence";
 import { requireUser } from "@/lib/auth";
-import { getRoom, getRoomReadiness, listDocuments, listTopics } from "@/lib/rooms";
+import { buildHomeNext, daysUntil } from "@/lib/home-next";
+import { playClass, quizTopics } from "@/lib/play-class";
+import { islandsFor } from "@/lib/play-world";
+import { playFirst } from "@/lib/program-flags";
+import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
+import { rankWeakAreas } from "@/lib/study-planning";
+import { ClassMapScreen, QuizScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 
@@ -22,11 +28,12 @@ export default async function RoomPage({
   searchParams
 }: {
   params: Promise<{ roomId: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; topic?: string }>;
 }) {
   await requireUser();
   const { roomId } = await params;
-  const { mode } = await searchParams;
+  const { mode, topic } = await searchParams;
+  const play = playFirst();
 
   const room = await getRoom(roomId);
   const [documents, topics, readiness, studyEvidence] = await Promise.all([
@@ -35,6 +42,17 @@ export default async function RoomPage({
     getRoomReadiness(roomId),
     loadStudyEvidence(roomId)
   ]);
+
+  if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
+  if (play && (!mode || mode === "quiz")) {
+    const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);
+    const resting = topics.some((item) => item.canonical?.profile) && topics.every((item) => item.canonical?.profile?.independent.earned);
+    const next = buildHomeNext(room, rankWeakAreas(topics, studyEvidence.evidence, studyEvidence.asOf), readiness, now, resting);
+    return (
+      <ClassMapScreen roomId={roomId} title={room.title} island={islandsFor(rooms)[roomId]} play={playClass({ ...room, document_count: documents.length }, topics, next, now)}
+        testLabel={days === null ? undefined : days < 0 ? "It's done" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`} />
+    );
+  }
 
   // Learn → Explore is the production default for every authenticated,
   // owned Study Room. No query parameter or per-room enrollment is required.
@@ -47,16 +65,19 @@ export default async function RoomPage({
     process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1"
   );
 
-  return (
+  const workspace = (
     <RoomWorkspace
       room={room}
       documents={documents}
       topics={topics}
       readiness={readiness}
       initialMode={mode}
+      initialTopicId={topics.some((item) => item.id === topic) ? topic : undefined}
+      play={play}
       phase3Learn={phase3Learn}
       phase3FoundationUi={phase3FoundationUi}
       {...studyEvidence}
     />
   );
+  return play ? <div className="appShell appShellPlay"><div className="appMain">{workspace}</div></div> : workspace;
 }
