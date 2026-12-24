@@ -17,8 +17,8 @@ Something caught his attention and he has to know.
 | Part | Does |
 |---|---|
 | Eyes | Jump to the thing first, large pupils |
-| Lids and brows | One brow well above the other, one eye wider |
-| Cheeks and mouth | Small rounded mouth, barely open |
+| Lids and brows | Both brows up, one well above the other, one eye wider |
+| Cheeks and mouth | Closed, pushed a little to one side |
 | Fins, tail and flame | One fin up, the other level |
 | Head and body | Head tilts after the eyes, chest leans in |
 

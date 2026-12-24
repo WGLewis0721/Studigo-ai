@@ -277,21 +277,23 @@ export class FaceSolver {
     const flat = smooth(0.1, 0.7, c.pucker), o = smooth(0.15, 0.75, c.pucker) * open;
     for (const [S, s] of [["L", 1], ["R", -1]] as const) {
       const up = c[`cornerUp${S}`], out = c[`cornerOut${S}`], smile = Math.max(0, up), frown = Math.max(0, -up);
+      // a narrow open mouth stays a rounded shape: the lip beside the corner comes in further than the corner does, or its end is a straight wall
+      const n = open * Math.max(0, -out);
       // the corner travels on an arc: up and back when it lifts, down and in when it sinks
       const ca = s * (out * 0.075 + smile * 0.035 - frown * 0.095 - open * 0.03 - c.pucker * 0.2), ce = smile * 0.085 - open * 0.035 - c.pucker * 0.02;
       add(`corner${S}`, ca, ce - frown * 0.225 - flat * 0.115 - o * 0.045, c.pucker * 0.03 - smile * 0.006);
       const lift = c[`lipUp${S}`], drop = c[`lipLow${S}`];
       // the rest of the lip narrows and widens in proportion, so it never bunches up at the corner
-      add(`up${S}3`, ca * 0.96, ce * 0.79 - frown * 0.205 + lift * 0.03 + open * 0.008 - flat * 0.098 - o * 0.03, c.pucker * 0.03 - smile * 0.004);
-      add(`up${S}2`, ca * 0.79, ce * 0.45 - frown * 0.112 + lift * 0.05 + open * 0.012 - flat * 0.046 - o * 0.012, c.pucker * 0.03 + lift * 0.004);
-      add(`up${S}1`, ca * 0.44, ce * 0.14 + frown * 0.016 + lift * 0.034 + c.lipUpC * 0.018 + open * 0.014 - flat * 0.014, c.pucker * 0.03);
-      add(`lo${S}3`, ca * 0.96 + s * open * 0.012, ce * 0.76 - frown * 0.205 - drop * 0.03 - jaw * 0.09 - flat * 0.092, c.pucker * 0.028 - open * 0.004);
-      add(`lo${S}2`, ca * 0.79 + s * open * 0.022, ce * 0.44 - frown * 0.112 - drop * 0.055 - jaw * 0.205 - flat * 0.048 + o * 0.06, c.pucker * 0.026 - open * 0.014);
+      add(`up${S}3`, ca * 0.96 - s * n * 0.02, ce * 0.79 + n * 0.016 - frown * 0.205 + lift * 0.03 + open * 0.008 - flat * 0.098 - o * 0.03, c.pucker * 0.03 - smile * 0.004);
+      add(`up${S}2`, ca * 0.79 - s * n * 0.024, ce * 0.45 + n * 0.02 - frown * 0.112 + lift * 0.05 + open * 0.012 - flat * 0.046 - o * 0.012, c.pucker * 0.03 + lift * 0.004);
+      add(`up${S}1`, ca * 0.44 - s * n * 0.01, ce * 0.14 + n * 0.024 + frown * 0.016 + lift * 0.034 + c.lipUpC * 0.018 + open * 0.014 - flat * 0.014, c.pucker * 0.03);
+      add(`lo${S}3`, ca * 0.96 + s * (open * 0.012 - n * 0.012), ce * 0.76 - frown * 0.205 - drop * 0.03 - jaw * 0.09 - flat * 0.092, c.pucker * 0.028 - open * 0.004);
+      add(`lo${S}2`, ca * 0.79 + s * (open * 0.022 - n * 0.042), ce * 0.44 + n * 0.012 - frown * 0.112 - drop * 0.055 - jaw * 0.205 - flat * 0.048 + o * 0.06, c.pucker * 0.026 - open * 0.014);
       add(`lo${S}1`, ca * 0.44 + s * open * 0.008, ce * 0.16 + frown * 0.018 - drop * 0.036 - c.lipLowC * 0.02 - jaw * 0.243 - flat * 0.014 + o * 0.036, c.pucker * 0.03 - open * 0.024);
       add(`jaw${S}`, -s * o * 0.03, -jaw * 0.13 + o * 0.06 - drop * 0.008, smile * 0.006 - open * 0.004);
       // lifting the corner packs flesh under the eye
       const raise = c[`cheek${S}`], cheek = raise + smile * 0.45, puff = c[`puff${S}`];
-      add(`cheek${S}`, s * (cheek * 0.012 + out * 0.02), cheek * 0.05 - frown * 0.05 - open * 0.03, cheek * 0.017 + puff * 0.034 - open * 0.006 - c.pucker * 0.01);
+      add(`cheek${S}`, s * (cheek * 0.012 + out * 0.02 - n * 0.02), cheek * 0.05 - frown * 0.05 - open * 0.03 - n * 0.03, cheek * 0.017 + puff * 0.034 - open * 0.006 - c.pucker * 0.01);
       add(`under${S}`, 0, raise * 0.042 + smile * 0.012 + c[`lidLow${S}`] * 0.016, raise * 0.007);
       add(`nose${S}`, s * (smile * 0.012 + lift * 0.012), lift * 0.024 + smile * 0.007 + c.nose * 0.012, lift * 0.006);
       const bi = c[`browIn${S}`], bm = c[`browMid${S}`], bo = c[`browOut${S}`];

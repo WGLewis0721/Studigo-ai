@@ -23,6 +23,13 @@ async function readModeTopGap(page, iframeId) {
     };
   });
 }
+// The src attribute changes at once, but the old page stays until the new one has loaded.
+async function demoShows(page, expected) {
+  await page.waitForFunction(route => {
+    const demo = document.querySelector("#homeModeIframe"), shown = demo?.contentWindow?.location;
+    return demo?.getAttribute("src") === route && shown && shown.pathname + shown.search === route;
+  }, expected);
+}
 function assertModeTopGap(geometry, where) {
   assert.ok(geometry.gap !== null && geometry.spacerHeight !== null,
     `${where} must contain a topbar, mode header and navigation spacer`);
@@ -81,15 +88,14 @@ try {
     await page.frameLocator("#homeModeIframe").locator(".roomWorkspace").waitFor({ timeout: 30000 });
     assert.equal(await stage.getAttribute("src"), "/demo/room?mode=coach");
     await page.locator('.modeStep[data-mode="Learn"] .modeChoose').click();
-    await page.waitForFunction(() => document.querySelector("#homeModeIframe")?.getAttribute("src") === "/demo/room?mode=learn");
+    await demoShows(page, "/demo/room?mode=learn");
     await page.frameLocator("#homeModeIframe").locator(".exploreJournalQuest").first().waitFor({ timeout: 30000 });
     assertModeTopGap(await readModeTopGap(page, "#homeModeIframe"), "Section 03 iPad Learn");
     // Regression: public Practice modes used a different ModeHeader location,
     // which retained the same sticky offset after Learn was fixed.
     for (const [name, route] of [["Quiz", "quiz"], ["Flashcards", "cards"], ["Coach", "coach"]]) {
       await page.locator(`.modeStep[data-mode="${name}"] .modeChoose`).click();
-      await page.waitForFunction(expected => document.querySelector("#homeModeIframe")?.getAttribute("src") === expected,
-        `/demo/room?mode=${route}`);
+      await demoShows(page, `/demo/room?mode=${route}`);
       await page.frameLocator("#homeModeIframe").locator(".modeFrame .modeHead").first().waitFor({ timeout: 30000 });
       assertModeTopGap(await readModeTopGap(page, "#homeModeIframe"), `Section 03 iPad ${name}`);
     }

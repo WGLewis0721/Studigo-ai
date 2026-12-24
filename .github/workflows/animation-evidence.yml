@@ -74,8 +74,10 @@ jobs:
         shell: bash -el {0}
         run: |
           mfa version
-          mfa model download acoustic english_us_arpa
-          mfa model download dictionary english_us_arpa
+          # The download asks GitHub's API even when the model is already here, and runners share that API's hourly limit.
+          models=~/Documents/MFA/pretrained_models
+          [ -f $models/acoustic/english_us_arpa.zip ] || mfa model download acoustic english_us_arpa
+          [ -f $models/dictionary/english_us_arpa.dict ] || mfa model download dictionary english_us_arpa
           python scripts/character/voice_check.py
 
   app:
