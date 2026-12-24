@@ -70,6 +70,13 @@ await studentRun({
   });
   check('Tonight has one suggestion', () => assert.match(report.page, /Tonight/i));
   await shots('grown-ups', EVERY, { here: true });
+  report.broken = {};
+  for (const [width, height] of EVERY) {
+    await page.setViewportSize({ width, height });
+    report.broken[width] = await page.evaluate(() => [...document.querySelectorAll('.guDays button, .guMinutes button')]
+      .filter((node) => node.getBoundingClientRect().height > 50 || node.scrollWidth > node.clientWidth).map((node) => node.innerText));
+  }
+  check('No day or number of minutes is broken over two lines', () => assert.ok(Object.values(report.broken).every((list) => !list.length), JSON.stringify(report.broken)));
   report.small = await small();
   check('Every control in the grown-up area is big enough to tap', () => assert.deepEqual(report.small, []));
 
