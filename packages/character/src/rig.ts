@@ -156,7 +156,7 @@ const TIPS: Record<string, Vec> = {
 /** How far his toes reach past the ankle, so tipping up on them lifts the heel and not the floor. */
 const TOES = 0.148;
 /** How far his hips can drop before his belly meets the floor. */
-const DIP = 0.05;
+const DIP = 0.04;
 /** How thick his tail is at each joint, so it can rest on the floor and never go under it. */
 const TAIL = [["tail2", 0.12], ["tail3", 0.11], ["tail4", 0.1], ["tail5", 0.08], ["flame", 0.05]] as const;
 
@@ -249,8 +249,8 @@ export class RigPose {
       set(`arm${S}`, upper); set(`fore${S}`, lower);
       set(`hand${S}`, wrist);
 
-      // feet stay where they are planted while the hips move over them
-      const rest = at(`foot${S}`), pivot = at("hips"), planted: Vec = [rest[0], rest[1] + c[`foot${S}y`] + Math.sin(Math.max(0, c[`toe${S}`])) * TOES, rest[2] + c[`foot${S}z`]];
+      // feet stay where they are planted while the hips move over them, and while he squashes
+      const rest = at(`foot${S}`), pivot = at("hips"), from = at("root"), still = rest.map((v, k) => from[k]! + (v - from[k]!) / this.rootScale[k]!), planted: Vec = [still[0]!, still[1]! + c[`foot${S}y`] + Math.sin(Math.max(0, c[`toe${S}`])) * TOES, still[2]! + c[`foot${S}z`]];
       const local = add(rotate(inverse(hipsQ), sub(planted, add(pivot, [c.hipsX, c.hipsY, c.hipsZ]))), pivot);
       const [thigh, shin] = limb(at(`leg${S}`), at(`shin${S}`), rest, local, flip(KNEE_POLE));
       set(`leg${S}`, thigh); set(`shin${S}`, shin);
