@@ -77,6 +77,17 @@ test("a heading is never a question, and a wrapped line is asked about whole", (
   assert.doesNotMatch(asked, /Topic \d|Study Guide|so the"|What does \\"(?:Goal|Example)/);
 });
 
+test("a wrong word is never a page label, and it has the same form as the right one", () => {
+  const blanks = lessonSteps("Solve multi-step linear equations", GUIDE).flatMap(({ beat }) => beat.kind === "blank" ? [beat] : []);
+  assert.ok(blanks.length > 0);
+  for (const beat of blanks) {
+    for (const word of beat.options) assert.doesNotMatch(word, /^(?:Goal|Example)$/);
+    const many = (word: string) => /[^s]s$/.test(word);
+    assert.ok(beat.options.every((word) => many(word) === many(beat.answer)), JSON.stringify(beat));
+    assert.ok(!beat.options.includes("alone"), "a gap for a thing offers things");
+  }
+});
+
 test("no bullet mark reaches a question, and no gap or wrong word is a filler", () => {
   for (const { beat } of lessonSteps("evaporation, condensation and collection", LISTED)) {
     assert.doesNotMatch(JSON.stringify(beat), /[•●]/);

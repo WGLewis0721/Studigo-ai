@@ -22,6 +22,8 @@ Slice E, part 3: the grown-up area. It is on `feat/grown-ups`, behind `STUDIGO_G
 
 Slice E, part 4: the child's side as a game. Home is Studigo's island, a class is a trail of topics, and a lesson or a quiz fills the screen. It is on `feat/play-first`, behind `STUDIGO_PLAY_FIRST`. No migration. The closet, finds and outfits wait on `feat/play-closet` for the rewards ledger (#300) and for gear that sits on his body in 3D.
 
+Slice E, the learning loop: a map of which topics build on which, a small recall network, and one rule for what comes next. It is on `feat/learning-loop`, behind `STUDIGO_LEARNING_LOOP`. No migration. The network is trained on simulated students until there are real records.
+
 ## Next slice
 
 The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.

@@ -44,6 +44,8 @@ export type HomeNext = {
   mode: "learn" | "quiz" | "cards" | "materials";
   /** The topic the heading is about. Null when there is nothing to review. */
   topic?: Topic | null;
+  /** The topic this one is being done for, when a stuck topic is built on it. */
+  helps?: string | null;
   /** A saved Learn reading. Absent unless that room has an unfinished mission. */
   door?: MissionDoor | null;
 };
@@ -95,5 +97,5 @@ export function buildHomeNext(
   if (!first) {
     return { ...base, heading: readiness.masteredCount===readiness.topicCount?"Everything here is strong":"Choose a topic to review", note: "No review priority is available. Choose a quiz topic, or check your current materials.", mode: "quiz" };
   }
-  return { ...base, heading: first.topic.title, note: first.reasons[0] ?? `${first.label}. Practice it next.`, mode: first.recommendation, topic: first.topic };
+  return { ...base, heading: first.topic.title, note: first.reasons[0] ?? `${first.label}. Practice it next.`, mode: first.recommendation, topic: first.topic, ...(first.step?.why === "build_first" && first.step.helps ? { helps: first.step.helps } : {}) };
 }

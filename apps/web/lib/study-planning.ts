@@ -1,8 +1,12 @@
+import type { MoveReason } from '@studigo/learning';
 import type { Topic } from './rooms';
 import { orderCanonicalTopics } from './canonical-recommendation';
+import { moveWords, topicMoves } from './learning-loop';
 
 export type PracticeEvidence = { topic_id: string | null; source: 'quiz' | 'flashcard'; score: number; is_correct: boolean; created_at: string; confidence?: number | null };
-export type WeakArea = { topic: Topic; urgency: number; reasons: string[]; recommendation: 'learn' | 'quiz' | 'cards'; label: string; recentMisses: number; recentQuizCount: number; daysSincePractice: number | null; blindSpots: number };
+export type WeakArea = { topic: Topic; urgency: number; reasons: string[]; recommendation: 'learn' | 'quiz' | 'cards'; label: string; recentMisses: number; recentQuizCount: number; daysSincePractice: number | null; blindSpots: number;
+  /** Why the learning loop picked it, and the title of the topic it helps with. */
+  step?: { why: MoveReason; helps: string | null } };
 export type StudyAction = { key: string; mode: 'learn' | 'quiz' | 'cards' | 'test' | 'cram'; title: string; topicId: string | null; minutes: number; reason: string };
 export type PlanEvent = { plan_day: string; action_key: string; status: 'completed' | 'skipped' };
 export type PlanDay = { date: string; label: string; actions: StudyAction[] };
@@ -18,27 +22,30 @@ function openBlindSpots(topicId: string, evidence: PracticeEvidence[]): number {
 /**
  * What to do next on each topic, from the four facts in its profile. Something
  * the student did alone today waits for its memory check, and something that
- * stuck or moved to a new situation is left in peace until it is due.
+ * stuck or moved to a new situation is left in peace until it is due. With the
+ * learning loop on, its rules pick the topics and their order.
  */
 function rankByProfile(topics: Topic[], evidence: PracticeEvidence[], now: number): WeakArea[] {
-  const areas = orderCanonicalTopics(topics,'study',now).flatMap((topic):WeakArea[]=>{
+  const moves = topicMoves(topics,id=>openBlindSpots(id,evidence),now);
+  const steps = moves ?? orderCanonicalTopics(topics,'study',now).map(topic=>({topic,activity:null,why:null,helps:null}));
+  const areas = steps.flatMap(({topic,activity,why,helps}):WeakArea[]=>{
     const { profile, reviewDue } = topic.canonical!;
     const { stage, needsCheck, independent } = profile!;
     const blindSpots = openBlindSpots(topic.id,evidence);
-    if (independent.earned && !needsCheck && !reviewDue && !blindSpots) return [];
-    const [label, reason] = needsCheck ? ['Take another look','You had this one, then it slipped. Let\'s get it back.']
+    if (!moves && independent.earned && !needsCheck && !reviewDue && !blindSpots) return [];
+    const [label, reason] = (why && moveWords(why,helps)) || (needsCheck ? ['Take another look','You had this one, then it slipped. Let\'s get it back.']
       : reviewDue ? ['Memory check','You did this on your own before. Let\'s see if it stuck.']
       : stage==='unseen' ? ['New','You haven\'t tried this one yet.']
       : stage==='assisted' ? ['With help','You got this with help. Now try one on your own.']
-      : ['Started','You\'ve started this one. Try it on your own.'];
+      : ['Started','You\'ve started this one. Try it on your own.']);
     const recent = evidence.filter(a=>a.topic_id===topic.id && a.source==='quiz').sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,3);
-    return [{ topic, urgency: 0, label, recommendation: stage==='unseen'?'learn':'quiz', blindSpots,
+    return [{ topic, urgency: 0, label, recommendation: activity ?? (stage==='unseen'?'learn':'quiz'), blindSpots, ...(why ? { step: { why, helps: helps?.title ?? null } } : {}),
       reasons: blindSpots ? [`You felt sure about ${blindSpots===1?'an answer that was':`${blindSpots} answers that were`} wrong. Start here.`, reason] : [reason],
       recentMisses: recent.filter(a=>!a.is_correct).length, recentQuizCount: recent.length,
       daysSincePractice: topic.last_practiced_at?Math.max(0,Math.floor((now-Date.parse(topic.last_practiced_at))/DAY)):null }];
   });
   // Sure and wrong comes first: the student does not know to look there.
-  return [...areas.filter(a=>a.blindSpots), ...areas.filter(a=>!a.blindSpots)].map((area,index,all)=>({...area,urgency:all.length-index}));
+  return (moves ? areas : [...areas.filter(a=>a.blindSpots), ...areas.filter(a=>!a.blindSpots)]).map((area,index,all)=>({...area,urgency:all.length-index}));
 }
 
 /** Decision support, not a replacement for the existing earned mastery score. */
