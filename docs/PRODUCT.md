@@ -12,6 +12,27 @@ A student should be able to say:
 
 The product is not a generic chatbot with a file attachment feature. The uploaded course material is the product's knowledge boundary and the teacher's study guide is the product's learning map.
 
+## Who it is for: the child plays, the parent decides
+
+William, 2026-12-24: "The end user is a child but the judge and jury is the parent. Therefore the child has to enjoy using it and it just be familiar enough that they can minimize that it's an app for learning."
+
+**The child's side** (ages 8 to 13, `STUDIGO_PLAY_FIRST`) is a game world built from their own class material. There are no mini-games in it. The learning is the game: the map is the topics, the moves are answers, and what turns up comes from what they really showed. The look and its rules are in [the design system](DESIGN_SYSTEM.md#the-sky-isles-the-childs-side-studigo_play_first).
+
+- Playing starts with one tap. Setup can wait.
+- What a child wins is parts: item shapes, colors, patterns, materials. They come from topics done alone, still known after a night away, and used somewhere new, and the child puts them together their own way. Finds turn up on their own when something real happens, such as beating a question that got them before. Both are worked out from saved answers, so the same learning always gives the same thing. Nothing is random, sold, timed or taken back.
+- Studigo reacts to what happened. He never grades, and he never makes a child feel bad for leaving.
+
+**The parent's side** (`/app/grown-ups`, `STUDIGO_GROWN_UPS`) answers four questions in a minute: what can my child do alone, what slipped, what would help tonight, and what is the plan until the test. It has no percentages and says how it knows. Parents can shape the plan and take a study pack away on paper or offline.
+
+**What a chat subscription does not do.** It answers what it is asked. Studigo knows this child's class, remembers what they could do alone and when, brings back what is slipping on the right day, plans up to the test, works without internet, and tells the parent the truth about it.
+
+**Paying.** The full contract is below in [Distribution and paid access](#distribution-and-paid-access-contract). On top of it:
+
+- Only a parent sees a plan or a price, behind the grown-ups check. A child who reaches a limit sees "ask a grown-up", with no price, no countdown and no sad Studigo.
+- Free is one whole class with everything that makes it fun. What is paid is more of it: more classes, a bigger daily allowance, the plan and the study pack.
+- What a child has made or won is never locked, and a class they already have is never taken away.
+- Prices are William's decision. Until he sets them, the code says "price not set" and never shows a number.
+
 ## Core objects
 
 ### Study Room

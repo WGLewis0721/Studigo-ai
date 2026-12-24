@@ -4,8 +4,16 @@ Every paid call made during the program run: generation services and model calls
 
 | Date | Service | Model | Purpose | Prompt summary | Cost or credits | Resulting asset |
 |---|---|---|---|---|---|---|
-| None yet | | | | | | |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, first idea | Hollow-tree hideout at dusk | 268 credits | Not used |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds, first idea | Eight treasures, soft realistic style | 268 credits | Not used |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, wide | A floating island plaza at dusk: portal, wall with eight alcoves, tower | 268 credits | `apps/web/public/play/home-wide.webp` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds | Eight chunky treasures on a sheet | 268 credits | `apps/web/public/play/finds/` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, tall | The same place for a phone | 510 credits | `apps/web/public/play/home-tall.webp` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Class islands | Eight small islands, one landmark each | 510 credits | `apps/web/public/play/islands/` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Topic pads | Six stone pads: asleep, awake, won, kept, slipped, gate | 510 credits | `apps/web/public/play/pads/` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Sky | The same sky with nothing in it | 510 credits | `apps/web/public/play/sky.webp` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Item skeletons | Eight props painted only in red, green and blue | 268 credits | `apps/web/public/play/bases/` |
 
 ## Running total
 
-None.
+3,380 ElevenLabs credits.
