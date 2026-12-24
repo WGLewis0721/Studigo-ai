@@ -39,6 +39,9 @@ const SPOKEN = ["jaw", "press", "pucker", "lipUpC", "lipLowC", "lipUpL", "lipUpR
 
 export interface CharacterOptions { seed?: number; motion?: MotionLevel; placement?: Placement; cosmetics?: Cosmetics }
 
+/** A little above the fastest move in any one expression, so it only holds back a sudden change of mind. */
+const TOP_SPEED = { face: 23, body: 8.5 };
+
 export class Character implements CharacterInterface {
   private readonly s = new Map<Channel, Spring>();
   private pending: { at: number; channel: Channel; target: number; ease: number }[] = [];
@@ -102,7 +105,7 @@ export class Character implements CharacterInterface {
     this.motion = options.motion ?? "full";
     this.placement = options.placement ?? "window";
     this.cosmetics = { ...options.cosmetics };
-    for (const c of CHANNELS) { const r = response(c); this.s.set(c, spring(r.hz, r.damping)); }
+    for (const c of CHANNELS) { const r = response(c); this.s.set(c, spring(r.hz, r.damping, /^(lid|gaze)/.test(c) ? Infinity : FACE.has(c) ? TOP_SPEED.face : TOP_SPEED.body)); }
     this.settle(true);
   }
 

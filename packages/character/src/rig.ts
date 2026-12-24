@@ -105,6 +105,8 @@ const at = (name: string) => BONES[boneIndex(name)]!.at;
 /** Where a relaxed hand hangs, for his left side. */
 export const HAND_REST: Vec = [0.318, 0.55, 0.385];
 const ELBOW_POLE: Vec = [0.55, -0.35, -0.75];
+/** Added as a hand crosses in front of him. The elbow comes forward and out, instead of back through his vest. */
+const FOLDED: Vec = [0.5, -0.35, 1.05];
 const KNEE_POLE: Vec = [0.75, 0.1, 0.65];
 
 /**
@@ -171,7 +173,8 @@ export class RigPose {
     for (const [S, s] of [["L", 1], ["R", -1]] as const) {
       const flip = (v: Vec): [number, number, number] => [v[0] * s, v[1], v[2]];
       const target = flip([HAND_REST[0] + c[`hand${S}x`], HAND_REST[1] + c[`hand${S}y`], HAND_REST[2] + c[`hand${S}z`]]);
-      const swing = c[`elbow${S}`], pole = flip([ELBOW_POLE[0] + swing * 0.6, ELBOW_POLE[1] + swing * 0.9, ELBOW_POLE[2] + swing * 0.5]);
+      const swing = c[`elbow${S}`], fold = Math.min(1, Math.max(0, -c[`hand${S}x`] / 0.28));
+      const pole = flip([ELBOW_POLE[0] + swing * 0.6 + fold * FOLDED[0], ELBOW_POLE[1] + swing * 0.9 + fold * FOLDED[1], ELBOW_POLE[2] + swing * 0.5 + fold * FOLDED[2]]);
       const wrist = euler(c[`wrist${S}x`], c[`wrist${S}y`] * s, c[`wrist${S}z`] * s);
       let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), at(`hand${S}`), target, pole);
       for (let k = 0; k < 4; k++) {
