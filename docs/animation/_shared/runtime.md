@@ -204,3 +204,24 @@ Added to the contract by the stage that builds them, not before:
 What he says and how often lives in `packages/character/src/personality.ts`, so every platform gets the same Studigo.
 
 The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md), and `question` is a band above the work on every screen too narrow for the card. Stage 06.
+
+### 2026-12-24: prerecorded clips, considered and not used
+
+William asked whether a set of clips from Kling or Seedance would serve better than the live character.
+
+| Question | Prerecorded clips | Live 3D character |
+|---|---|---|
+| Does he look like the film? | Yes, it is the same kind of source | Close. Six of twelve faces pass beside it, and the reviewer says the rest can be fixed on this model |
+| Reacts within 100 ms? | Only by cutting to a new clip, which is a jump. A smooth change has to wait for the clip to end | Yes, from any pose |
+| Looks at the pointer, the question or the student? | No, unless each direction is another clip | Yes |
+| Speaks live Coach answers? | No. The words are not known in advance | Yes, his mouth follows the voice |
+| Wears what the student earned? | Every outfit means making every clip again | One mesh on an anchor |
+| Size of what he can do today | About 68 clips of 4 seconds: 23 MB in one outfit | 1.25 MB in every outfit |
+| Works on iPhone, iPad and in games? | Two files for each clip, because Safari and Chrome need different transparent video. Neither tool was found to make transparent video itself, so each clip also needs cutting out | One model |
+| Same dragon every time? | Each clip is generated separately and can drift | Always the same model |
+
+The 68 are 47 versions of his reactions, 10 idle habits, 5 stances, and sleep, wake, lean, think, listen and work. Size is measured from the approved film at 640 px, about 85 KB a second.
+
+Cost does not decide it. One attempt at 68 clips is about $23 with Kling 3.0 and about $155 with Seedance 2.5 at 1080p, at December 2026 reseller prices.
+
+Goal 1 asks for "not a static character playing predefined animations". That is a description of the clip route.

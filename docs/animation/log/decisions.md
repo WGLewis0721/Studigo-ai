@@ -4,6 +4,11 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | He encourages with both hands and two small pumps, then looks at the question. The held-out hand is gone, and so is the tail drop that went with it | The hand sat over his own flame, and a blind reviewer read it as pointing | The next blind test |
+| 2026-12-24 | A round mouth is flattened as well as rounded: corners forward, middle back | From the side the gasp and the yawn were a beak. It was the last fault a child would point at | A new face model |
+| 2026-12-24 | Concern and playful annoyance hold a real frown or pout before the smile comes back | His resting smile leaked into both, so they read as shy and smug | |
+| 2026-12-24 | He stays a live 3D character. Clips from Kling or Seedance do not replace him | Four of the five goals need him live. Clips win only on looks, and six of twelve faces already pass beside the film. [The comparison](../_shared/runtime.md#2026-12-24-prerecorded-clips-considered-and-not-used) | The look failing for the same reason after the model itself has been changed |
+| 2026-12-24 | Generated video is for moments nobody interrupts: meeting him for the first time, the end of a long mission, a trailer. It can also be a motion reference to copy from | A clip looks best where it plays start to finish. Made after stage 04 passes, so the clip and the live character match | |
 | 2026-12-24 | Between habits he changes how he stands, every 4 to 8 seconds, from five stances | He held one pose for 10 seconds at a time, which reads as a statue | The idle test |
 | 2026-12-24 | When his mouth rounds, the lips are slid onto a true oval after the handles have moved | Handles alone gave a gasp and a yawn with six corners | A new face model |
 | 2026-12-24 | A wrong answer shows concern first and a hint shows curiosity | The blind reviewer could not tell the two apart | The next blind test |

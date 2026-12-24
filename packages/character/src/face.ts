@@ -19,6 +19,8 @@ const BALL_U = 25, BALL_V = 21;
 const UPPER_TEETH = 15, LOWER_TEETH = 7;
 /** His teeth are not a matched set. */
 const UNEVEN = [0.8, 1.06, 0.88, 1.14, 1, 0.82, 1.1, 0.94, 1.12, 0.84, 1.02, 1.16, 0.86, 1.04];
+/** How far forward the corners and then the middle of a round mouth sit, as shares of how far the snout sticks out. */
+const FLAT = [0.25, 0.4] as const;
 /** How dark the skin round the eyes gets. The lids start from the same tone, so a closed eye does not stand out. */
 const SOCKET = 0.24;
 
@@ -286,7 +288,7 @@ export class FaceSolver {
       add(`lo${S}3`, ca * 0.96 + s * open * 0.012, ce * 0.76 - frown * 0.205 - drop * 0.03 - jaw * 0.09 - flat * 0.092, c.pucker * 0.028 - open * 0.004);
       add(`lo${S}2`, ca * 0.79 + s * open * 0.022, ce * 0.44 - frown * 0.112 - drop * 0.055 - jaw * 0.205 - flat * 0.048 + o * 0.06, c.pucker * 0.026 - open * 0.014);
       add(`lo${S}1`, ca * 0.44 + s * open * 0.008, ce * 0.16 + frown * 0.018 - drop * 0.036 - c.lipLowC * 0.02 - jaw * 0.243 - flat * 0.014 + o * 0.036, c.pucker * 0.03 - open * 0.024);
-      add(`jaw${S}`, 0, -jaw * 0.13 - o * 0.03 - drop * 0.008, smile * 0.006 - open * 0.004);
+      add(`jaw${S}`, -s * o * 0.03, -jaw * 0.13 + o * 0.06 - drop * 0.008, smile * 0.006 - open * 0.004);
       // lifting the corner packs flesh under the eye
       const raise = c[`cheek${S}`], cheek = raise + smile * 0.45, puff = c[`puff${S}`];
       add(`cheek${S}`, s * (cheek * 0.012 + out * 0.02), cheek * 0.05 - frown * 0.05 - open * 0.03, cheek * 0.017 + puff * 0.034 - open * 0.006 - c.pucker * 0.01);
@@ -329,15 +331,22 @@ export class FaceSolver {
     for (let i = 0; i < n; i++) this.put(i, a[i]!, e[i]!, r[i]!);
   }
 
-  /** A few handles can only make a round mouth with corners in it. This slides the lips onto an oval of the same size, and the skin with them. */
+  /**
+   * A few handles can only make a round mouth with corners in it. This slides the lips onto an oval of the same size, and the skin with them.
+   * It also flattens them: with the corners left back on the cheeks and the middle out on the snout, the oval is a beak from the side.
+   */
   private oval(amount: number) {
-    const { a, e, d: { mid, midlow } } = this, m = mid.length, half = (m - 1) / 2, L = mid[m - 1]!, R = mid[0]!;
+    const { a, e, r, d: { mid, midlow } } = this, m = mid.length, half = (m - 1) / 2, L = mid[m - 1]!, R = mid[0]!;
     const ca = (a[L]! + a[R]!) / 2, wide = (a[L]! - a[R]!) / 2, top = e[mid[half]!]!, bottom = e[midlow[half]!]!, ce = mix((e[L]! + e[R]!) / 2, (top + bottom) / 2, 0.6);
-    const slide = [mid, midlow].map((ids, low) => Array.from(ids, (i, q) => {
-      const turn = Math.PI * (1 - q / (m - 1));
-      return [(ca + wide * Math.cos(turn) - a[i]!) * amount, (ce + (low ? bottom - ce : top - ce) * Math.sin(turn) - e[i]!) * amount] as const;
-    }));
-    for (const { i, q, w, low } of this.muzzle) { const [x, y] = slide[low ? 1 : 0]![q]!; a[i]! += x * w; e[i]! += y * w; }
+    const front = (i: number) => r[i]! * Math.cos(a[i]!) * Math.cos(e[i]!), side = (front(L) + front(R)) / 2;
+    const slide = [mid, midlow].map((ids, low) => {
+      const out = front(ids[half]!) - side;
+      return Array.from(ids, (i, q) => {
+        const turn = Math.PI * (1 - q / (m - 1)), na = ca + wide * Math.cos(turn), ne = ce + (low ? bottom - ce : top - ce) * Math.sin(turn);
+        return [(na - a[i]!) * amount, (ne - e[i]!) * amount, ((side + out * (FLAT[0] + FLAT[1] * Math.sin(turn))) / (Math.cos(na) * Math.cos(ne)) - r[i]!) * amount] as const;
+      });
+    });
+    for (const { i, q, w, low } of this.muzzle) { const [x, y, z] = slide[low ? 1 : 0]![q]!; a[i]! += x * w; e[i]! += y * w; r[i]! += z * w * w; }
   }
 
   private put(o: number, a: number, e: number, r: number) {

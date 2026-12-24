@@ -140,14 +140,16 @@ await studentRun({
       const done = performance.getEntriesByType('navigation')[0].loadEventEnd;
       const files = performance.getEntriesByType('resource');
       return {
-        scriptsBeforeLoad: files.filter((file) => file.initiatorType === 'script' && file.startTime < done).reduce((sum, file) => sum + file.encodedBodySize, 0),
+        scripts: files.filter((file) => file.initiatorType === 'script').map((file) => ({ name: new URL(file.name).pathname, size: file.encodedBodySize, early: file.startTime < done })),
         character: files.filter((file) => /mascot\/character\/studigo/.test(file.name)).map((file) => ({ name: file.name.split('/').pop(), afterLoad: Math.round(file.startTime - done) }))
       };
     });
   }
   const { off, on } = report.loading;
+  // By name, not by total: which of the app's own late scripts beat the load event changes from run to run.
+  const extra = on.scripts.filter((script) => script.early && !off.scripts.some((same) => same.name === script.name));
   check('Off: nothing of the 3D character is fetched', () => assert.deepEqual(off.character, []));
   check('On: he is only fetched after the page has loaded', () => { assert.equal(on.character.length, 2); assert.ok(on.character.every((file) => file.afterLoad >= 0), JSON.stringify(on.character)); });
-  check('On: the page itself loads no more than 3 KB of extra code', () => assert.ok(on.scriptsBeforeLoad - off.scriptsBeforeLoad < 3072, `${on.scriptsBeforeLoad - off.scriptsBeforeLoad} bytes more`));
+  check('On: the page itself loads no more than 3 KB of extra code', () => assert.ok(extra.reduce((sum, script) => sum + script.size, 0) < 3072, JSON.stringify(extra)));
   check('No page errors', () => assert.deepEqual(pageErrors, []));
 });

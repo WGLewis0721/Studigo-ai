@@ -356,8 +356,8 @@ export class Character implements CharacterInterface {
   }
 
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, lasts?: number, flip = false) {
-    const { beats: written, hold, pace = 1, toWork, dropTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
-    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(dropTail && { tailLift: dropTail }) } })) : written;
+    const { beats: written, hold, pace = 1, toWork } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
+    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: mirrored(b.pose) })) : written;
     this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null; this.due = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];

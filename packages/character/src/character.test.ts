@@ -161,7 +161,7 @@ test("annoyance is a joke, and it always ends in a smile", () => {
   }
 });
 
-test("he offers his hand towards the student's work, whichever side it is on", () => {
-  const hand = (side: "left" | "right") => { const c = new Character(); c.setPlacement("window", side); c.feel("encouraging"); const p = run(c, 0.8); return p.body.handLy - p.body.handRy; };
-  assert.ok(hand("right") > 0.15 && hand("left") < -0.15);
+test("he sends the student back to their work, whichever side it is on", () => {
+  const turn = (side: "left" | "right") => { const c = new Character(); c.setPlacement("window", side); c.feel("encouraging"); const p = run(c, 1.95); return [p.face.gazeX, p.body.headY]; };
+  assert.ok(turn("right").every((v) => v > 0.05) && turn("left").every((v) => v < -0.05), JSON.stringify([turn("right"), turn("left")]));
 });
