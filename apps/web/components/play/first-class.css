@@ -62,9 +62,15 @@
 
 /* Landscape phones: him on the left, the question on the right, so the card fits. */
 @media (min-aspect-ratio: 1 / 1) {
-  .pFirstAsk { width: min(100%, 980px); grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: start; }
-  .pFirstAsk > .pFirstHead { flex-direction: column; align-items: center; }
-  .pFirstAsk > .pFirstHead > .pSays { flex: none; text-align: center; }
+  :is(.pFirstAsk, .pFirstBody) { width: min(100%, 980px); grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-items: start; }
+  :is(.pFirstAsk, .pFirstBody) > .pFirstHead { flex-direction: column; align-items: center; }
+  :is(.pFirstAsk, .pFirstBody) > .pFirstHead > .pSays { flex: none; text-align: center; }
+  :is(.pFirstAsk, .pFirstBody) > .pFirstHead > .pSays::before, :is(.pFirstAsk, .pFirstBody) > .pFirstHead > .pSays::after { display: none; }
+  .pFirstBody { margin-block: auto; }
+}
+
+@media (min-aspect-ratio: 1 / 1) and (min-height: 600px) {
+  .pFirstBody > .pFirstHead > .studigoFigure { width: 250px; height: 250px; }
 }
 
 .pFirstProblem {

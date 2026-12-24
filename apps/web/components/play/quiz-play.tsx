@@ -8,9 +8,10 @@ import { CitationChips } from "@/components/room/citations";
 import { MathAnswer, MathPrompt } from "@/components/room/math-question";
 import { MathText } from "@/components/room/math-text";
 import { readMathAsk } from "@/lib/math-question";
+import { playSound } from "@/lib/play-sound";
 import { spokenQuestion } from "@/lib/practice-assessment";
 import {
-  SURE_WRONG_LINE, bandMarks, choiceForKey, endLines, isAnswered, ofWords, oneLine, resultHeading, summarize, usesChoices,
+  SURE_WRONG_LINE, bandMarks, choiceForKey, endLines, isAnswered, ofWords, resultHeading, summarize, usesChoices, whyLines,
   type QuizRun, type RunQuestion
 } from "@/lib/quiz-run";
 import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
@@ -58,8 +59,9 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
   }, [questionId]);
 
   useEffect(() => {
-    if (run.phase === "result") resultRef.current?.focus();
-    if (run.phase === "finished") endRef.current?.focus();
+    if (run.phase === "result") { resultRef.current?.focus(); playSound(correct ? "right" : "notYet"); }
+    if (run.phase === "finished") { endRef.current?.focus(); playSound("won"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each phase
   }, [run.phase]);
 
   useEffect(() => {
@@ -214,7 +216,7 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
                     <p className="pQuizAnswer"><strong>Answer:</strong> {math ? <MathAnswer text={run.result.expectedAnswer} /> : run.result.expectedAnswer}</p>
                   )}
                   {sureWrong && <p className="pQuizSure">{SURE_WRONG_LINE}</p>}
-                  <p className="pQuizWhy">{oneLine(run.result.explanation || run.result.feedback)}</p>
+                  {whyLines(run.result.explanation || run.result.feedback, correct).map((line, index) => <p key={index} className="pQuizWhy">{line}</p>)}
                   {showSource && citations.length > 0 && <div className="pQuizSource"><CitationChips citations={citations} /></div>}
                   <div className="pQuizNext">
                     <PlayKey tone={correct ? "gem" : "gold"} size="big" slant wide onClick={run.next}>Next</PlayKey>
@@ -258,7 +260,7 @@ function BlankPrompt({ question, filled }: { question: RunQuestion; filled: stri
 }
 
 /** Reads the question and its choices aloud, when the child asks. Nothing plays by itself. */
-function ListenKey({ text }: { text: string }) {
+export function ListenKey({ text }: { text: string }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();

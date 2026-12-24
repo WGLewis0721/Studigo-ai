@@ -22,6 +22,12 @@ export const STATUS_WORD: Record<BagStatus, string> = {
   stuck: "Stuck"
 };
 
+/** "chapter-3_study-guide.pdf" as a child would say it: "Chapter 3 study guide". */
+export function fileTitle(name: string): string {
+  const plain = name.replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
+  return plain ? plain[0]!.toUpperCase() + plain.slice(1) : name;
+}
+
 export const LINES = {
   meet: "Hi, I'm Studigo. Every class becomes an island, and I know my way around them.",
   ask: "Tap one, or type your own. Either works.",

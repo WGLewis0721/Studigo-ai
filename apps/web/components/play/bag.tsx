@@ -2,7 +2,7 @@
 
 import "./bag.css";
 import { useState, type DragEvent } from "react";
-import { STATUS_WORD, type BagDocument, type BagStatus } from "@/lib/play-first";
+import { fileTitle, STATUS_WORD, type BagDocument, type BagStatus } from "@/lib/play-first";
 import { PlayKey } from "./kit";
 
 const ACCEPT = ".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,text/markdown,image/png,image/jpeg,image/webp";
@@ -53,7 +53,9 @@ export function Bag({ documents, onAdd, onOpenAll, onGo, problem = null }: {
     >
       <h2 className="pTitle" id="pBagTitle">My stuff</h2>
 
-      <div className="pBagDrop">
+      {onGo && <PlayKey size="big" slant wide sound="portal" onClick={onGo}>Go to my island</PlayKey>}
+
+      <div className="pBagDrop" data-later={onGo ? "" : undefined}>
         <label className="pKey pBagAdd" data-size={onGo ? "small" : "big"} data-tone={onGo ? "stone" : undefined} data-slant={onGo ? undefined : true}>
           <span>{onGo ? "Add more" : "Add a page, photo or file"}</span>
           <input
@@ -76,14 +78,13 @@ export function Bag({ documents, onAdd, onOpenAll, onGo, problem = null }: {
           {documents.map((file) => (
             <li key={file.id} className="pBagItem" data-status={file.status}>
               <StateMark status={file.status} />
-              <span className="pBagName">{file.name}</span>
+              <span className="pBagName" title={file.name}>{fileTitle(file.name)}</span>
               <span className="pBagState">{STATUS_WORD[file.status]}</span>
             </li>
           ))}
         </ul>
       )}
 
-      {onGo && <PlayKey size="big" slant wide sound="portal" onClick={onGo}>Go to my island</PlayKey>}
       {documents.length > 0 && <button type="button" className="pBagMore" onClick={onOpenAll}>Remove files or see details</button>}
     </section>
   );

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SURE_WRONG_LINE, attemptBody, bandMarks, buildBody, choiceForKey, countWord, endLines, isAnswered, ofWords,
-  oneLine, plainFailure, resultHeading, summarize, usesChoices, type RunAnswer
+  oneLine, whyLines, plainFailure, resultHeading, summarize, usesChoices, type RunAnswer
 } from "./quiz-run";
 
 const answer = (isCorrect: boolean, confidence: number | null, comeback = false): RunAnswer => ({ score: isCorrect ? 100 : 0, confidence, isCorrect, comeback });
@@ -95,4 +95,12 @@ test("number keys and letters pick a choice, and T and F pick a true or false an
   assert.equal(choiceForKey("t", 2, true), 0);
   assert.equal(choiceForKey("F", 2, true), 1);
   assert.equal(choiceForKey("Enter", 2, true), null);
+});
+
+test("worked math always reaches its answer", () => {
+  const steps = "Start with 2(x - 6) + 7 = 7x/4 - 7. Then 2x - 12 + 7 = 7x/4 - 7. Then 2x - 5 = 7x/4 - 7. Then x/4 - 5 = -7. So x = -8. This is a practice problem like number 4 in your pages.";
+  assert.deepEqual(whyLines(steps, true), ["So x = -8."]);
+  assert.equal(whyLines(steps, false).length, 5);
+  assert.equal(whyLines(steps, false).at(-1), "So x = -8.");
+  assert.equal(whyLines("Leaves make food from sunlight.", false).length, 1);
 });

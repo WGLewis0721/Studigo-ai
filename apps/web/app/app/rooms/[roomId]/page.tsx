@@ -7,7 +7,7 @@ import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
 import { rankWeakAreas } from "@/lib/study-planning";
-import { BagScreen, ClassMapScreen, QuizScreen } from "@/components/play/class-screens";
+import { BagScreen, ClassMapScreen, LessonScreen, QuizScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 
@@ -44,6 +44,8 @@ export default async function RoomPage({
   ]);
 
   if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
+  const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
+  if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
   if (play && (!mode || mode === "quiz")) {
     const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);

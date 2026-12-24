@@ -9,6 +9,10 @@
 }
 .pBag[data-over] .pBagDrop { background: #fff; box-shadow: inset 0 0 0 3px var(--gem-lip); }
 
+/* Once there is something to learn from, adding more waits under the files. */
+.pBagDrop[data-later] { order: 1; padding: 0; background: none; box-shadow: none; }
+.pBagDrop[data-later] ~ .pBagMore { order: 2; }
+
 .pBagAdd { position: relative; width: min(100%, 320px); }
 .pBagAdd input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; outline: none; font-size: 16px; }
 .pBagAdd:focus-within { outline: 4px solid var(--gem); outline-offset: 4px; box-shadow: 0 0 0 4px var(--night); }
@@ -35,7 +39,7 @@
 .pBagItem[data-status="stuck"] .pBagMark { color: var(--ember-lip); }
 @keyframes pBagSpin { to { transform: rotate(360deg); } }
 
-.pBagName { min-width: 0; overflow-wrap: anywhere; font: 700 1rem/1.3 var(--sans); color: var(--plum-ink); }
+.pBagName { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 1rem/1.3 var(--sans); color: var(--plum-ink); }
 .pBagState {
   padding: 6px 9px; border-radius: 10px; background: var(--cream-2); white-space: nowrap;
   font: 800 .86rem/1 var(--display); color: var(--plum-ink);

@@ -7,14 +7,16 @@ import { useRouter } from "next/navigation";
 import { StudigoFigure } from "@/components/companion/figure";
 import { bagLine } from "@/lib/play-first";
 import { playSound } from "@/lib/play-sound";
-import type { StudyDocument } from "@/lib/rooms";
+import type { StudyDocument, Topic } from "@/lib/rooms";
 import { useBag } from "@/lib/use-bag";
 import { Bag } from "./bag";
 import type { PlayClass } from "@/lib/play-class";
 import type { IslandName } from "@/lib/play-world";
+import { useLesson } from "@/lib/use-lesson";
 import { useQuizRun } from "@/lib/use-quiz-run";
 import { ClassMap } from "./class-map";
 import { Says, SoundKey } from "./kit";
+import { LessonPlay } from "./lesson-play";
 import { QuizPlay } from "./quiz-play";
 
 const NO_WINDOW = { event() {} };
@@ -37,6 +39,11 @@ export function QuizScreen({ roomId, topicIds }: { roomId: string; topicIds: str
   const router = useRouter(), map = `/app/rooms/${roomId}`;
   const run = useQuizRun({ roomId, topicIds, companion: NO_WINDOW });
   return <QuizPlay run={run} leaveHref={map} onDone={() => { router.push(map); router.refresh(); }} />;
+}
+
+export function LessonScreen({ roomId, topic }: { roomId: string; topic: Topic }) {
+  const router = useRouter(), map = `/app/rooms/${roomId}`;
+  return <LessonPlay lesson={useLesson(roomId, topic)} leaveHref={map} bagHref={`${map}?mode=materials`} onQuiz={() => router.push(`${map}?mode=quiz&topic=${topic.id}`)} />;
 }
 
 /** The class's files. Adding one uploads and reads it; once it is read, the way back to the island is the big key. */

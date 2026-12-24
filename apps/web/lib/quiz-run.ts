@@ -149,6 +149,14 @@ export function oneLine(text: string, max = 100): string {
   return line;
 }
 
+/** Worked math always reaches its answer: just the answer after a right one, every step after a miss. Anything else is one line. */
+export function whyLines(text: string, right: boolean): string[] {
+  const sentences = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/);
+  const end = sentences.findIndex((sentence) => sentence.startsWith("So "));
+  if (end < 0 || !/^(?:Start with|First) .*\d/.test(sentences[0]!)) return [oneLine(text)];
+  return right ? [sentences[end]!] : sentences.slice(0, end + 1);
+}
+
 export function attemptBody(question: Pick<RunQuestion, "id" | "kind">, choice: number | null, written: string, confidence: 1 | 3): string {
   const choosing = usesChoices(question.kind);
   return JSON.stringify({

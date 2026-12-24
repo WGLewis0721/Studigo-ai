@@ -12,6 +12,7 @@ import {
   classFields,
   cleanName,
   fileKind,
+  fileTitle,
   ideaAnswer,
   pickedIdea,
   plainProblem,
@@ -124,4 +125,10 @@ test("the bag shows each file once, and a failed step beats a server that is sti
   const saved = [{ id: "a", name: "a.pdf", status: "ready" as const }, { id: "b", name: "b.pdf", status: "queued" as const }];
   const files = bagFiles(saved, [{ key: "1", name: "b.pdf", documentId: "b", stuck: true }, { key: "2", name: "c.pdf" }, { key: "3", name: "d.pdf", stuck: true }]);
   assert.deepEqual(files.map((file) => [file.name, file.status]), [["a.pdf", "ready"], ["b.pdf", "stuck"], ["c.pdf", "reading"], ["d.pdf", "stuck"]]);
+});
+
+test("a file wears its name the way a child would say it", () => {
+  assert.equal(fileTitle("chapter-3_study-guide.pdf"), "Chapter 3 study guide");
+  assert.equal(fileTitle("Mr. Lee notes.docx"), "Mr. Lee notes");
+  assert.equal(fileTitle(".pdf"), ".pdf");
 });

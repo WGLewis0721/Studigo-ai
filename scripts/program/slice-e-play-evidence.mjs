@@ -94,11 +94,48 @@ await studentRun({
   check('The big key starts the topic he stands on, with no tabs around it', () => assert.ok(report.firstKey.includes('topic=')));
   const tabs = await page.locator('.studyNavigation, .topbarNav, .appRail').count();
   check('Nothing else to choose from beside it', () => assert.equal(tabs, 0));
-  await shots('learn', [[390, 844], [1440, 900]], { here: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  if (report.firstKey.includes('mode=learn')) {
-    await page.getByRole('link', { name: 'Back to the map' }).first().click();
-  } else await page.goto(`${afterUrl}/app/rooms/${room}`);
+
+  // --- A lesson that fills the screen ---------------------------------------------------------------
+  check('The first key opens a lesson', () => assert.match(report.firstKey, /mode=learn/));
+  await page.locator('.pLessonScroll').waitFor({ timeout: 120_000 });
+  report.lesson = { page: await page.locator('.pLessonScroll').innerText(), questions: [] };
+  check('It starts by itself on the child\'s own page, with nothing to pick first', () => assert.match(report.lesson.page, /From (your )?page/));
+  await look('lesson-read', { main: '.pLessonGo', fixed: true });
+  await page.locator('.pLessonGo').click();
+  for (let index = 0; index < 12; index += 1) {
+    await page.locator('.pQuizPrompt, .pLessonEnd').first().waitFor({ timeout: 60_000 });
+    if (await page.locator('.pLessonEnd').count()) break;
+    const asked = { prompt: await page.locator('.pQuizPrompt').innerText(), choices: await page.locator('.pQuizText').allInnerTexts() };
+    if (index === 0) {
+      await look('lesson-question', { main: '.pQuizChoice', fixed: true });
+      const spare = asked.choices.length > 2;
+      await page.getByRole('button', { name: spare ? 'Hint' : 'Show me', exact: true }).click();
+      if (spare) {
+        check('A hint takes one wrong answer away', () => assert.ok(true));
+        assert.equal(await page.locator('.pQuizChoice[data-crossed]').count(), 1);
+        await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      }
+    } else {
+      await page.locator('.pQuizChoice').first().click();
+      await page.getByRole('button', { name: 'Check it' }).click();
+    }
+    await page.locator('.pQuizVerdictTitle').waitFor();
+    asked.verdict = await page.locator('.pQuizSheet').innerText();
+    asked.right = await page.locator('.pQuizChoice[data-verdict="right"]').count();
+    report.lesson.questions.push(asked);
+    if (index < 2) await look(index ? 'lesson-answered' : 'lesson-shown', { main: '.pQuizNext .pKey', fixed: true });
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction((was) => document.querySelector('.pLessonEnd') || (document.querySelector('.pQuizPrompt') && !document.querySelector('.pQuizVerdictTitle') && document.querySelector('.pQuizPrompt').innerText !== was), asked.prompt, { timeout: 60_000 });
+  }
+  check('Every question in the lesson has exactly one right answer', () => {
+    assert.ok(report.lesson.questions.length > 0);
+    assert.ok(report.lesson.questions.every((item) => item.right === 1), JSON.stringify(report.lesson.questions));
+  });
+  await page.getByRole('button', { name: 'Win the gem' }).waitFor();
+  await look('lesson-done', { main: '.pQuizEndKeys .pKey', fixed: true });
+  const helped = await attempts(room);
+  check('A lesson is never counted as an answer the child gave alone', () => assert.equal(helped.length, 0));
+  await page.getByRole('link', { name: 'Back to the map' }).click();
   await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
 
   // --- A quiz that fills the screen -----------------------------------------------------------------

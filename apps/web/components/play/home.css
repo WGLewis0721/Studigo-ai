@@ -43,6 +43,18 @@
 .pIsle[data-new] i { display: grid; place-items: center; width: 88px; height: 88px; }
 .pIsle[data-new] i svg { width: 62px; height: 62px; color: var(--cream); filter: drop-shadow(0 6px 8px rgba(24, 8, 54, .5)); }
 
+/* A short phone: under his feet is where the key is, so he says it over his head. */
+@media (max-height: 720px) and (max-aspect-ratio: 1 / 1) {
+  .pStand { top: 57%; }
+  .pStand .pSays { top: auto; bottom: calc(100% - 4px); transform-origin: 50% 110%; }
+  .pStand .pSays::before { top: auto; bottom: -19px; transform: none; }
+  .pStand .pSays::after { top: auto; bottom: -13px; transform: none; }
+}
+@media (max-height: 660px) and (max-aspect-ratio: 1 / 1) {
+  .pStand { top: 59.5%; }
+  .pStand .pSays { font-size: .98rem; }
+  .pGo .pKey { width: min(320px, 90vw); }
+}
 @media (min-width: 700px) {
   .pIsles li { flex-basis: 150px; }
   .pIsle img, .pIsle[data-new] i { width: 112px; height: 112px; }
