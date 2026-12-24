@@ -43,6 +43,7 @@ function ClassBlock({ klass }: { klass: ClassReport }) {
           <Group title="Done on their own" items={klass.alone} />
           <Group title="Still known after a night away" items={klass.kept} />
           <Group title="Only with help so far" items={klass.withHelp} />
+          <Group title="Started, not there yet" items={klass.tried} />
           <Group title="Not started yet" items={klass.notStarted} />
           <Group title="Pages missing" note="Add these class files again to keep going." items={klass.pagesMissing} />
         </>

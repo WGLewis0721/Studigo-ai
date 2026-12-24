@@ -43,7 +43,7 @@ test('a class with no topics says so and lists nothing', () => {
   const klass = one([]);
   assert.equal(klass.state, 'empty');
   assert.match(klass.message!, /No topics yet/);
-  assert.deepEqual([klass.alone, klass.kept, klass.slipped, klass.withHelp, klass.notStarted], [[], [], [], [], []]);
+  assert.deepEqual([klass.alone, klass.kept, klass.slipped, klass.withHelp, klass.tried, klass.notStarted], [[], [], [], [], [], []]);
 });
 
 test('a class whose history could not be read is an error, never nothing done yet', () => {
@@ -75,7 +75,8 @@ test('each supported topic lands in exactly one list, with its title', () => {
     topic('gone', 'unseen', { order: 6, supported: false })
   ]);
   assert.equal(klass.state, 'read');
-  assert.deepEqual(klass.notStarted, [{ topicId: 'new', title: 'Topic new' }, { topicId: 'started', title: 'Topic started' }]);
+  assert.deepEqual(klass.notStarted, [{ topicId: 'new', title: 'Topic new' }]);
+  assert.deepEqual(klass.tried, [{ topicId: 'started', title: 'Topic started' }]);
   assert.deepEqual(klass.withHelp, [{ topicId: 'helped', title: 'Topic helped' }]);
   assert.deepEqual(klass.alone, [{ topicId: 'own', title: 'Topic own' }]);
   assert.deepEqual(klass.kept, [{ topicId: 'kept', title: 'Topic kept' }]);
@@ -104,6 +105,8 @@ test('tonight prefers a slipped topic over one only done with help, and one done
   const started = grownUpsReport([room('a')], new Map([['a', [topic('new', 'unseen')]]]), NOW);
   assert.equal(started.tonight?.kind, 'notStarted');
   assert.match(started.tonight!.suggestion, /Topic new/);
+  const tried = grownUpsReport([room('a')], new Map([['a', [topic('new', 'unseen'), topic('missed', 'introduced', { order: 1 })]]]), NOW);
+  assert.deepEqual([tried.tonight?.kind, tried.tonight?.topicId], ['tried', 'missed']);
 });
 
 test('tonight takes a memory check that is due over one that is still ahead', () => {

@@ -17,6 +17,10 @@
   overflow-wrap: anywhere;
 }
 
+.appMain:has(.guPage, .guDoor) {
+  background: #ffffff;
+}
+
 .guPage {
   max-width: 44rem;
   margin: 0 auto;
@@ -114,6 +118,7 @@
 }
 
 .guGroupTitle {
+  margin: 0;
   font-family: var(--sans);
   font-weight: 700;
   font-size: 1rem;
@@ -225,7 +230,9 @@
 }
 
 .guSave .guNote:empty {
-  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .guAccount {
