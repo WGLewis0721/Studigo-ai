@@ -1,0 +1,71 @@
+/* What Studigo remembers, and what he says about it on Home. */
+.hello { position: relative; display: grid; gap: 8px; justify-items: start; max-width: 760px; padding: 20px 24px; border-radius: var(--r-xl); background: var(--white); box-shadow: var(--edge), inset 0 0 0 1px var(--hairline-strong); }
+.hello::before { content: ""; position: absolute; left: -9px; top: 50%; width: 20px; height: 20px; border-radius: 0 0 0 5px; background: inherit; box-shadow: inset 1px -1px 0 var(--hairline-strong); transform: translateY(-50%) rotate(45deg); }
+.hello :is(h1, p) { position: relative; margin: 0; }
+.hello h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.hello p { max-width: 46ch; font-size: 1.12rem; line-height: 1.45; color: var(--ink-2); }
+.hello p b { color: var(--ink); }
+.hello a { position: relative; display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0 -8px; font-weight: 700; color: var(--tone-ink); text-underline-offset: 3px; }
+.helloTest { margin: 12px 0 0; font-weight: 700; color: var(--ink-2); }
+
+.memory { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); grid-template-areas: "back back" "studigo head" "studigo list"; grid-template-rows: auto auto 1fr; gap: 18px clamp(24px, 4vw, 56px); max-width: 1080px; }
+.memory :is(h2, h3, p, ul, fieldset) { margin: 0; }
+.memoryBack { grid-area: back; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--ink-2); text-decoration: none; }
+.memoryBack:hover { color: var(--ink); text-decoration: underline; }
+.memoryHead { grid-area: head; }
+.memoryHead .pageTitle { margin: 0 0 8px; }
+.memoryStudigo { grid-area: studigo; --tone: var(--tangerine); --tone-key: var(--tangerine); align-self: start; position: sticky; top: 24px; display: grid; gap: 16px; }
+.memoryStudigo .stageScreen { height: 290px; }
+.memoryStudigo > p { min-height: 2.6em; font-family: var(--display); font-size: 1.25rem; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; }
+
+.memoryList { grid-area: list; display: grid; align-content: start; gap: 40px; min-width: 0; }
+.memoryList > section { display: grid; gap: 22px; min-width: 0; }
+.memoryList h2 { font-family: var(--display); font-size: 1.6rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+.memoryList p { max-width: 58ch; line-height: 1.5; }
+.memoryName { display: grid; gap: 6px; }
+.memoryName > label, .memoryLikes legend { padding: 0; font-size: 1.1rem; font-weight: 700; }
+.memoryName > p:not(.formError), .memoryLikes > p, .memoryNote { color: var(--muted); }
+.memoryName > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.memoryName input { flex: 1 1 180px; min-width: 0; max-width: 320px; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--white); box-shadow: inset 0 0 0 2px var(--hairline-strong); }
+.memoryName input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.memoryName input[aria-invalid] { box-shadow: inset 0 0 0 2px var(--berry); }
+.memoryName button { min-height: 52px; }
+
+.memoryLikes { display: grid; gap: 6px; min-width: 0; padding: 0; border: 0; }
+.memoryLikes > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.memoryLikes label { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 18px; border-radius: 999px; font-weight: 700; cursor: pointer; background: var(--white); box-shadow: inset 0 0 0 2px var(--hairline-strong); }
+.memoryLikes label:hover { background: var(--snow-2); }
+.memoryLikes label[data-on] { background: var(--dandelion); box-shadow: inset 0 0 0 2px var(--ink); }
+.memoryLikes label:has(input:disabled) { color: var(--muted); background: var(--snow-2); box-shadow: none; cursor: default; }
+.memoryLikes label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.memoryLikes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.memoryTalk { max-width: 58ch; }
+
+.memoryForget { justify-self: start; min-height: 48px; }
+.memoryWipe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 18px 20px; border-radius: var(--r-lg); background: var(--snow-2); }
+.memoryWipe p { flex: 1 1 100%; font-weight: 700; }
+.memoryWipe button { min-height: 48px; }
+
+.memoryRooms, .memoryNever { display: grid; gap: 0; padding: 0; list-style: none; }
+.memoryRooms li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--hairline-strong); }
+.memoryRooms li:last-child { border-bottom: 1px solid var(--hairline-strong); }
+.memoryRooms h3 { font-size: 1.1rem; font-weight: 700; overflow-wrap: anywhere; }
+.memoryRooms p { grid-column: 1; }
+.memoryRooms a { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--ink); text-underline-offset: 3px; }
+.memoryNever { gap: 12px; }
+.memoryNever li { max-width: 58ch; line-height: 1.5; }
+
+@media (max-width: 860px) {
+  .memory { grid-template-columns: minmax(0, 1fr); grid-template-areas: "back" "head" "studigo" "list"; grid-template-rows: none; gap: 14px; }
+  .memoryStudigo { position: static; width: min(100%, 320px); justify-self: center; gap: 12px; }
+  .memoryStudigo .stageScreen { height: 220px; }
+  .memoryStudigo > p { min-height: 0; margin-bottom: 14px; }
+}
+@media (max-width: 700px) {
+  .hello { padding: 18px 20px; }
+  .hello::before { left: 50%; top: -9px; border-radius: 5px 0 0; box-shadow: inset 1px 1px 0 var(--hairline-strong); transform: translateX(-50%) rotate(45deg); }
+}
+@media (max-width: 480px) {
+  .memoryRooms li { grid-template-columns: minmax(0, 1fr); }
+  .memoryRooms a { grid-column: 1; grid-row: auto; justify-self: start; }
+}

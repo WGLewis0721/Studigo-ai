@@ -16,9 +16,9 @@ function readRaw(roomId: string): string {
   }
 }
 
-function parseRaw(raw: string): CompanionPrefs {
+function parseRaw(raw: string, talk: boolean): CompanionPrefs {
   const at = raw.lastIndexOf(SEPARATOR);
-  return at < 0 ? parsePrefs(raw) : parsePrefs(raw.slice(0, at), raw.slice(at + SEPARATOR.length));
+  return at < 0 ? parsePrefs(raw, null, talk) : parsePrefs(raw.slice(0, at), raw.slice(at + SEPARATOR.length), talk);
 }
 
 function subscribe(notify: () => void) {
@@ -30,12 +30,36 @@ function subscribe(notify: () => void) {
   };
 }
 
-export function readCompanionPrefs(roomId: string): CompanionPrefs {
-  return parseRaw(readRaw(roomId));
+export function readCompanionPrefs(roomId: string, talk = false): CompanionPrefs {
+  return parseRaw(readRaw(roomId), talk);
+}
+
+/** Only what was chosen in this room, so everything else can still follow the student's account. */
+function chosenHere(roomId: string): Partial<CompanionPrefs> {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(storageKey(roomId)) ?? "null");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Speech was just switched on for every room, so a room's older choice no longer stands in the way. */
+export function forgetRoomSpeech() {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (!key.startsWith("studigo.companion.") || key === SCALE_KEY) continue;
+      const { speech: _, ...rest } = chosenHere(key.slice("studigo.companion.".length));
+      window.localStorage.setItem(key, JSON.stringify(rest));
+    }
+  } catch {
+    /* storage can be blocked; there is nothing saved to forget */
+  }
+  listeners.forEach((notify) => notify());
 }
 
 export function writeCompanionPrefs(roomId: string, patch: Partial<CompanionPrefs>) {
-  const { scale, ...room } = { ...readCompanionPrefs(roomId), ...patch };
+  const { scale, ...room } = { ...chosenHere(roomId), ...patch };
   try {
     window.localStorage.setItem(storageKey(roomId), JSON.stringify(room));
     if (patch.scale !== undefined) window.localStorage.setItem(SCALE_KEY, String(scale));
@@ -51,10 +75,10 @@ export function writeCompanionPrefs(roomId: string, patch: Partial<CompanionPref
  * browser only; his size is saved once for the device. Room Settings and his
  * own card write it; his window reads it.
  */
-export function useCompanionPrefs(roomId: string): [CompanionPrefs, (patch: Partial<CompanionPrefs>) => void] {
+export function useCompanionPrefs(roomId: string, talk = false): [CompanionPrefs, (patch: Partial<CompanionPrefs>) => void] {
   // The snapshot is the saved string, so it is stable between renders.
   const raw = useSyncExternalStore(subscribe, () => readRaw(roomId), () => SEPARATOR);
-  const prefs = useMemo(() => (raw === SEPARATOR ? DEFAULT_PREFS : parseRaw(raw)), [raw]);
+  const prefs = useMemo(() => (raw === SEPARATOR && !talk ? DEFAULT_PREFS : parseRaw(raw, talk)), [raw, talk]);
   const update = useCallback((patch: Partial<CompanionPrefs>) => writeCompanionPrefs(roomId, patch), [roomId]);
   return [prefs, update];
 }

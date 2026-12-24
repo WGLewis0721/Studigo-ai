@@ -1,6 +1,7 @@
 import { guardAiRequest } from "@/lib/ai-admission";
 import { trackAiStreamProducer } from "@/lib/ai-stream-lease";
 import { compileCoachPreferences, directivesForTurn } from "@/lib/coach-preferences";
+import { aboutMe, memoryDirectives, memoryOn } from "@/lib/companion-memory";
 import { readCoachPreferences, readLearnPreferences } from "@/lib/coach-preferences-store";
 import { InteractionConflictError, isInteractionId, persistUserInteraction, recoverCoachConversation } from "@/lib/coach-interaction";
 import type { CoachInteraction } from "@/lib/coach-learning-events";
@@ -167,7 +168,7 @@ async function guardedPost(request: Request) {
   // Stored preferences are authoritative, including after a reload or tab change.
   // No browser-supplied directive text reaches the system prompt: the engine
   // builds the Ask topic scope from the validated topicIds.
-  const directives = directivesForTurn(mode, preferences, [], learnPreferences);
+  const directives = [...directivesForTurn(mode, preferences, [], learnPreferences), ...(await memoryOn() ? memoryDirectives(aboutMe(user)) : [])];
 
   // Coach turns can produce learning evidence, so they require a stable
   // interaction ID: the persisted user message's own ID. Exact retries reuse

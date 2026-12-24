@@ -35,6 +35,8 @@ export type CompanionHandle = {
   listening(on: boolean): void;
   read(text: string, rate: number): Reader | null;
   hint(offer: HintOffer | null): void;
+  /** One line of his own. Said only when speech is on, and long enough to read. */
+  tell(line: string): void;
   setTone(tone: string): void;
   setPrefs(prefs: CompanionPrefs): void;
   destroy(): void;
@@ -424,14 +426,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   /* ---------- speech and particles ---------- */
   let sayTimer = 0;
   /** Only ever speaks when the learner has switched speech on for this room. */
-  function say(lines: readonly string[]) {
+  function say(lines: readonly string[], ms?: number) {
     if (live || !prefs.speech || rt.mode !== "window") return;
-    caption(pick(lines));
+    caption(pick(lines), ms);
   }
-  function caption(text: string) {
+  function caption(text: string, ms = Math.max(2900, 1200 + text.length * 70)) {
     bubble.textContent = text;
     bubble.hidden = true; void bubble.offsetWidth; bubble.hidden = false;
-    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, Math.max(2900, 1200 + text.length * 70));
+    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, ms);
   }
   function burst(kind: keyof typeof FX_COLORS, count: number) {
     if (reduced && kind !== "zzz") count = Math.min(count, 2);
@@ -932,6 +934,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       hintKey.hidden = !next;
       if (next) hintKey.querySelector(".cmpHintLabel")!.textContent = next.label;
       el.toggleAttribute("data-hint", Boolean(next));
+    },
+    tell(line) {
+      if (dead || rt.mode !== "window" || rt.autoSeated || rt.thinking) return;
+      activity();
+      const ms = 2500 + line.length * 70;
+      if (live) { live.smile(); if (prefs.speech) caption(line, ms); return; }
+      react("celebrate", 1300);
+      say([line], ms);
     },
     setTone(tone) {
       if (el.dataset.tone !== tone) {

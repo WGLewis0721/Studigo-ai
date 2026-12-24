@@ -13,7 +13,7 @@ const topic = (id: string, order: number, own = false): Topic => ({
   status: "not_started", last_practiced_at: null, learner_edited: false,
   canonical: { profile: { stage: "unseen", assisted: fact(false), independent: fact(own), retained: fact(false), transfer: fact(false), needsCheck: false, checkAt: null, lastPracticedAt: null } as LearnerProfile } as Topic["canonical"]
 });
-const next = (over: Partial<HomeNext>): HomeNext => ({ roomId: "room-1", title: "Civics", line: "", heading: "", note: "", progress: null, mode: "quiz", ...over });
+const next = (over: Partial<HomeNext>): HomeNext => ({ roomId: "room-1", title: "Civics", line: "", testAhead: false, heading: "", note: "", progress: null, mode: "quiz", ...over });
 
 test("the trail follows the class order, and a topic done alone wears its gem", () => {
   const b = topic("b", 2), map = playClass(room(), [b, topic("a", 1, true)], next({ mode: "learn", topic: b }), NOW);

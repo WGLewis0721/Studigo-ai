@@ -84,7 +84,7 @@ test("Coach and Learn keep separate visible conversation histories", () => {
   assert.match(coachPanel, /const messages = messagesByMode\[chatMode\]/);
   assert.match(coachPanel, /const priorHistory = messagesByMode\[messageMode\]/);
   assert.match(coachPanel, /\[messageMode\]: \[\s*\.\.\.current\[messageMode\]/);
-  assert.match(coachPanel, /learn: \[\n\s*\.\.\.current\.learn/);
+  assert.match(coachPanel, /\[mode\]: \[\n\s*\.\.\.current\[mode\]/);
   assert.ok(!coachPanel.includes("const [messages, setMessages] = useState<Message[]>([])"));
 });
 

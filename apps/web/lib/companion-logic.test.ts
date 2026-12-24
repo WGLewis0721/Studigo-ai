@@ -57,6 +57,13 @@ test("saved preferences fall back field by field", () => {
   assert.deepEqual(parsePrefs('{"dock":"tl"}'), { ...DEFAULT_PREFS, dock: "tl" });
 });
 
+test("speech switched on for every room holds until a room says otherwise", () => {
+  for (const raw of [null, "{}", '{"dock":"tl"}', "not json"]) assert.equal(parsePrefs(raw, null, true).speech, true, String(raw));
+  assert.equal(parsePrefs('{"speech":false}', null, true).speech, false);
+  assert.equal(parsePrefs('{"speech":"yes"}', null, true).speech, false);
+  assert.equal(parsePrefs('{"speech":true}', null, false).speech, true);
+});
+
 test("his size is saved for the device, kept within bounds, and a bad value means the default", () => {
   assert.equal(parsePrefs(null, "1.5").scale, 1.5);
   assert.equal(parsePrefs('{"speech":true}', "2").scale, 2);

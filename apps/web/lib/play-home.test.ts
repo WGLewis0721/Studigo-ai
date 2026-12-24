@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { HomeNext } from "./home-next";
-import { homeLine, homeMood, homePlay, type HomeMood } from "./play-home";
+import { homeHello, homeLine, homeMood, homePlay, type HomeMood } from "./play-home";
 
 const NOW = Date.parse("2026-03-10T15:00:00Z");
 const room = (test_date: string | null = null, document_count = 0) => ({ document_count, id: "room-1", title: "Civics", test_date, updated_at: "2026-03-01T00:00:00Z" });
-const next = (mode: HomeNext["mode"]): HomeNext => ({ roomId: "room-1", title: "Civics", line: "", heading: "", note: "", progress: null, mode });
+const next = (mode: HomeNext["mode"]): HomeNext => ({ roomId: "room-1", title: "Civics", line: "", testAhead: false, heading: "", note: "", progress: null, mode });
 const topic = (over = {}) => ({ id: "topic-1", title: "Separation of powers", needsCheck: false, started: false, ...over });
 
 test("the mood follows what is saved, and the test date comes first", () => {
@@ -41,10 +41,35 @@ test("one key, and it goes somewhere real", () => {
 });
 
 test("he never scolds, hurries, or counts days away", () => {
-  const moods: HomeMood[] = ["empty", "resting", "testToday", "testTomorrow", "slipped", "fresh", "again", "unread"];
+  const moods: HomeMood[] = ["empty", "resting", "testToday", "testTomorrow", "slipped", "buildsUp", "fresh", "again", "unread"];
   for (const mood of moods) for (let day = 0; day < 6; day += 1) {
-    const line = homeLine(mood, "Fractions", "r", day * 86_400_000);
+    const line = homeLine(mood, "Fractions", "r", day * 86_400_000, "Ratios");
     assert.doesNotMatch(line, /hurry|quick|fast|late|lazy|streak|missed you|disappoint|should have|percent|%|—/i, line);
     assert.ok(line.length <= 90, line);
   }
+});
+
+test("when a stuck topic is built on this one, he says what it is for", () => {
+  const helped = topic({ started: true, helps: "Checks and balances" });
+  assert.equal(homeMood(room(), next("quiz"), helped, NOW), "buildsUp");
+  assert.equal(homeMood(room(), next("quiz"), { ...helped, needsCheck: true }, NOW), "slipped");
+  for (let day = 0; day < 3; day += 1) {
+    const { line, go } = homePlay(room(), next("quiz"), helped, NOW + day * 86_400_000);
+    assert.match(line, /Separation of powers/); assert.match(line, /Checks and balances/);
+    assert.match(go.href, /topic=topic-1/);
+  }
+  const long = homePlay(room(), next("quiz"), { ...helped, helps: "How the three branches of government check one another" }, NOW).line;
+  assert.ok(!long.includes("three branches"));
+});
+
+test("he opens the day with a name and good news, and never hides why something matters", () => {
+  const now = new Date(2026, 2, 11, 9), yesterday = new Date(2026, 2, 10, 16).toISOString();
+  const own = { topicId: "t", topic: "Adding fractions", kind: "own", at: yesterday, checkDue: false } as const;
+  const hello = (mood: HomeMood, recall: Parameters<typeof homeHello>[3], name: string | null = "Maya") => homeHello("The line.", mood, name, recall, now);
+  assert.equal(hello("fresh", own), "Maya! Yesterday you got Adding fractions right all on your own.");
+  assert.equal(hello("again", own, null), "Yesterday you got Adding fractions right all on your own.");
+  for (const mood of ["slipped", "buildsUp", "testToday", "testTomorrow", "empty", "unread"] as const) assert.equal(hello(mood, own), "Maya! The line.");
+  assert.equal(hello("fresh", { ...own, kind: "slipped" }), "Maya! The line.");
+  assert.equal(hello("fresh", { ...own, at: now.toISOString() }), "Maya! The line.");
+  assert.equal(hello("fresh", null, null), "The line.");
 });

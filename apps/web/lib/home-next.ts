@@ -35,6 +35,8 @@ export type HomeNext = {
   title: string;
   /** Studigo's one line about the test date. */
   line: string;
+  /** There is a test date and it has not passed. */
+  testAhead: boolean;
   /** The heading of the next-up card. */
   heading: string;
   note: string;
@@ -44,6 +46,8 @@ export type HomeNext = {
   mode: "learn" | "quiz" | "cards" | "materials";
   /** The topic the heading is about. Null when there is nothing to review. */
   topic?: Topic | null;
+  /** The topic this one is being done for, when a stuck topic is built on it. */
+  helps?: string | null;
   /** A saved Learn reading. Absent unless that room has an unfinished mission. */
   door?: MissionDoor | null;
 };
@@ -84,7 +88,8 @@ export function buildHomeNext(
   /** Every topic was done alone and is waiting for its memory check. */
   resting = false
 ): HomeNext {
-  const base = { roomId: room.id, title: room.title, line: testLine(daysUntil(room.test_date, now)), progress: progressLine(readiness) };
+  const days = daysUntil(room.test_date, now);
+  const base = { roomId: room.id, title: room.title, line: testLine(days), testAhead: days !== null && days >= 0, progress: progressLine(readiness) };
   if (!readiness.topicCount) {
     return { ...base, heading: "Add your study guide", note: "Studigo teaches only from what you add. Topics appear once it has read the guide.", mode: "materials" };
   }
@@ -95,5 +100,5 @@ export function buildHomeNext(
   if (!first) {
     return { ...base, heading: readiness.masteredCount===readiness.topicCount?"Everything here is strong":"Choose a topic to review", note: "No review priority is available. Choose a quiz topic, or check your current materials.", mode: "quiz" };
   }
-  return { ...base, heading: first.topic.title, note: first.reasons[0] ?? `${first.label}. Practice it next.`, mode: first.recommendation, topic: first.topic };
+  return { ...base, heading: first.topic.title, note: first.reasons[0] ?? `${first.label}. Practice it next.`, mode: first.recommendation, topic: first.topic, ...(first.step?.why === "build_first" && first.step.helps ? { helps: first.step.helps } : {}) };
 }

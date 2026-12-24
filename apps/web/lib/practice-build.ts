@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GeneratedQuestion, QuestionKind, RetrievedChunk } from "@studigo/ai";
+import { levelOf } from "@studigo/learning";
 import { relatedProblem } from "@studigo/math";
 import { topicForProblem, type MaterialReader } from "./math-material";
 import { answerable, mathQuestion, modelMathVerdict, practiceLike, problemAsked, type MathQuestion } from "./math-practice";
@@ -139,7 +140,7 @@ export async function questionWriter(args: {
     const written = await buildPracticeQuestionSet({
       chunks, topicTitle: topic.title, objective: topic.objective ?? undefined, count, accept, allowRepeats: true,
       priorPrompts: args.history.prompts.filter((entry) => entry.topicId === topic.id).slice(0, 40).reverse().map((entry) => entry.prompt),
-      ...(kinds ? { kinds } : {}), ...(args.generate ? { generate: args.generate } : {})
+      ...(kinds ? { kinds } : {}), ...(topic.canonical?.loop ? { level: levelOf(topic.canonical.loop.chance) } : {}), ...(args.generate ? { generate: args.generate } : {})
     });
     return written.map((question) => ({
       topic_id: topic.id, kind: question.kind, prompt: question.prompt, choices: question.choices, correct_choice: question.correctChoice,

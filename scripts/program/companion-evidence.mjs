@@ -171,7 +171,7 @@ await studentRun({
   report.game.after = (await words())[0];
   check('Game: poke him and he says something, and then goes back to what matters', () => { assert.notEqual(report.game.poked, calm); assert.equal(report.game.after, calm); });
 
-  await page.locator('.pHome .pIsles a[href*="/rooms/"], .pHome a[href*="/rooms/"]').first().click();
+  await page.locator('.pHome .pIsle:not([data-new])').first().click();
   await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
   await alive();
   await inGame('map');

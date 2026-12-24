@@ -4,6 +4,8 @@ import "./companion.css";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type RefObject } from "react";
 import type { CompanionEvent } from "@/lib/companion-logic";
 import { readCompanionPrefs, useCompanionPrefs } from "@/lib/companion-prefs";
+import Link from "next/link";
+import { useAboutMe } from "@/components/memory/about-me";
 import { createCompanion, type CompanionHandle, type HintOffer, type Reader } from "./engine";
 
 /** Set on Home when a room is opened, so he lands in his window instead of just appearing. */
@@ -19,9 +21,11 @@ type CompanionApi = {
   read(text: string, rate: number): Reader | null;
   /** The hint the page has right now, offered from his card. */
   hint(offer: HintOffer | null): void;
+  /** One line of his own. Said only when speech is on. */
+  tell(line: string): void;
 };
 
-const SILENT: CompanionApi = { event() {}, thinking() {}, listening() {}, read: () => null, hint() {} };
+const SILENT: CompanionApi = { event() {}, thinking() {}, listening() {}, read: () => null, hint() {}, tell() {} };
 export const CompanionContext = createContext<CompanionApi>(SILENT);
 
 /** For the room's panels. Outside a room (or if his window failed to start) the calls do nothing. */
@@ -67,14 +71,15 @@ export function useCompanionWindow({ roomId, workspaceRef, tone, live = false }:
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const handle = useRef<CompanionHandle | null>(null);
-  const latest = useRef({ tone });
+  const latest = useRef({ tone, talk: false });
   // Read once per visit to the room, not once per effect run (React runs effects twice in development).
   const arriving = useRef<boolean | null>(null);
   /** What a panel said before he was there to hear it: panels mount first. */
   const offered = useRef<HintOffer | null>(null);
-  const [prefs, updatePrefs] = useCompanionPrefs(roomId);
+  const talk = useAboutMe()?.talk ?? false;
+  const [prefs, updatePrefs] = useCompanionPrefs(roomId, talk);
 
-  useEffect(() => { latest.current = { tone }; });
+  useEffect(() => { latest.current = { tone, talk }; });
 
   /** He is an extra. If anything in his window throws, he is switched off and the room carries on. */
   const safely = useCallback((use: (companion: CompanionHandle) => void) => {
@@ -102,7 +107,7 @@ export function useCompanionWindow({ roomId, workspaceRef, tone, live = false }:
       } catch { /* storage is optional */ }
     }
     try {
-      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId), onPrefs: updatePrefs, arriving: arriving.current, live, room: roomId });
+      const created = createCompanion(workspace, host, { prefs: readCompanionPrefs(roomId, latest.current.talk), onPrefs: updatePrefs, arriving: arriving.current, live, room: roomId });
       created.setTone(latest.current.tone);
       created.hint(offered.current);
       handle.current = created;
@@ -131,7 +136,8 @@ export function useCompanionWindow({ roomId, workspaceRef, tone, live = false }:
       safely((companion) => { reader = companion.read(text, rate); });
       return reader;
     },
-    hint(offer) { offered.current = offer; safely((companion) => companion.hint(offer)); }
+    hint(offer) { offered.current = offer; safely((companion) => companion.hint(offer)); },
+    tell: (line) => safely((companion) => companion.tell(line))
   }), [safely]);
 
   return { hostRef, api };
@@ -139,7 +145,8 @@ export function useCompanionWindow({ roomId, workspaceRef, tone, live = false }:
 
 /** Room Settings: how Studigo behaves in this room. Applies at once, like the room color. */
 export function RoomCompanionSettings({ roomId, live = false }: { roomId: string; live?: boolean }) {
-  const [prefs, update] = useCompanionPrefs(roomId);
+  const about = useAboutMe();
+  const [prefs, update] = useCompanionPrefs(roomId, about?.talk);
   return (
     <div className="companionSettings">
       <span className="tinyLabel">STUDIGO IN THIS ROOM</span>
@@ -163,6 +170,7 @@ export function RoomCompanionSettings({ roomId, live = false }: { roomId: string
         <small>{live ? "He sits beside every page of this room. Off keeps him in his seat." : "He sits in a corner of every page of this room. Off keeps him in his seat."}</small>
         <input type="checkbox" checked={!prefs.seated} onChange={(event) => update({ seated: !event.target.checked })} />
       </label>
+      {about && <Link className="companionMemory" href="/app/memory">What Studigo remembers about you</Link>}
     </div>
   );
 }

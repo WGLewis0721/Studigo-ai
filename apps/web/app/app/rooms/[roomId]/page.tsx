@@ -11,6 +11,7 @@ import { BagScreen, ClassMapScreen, LessonScreen, QuizScreen } from "@/component
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 import { programFlag } from "@/lib/program-flags";
+import { memoryOn, recallRoom } from "@/lib/companion-memory";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,7 @@ export default async function RoomPage({
     loadStudyEvidence(roomId)
   ]);
 
+  const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
   if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
   if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} />;
@@ -76,6 +78,7 @@ export default async function RoomPage({
       topics={topics}
       readiness={readiness}
       initialMode={mode}
+      recall={recall}
       initialTopicId={topics.some((item) => item.id === topic) ? topic : undefined}
       openSettings={settings === "1"}
       play={play}

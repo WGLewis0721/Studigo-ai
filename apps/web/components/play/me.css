@@ -1,0 +1,17 @@
+/* About me: a name, three picks, and what he remembers. The sky, the tablet and the field come from first-class.css. */
+.pMe .pMeName { display: grid; gap: 8px; }
+.pMe :is(.pMeName label, .pMeLikes legend, .pMeDid h2) { margin: 0; padding: 0; font: 800 1.12rem/1.25 var(--display); color: var(--plum-ink); }
+.pMe .pMeName > div { display: flex; gap: 10px; align-items: center; }
+.pMe .pMeName .pFirstField { flex: 1 1 auto; min-width: 0; }
+.pMe .pMeLikes { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pMe .pMeLikes > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.pMe .pMeLikes .pKey { font-size: .98rem; padding: 4px 8px; }
+@media (min-width: 560px) { .pMe .pMeLikes > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pMe .pMeDid { display: grid; gap: 8px; }
+.pMe .pMeDid ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pMe .pMeDid li { padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px rgba(74, 44, 128, .22); font: 500 1rem/1.4 var(--sans); color: var(--plum-ink); }
+.pMe .pMeDid b { display: block; font: 800 1rem/1.3 var(--display); }
+.pMe .pMeSmall { margin: 0; font: 500 .95rem/1.45 var(--sans); color: var(--plum-ink); }
+.pMe .pMeWipe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pMe .pMeWipe p { flex: 1 1 100%; margin: 0; font: 700 1rem/1.35 var(--sans); color: var(--plum-ink); }
+.pMe .pMeForget { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--plum-ink); font: 700 1rem/1.2 var(--sans); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }

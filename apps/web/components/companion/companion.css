@@ -269,6 +269,7 @@
 /* Room Settings: the same two switches, where the room's other choices live. */
 .companionSettings { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hairline); }
 .companionSettings .cmpToggle { min-height: 44px; }
+.companionMemory { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--ink); text-underline-offset: 3px; }
 .companionSettings .cmpToggle b { font-size: .92rem; }
 .companionSettings .cmpToggle small { font-size: .8rem; }
 .companionSettings .cmpToggle input { width: 48px; height: 30px; }

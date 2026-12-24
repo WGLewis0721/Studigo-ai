@@ -225,16 +225,19 @@ export type CompanionPrefs = {
 export const DEFAULT_PREFS: CompanionPrefs = { speech: false, sound: false, calm: false, small: false, seated: false, tuck: true, dock: "br", scale: 1 };
 const DOCKS: readonly string[] = ["br", "bl", "tr", "tl"];
 
-/** Reads saved preferences. Anything missing or malformed falls back to the default, so speech and sound can only be on if they were saved on. */
-export function parsePrefs(raw: string | null | undefined, savedScale?: string | null): CompanionPrefs {
+/**
+ * Reads saved preferences. Anything missing or malformed falls back to the default, so sound can only be on if it was saved on, and speech too:
+ * for this room, or for every room (`talk`) when this room has no choice of its own.
+ */
+export function parsePrefs(raw: string | null | undefined, savedScale?: string | null, talk = false): CompanionPrefs {
   const scale = savedScale ? clampScale(savedScale) : DEFAULT_PREFS.scale;
-  const base = scale === DEFAULT_PREFS.scale ? DEFAULT_PREFS : { ...DEFAULT_PREFS, scale };
+  const base = scale === DEFAULT_PREFS.scale && !talk ? DEFAULT_PREFS : { ...DEFAULT_PREFS, speech: talk, scale };
   if (!raw) return base;
   try {
     const value = JSON.parse(raw) as Partial<Record<keyof CompanionPrefs, unknown>> | null;
     if (!value || typeof value !== "object") return base;
     return {
-      speech: value.speech === true,
+      speech: value.speech === undefined ? talk : value.speech === true,
       sound: value.sound === true,
       calm: value.calm === true,
       small: value.small === true,

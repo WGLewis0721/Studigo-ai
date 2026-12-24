@@ -22,6 +22,8 @@ Slice E, part 3: the grown-up area. It is on `feat/grown-ups`, behind `STUDIGO_G
 
 Slice E, part 4: the child's side as a game. Home is Studigo's island, a class is a trail of topics, and a lesson or a quiz fills the screen. It is on `feat/play-first`, behind `STUDIGO_PLAY_FIRST`. No migration. The closet, finds and outfits wait on `feat/play-closet` for the rewards ledger (#300) and for gear that sits on his body in 3D.
 
+Slice E, the learning loop: a map of which topics build on which, a small recall network, and one rule for what comes next. It is on `feat/learning-loop`, behind `STUDIGO_LEARNING_LOOP`. No migration. The network is trained on simulated students until there are real records.
+
 ## Next slice
 
 The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.
@@ -72,6 +74,11 @@ What that means for every slice:
 | #278, #280, #284 | pytest, markdown-it-py and mammoth updates |
 | #287 | Two live faults in Guided Learn: a changed or short page locked a student out of every other topic, and a question could offer a heading or a second true answer as an option |
 | #274 | `packages/math`, the deterministic math engine |
+| #298 | A live fault: a chat a student had already seen could vanish on reload |
+| #297 | Animation reconciliation and the runtime decision, by the animation session |
+| #289, #291, #292 | Python dependency updates for `services/retrieval` |
+| #275 | The math Coach. Off in production |
+| #285 | Reading math from a student's files. Off in production |
 
 ## Closed PRs
 
@@ -81,16 +88,17 @@ What that means for every slice:
 | #95 | `@types/node` 26 does not match the Node 22 engine |
 | #201, #202 | Superseded by the current `AGENTS.md` and `ENGINEERING.md` |
 | #86 | Replaced by #277 |
+| #290 | scipy 1.18 needs numpy 2, and the lock file pins numpy 1.26 |
 | #87, #88, #91, #94, #279, #281, #282, #283 | Version bumps this repo cannot use yet, or already covered |
 | #145, #149, #151, #152, #196, #237 | Phase 3 work that later merges replaced. Each has a comment naming what replaced it |
 
 ## Open PRs from this run
 
-- #275: the math Coach.
-- #285: reading math from a student's files, stacked on #275.
-- #286: Guided Learn through a whole guide, stacked on #285.
+- #286: Guided Learn through a whole guide.
 - #296: practice that remembers, stacked on #286.
 - #299: one learner profile, stacked on #296.
+- #300: things to win for Studigo, and the ledger the games will share. **Held:** production needs `20261222130000_reward_ledger.sql` first.
+- Companion memory, stacked on #299.
 - #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
@@ -99,6 +107,7 @@ What that means for every slice:
 
 ## Waiting on William
 
+- **Production has no database.** On 2026-12-22 the Supabase project "Studigo" was paused (`INACTIVE`), so nobody can sign in, although `/login` still loads. Restore it in the Supabase dashboard. The program does not touch production data, so it was left as it is.
 - Run `vercel login` on this machine, so the program can refresh the model token.
 - Two migration files share the version `20261015010000` (`learn_mission_cursor` and `release_finished_ai_holds`). The Supabase CLI cannot apply both. Renaming one needs a check of what production has recorded, so it is left alone.
 - Give Vercel previews their own Supabase project or branch. Until then no signed-in testing can happen on a preview.
@@ -109,14 +118,14 @@ What that means for every slice:
 
 | # | Outcome | Before the run | Now |
 |---|---|---|---|
-| 1 | Mathematics engine | Single-digit arithmetic pictures | Merged (`packages/math`). Coach, uploads and practice use it (in review, off in production) |
-| 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (in review, off in production) |
-| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (in review, off in production) |
+| 1 | Mathematics engine | Single-digit arithmetic pictures | Merged (`packages/math`). Coach and uploads use it (merged, off in production). Practice does too (in review) |
+| 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (merged, off in production) |
+| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (merged, off in production) |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (in review, off in production) |
 | 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math. Math questions are written and graded by the engine (in review, off in production) |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart, and every screen reads it. Progress shows stamps a student earned (in review, off in production) |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |
-| 8 | Personalized companion | Per-user Coach preferences only | Unchanged |
+| 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (in review, off in production) |
 | 9 | Customization and progression | Not built | Unchanged |
 | 10 | Games | Out of scope | Out of scope |
 | 11 | Ecosystem ledger | Not built | Unchanged |
