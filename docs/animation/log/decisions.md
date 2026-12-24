@@ -4,6 +4,7 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | What he wears is a solid object fitted to his own head by a script, carried by a bone and drawn by the same renderer. Nothing is laid over a picture of him | William: "the items need to actually be on his body. Not layered on top". One shape takes every color, pattern and material | A piece that cannot be fitted to his skin this way |
 | 2026-12-24 | While he talks, his mouth belongs to the words, corners included, and his brows, cheeks and lids carry the feeling | William: the corners were "pinned" in "a permanent upward position", and "expression is also driven by the eyebrows and cheeks". Measured in a grin: from "ee" to "ah" the corners now travel over twice as far, and drop to less than half as high on "ah" | A sound that reads wrong in a clip |
 | 2026-12-24 | Speech is judged by lip reading, blind, on still pictures | The first test caught what measuring the corners had missed: "f", "s" and "ee" were guesses, 10 of 14 right, and the lips creased the cheeks on "oh". After new lips, teeth and tongue, a second reviewer named 14 of 14 and found the corners moving. "F" was sharpened again after that | A child or teacher who cannot follow his mouth |
 | 2026-12-24 | No eyelashes and no dark lash line, in 3D or in the drawings. Bold brows carry the attitude instead | William: "remove the eyelashes. Makes him look like a girl." His word wins over the film | William |

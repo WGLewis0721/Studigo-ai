@@ -224,6 +224,74 @@ void main() {
   frag = vec4(display(mix(c, vec3(0.6 + 0.5 * vShade), big) + small * 0.55), 1.0);
 }`;
 
+/** Something he wears, carried by one bone. */
+export const GEAR_VS = /* glsl */ `#version 300 es
+precision highp float;
+layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec2 uv; layout(location=3) in vec4 make;
+/** pushed: the line it turns about (height, depth) and where it starts and ends giving. push: how far it turns. */
+uniform mat4 camera; uniform vec4 head[3], box, pushed; uniform float push;
+out vec3 vNormal, vWorld, vRest; out vec2 vUv, vMake;
+void main() {
+  vec4 p = vec4(position * box.w + box.xyz, 1.0);
+  vRest = p.xyz;
+  float a = push * smoothstep(pushed.z, pushed.w, p.z), c = cos(a), s = sin(a);
+  mat2 turn = mat2(c, -s, s, c);
+  p.yz = turn * (p.yz - pushed.xy) + pushed.xy;
+  vec3 n = vec3(normal.x, turn * normal.yz);
+  vWorld = vec3(dot(head[0], p), dot(head[1], p), dot(head[2], p));
+  vNormal = vec3(dot(head[0].xyz, n), dot(head[1].xyz, n), dot(head[2].xyz, n));
+  vUv = uv; vMake = vec2(make.r, make.g * 12.75);
+  gl_Position = camera * vec4(vWorld, 1.0);
+}`;
+/** One solid shape in any skin: three colours, a second colour in a pattern, and what it is made of. */
+export const GEAR_FS = /* glsl */ `#version 300 es
+${LIGHT}${SHADOW}${PORES}
+in vec3 vNormal, vWorld, vRest; in vec2 vUv, vMake;
+uniform vec3 eye, main_, second, trim, detail; uniform sampler2D pattern;
+/** roughness, metal, light of its own, rainbow. And how coarse its surface is. */
+uniform vec4 finish; uniform float grain;
+out vec4 frag;
+void main() {
+  int made = int(vMake.y + 0.5);
+  vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal), v = normalize(eye - vWorld);
+  float sun = sunOn(vWorld, n), sky = vMake.x, nv = max(dot(n, v), 0.0), glow = 0.0;
+  Stuff s;
+  if (made == 0 || made == 5) {
+    vec2 at = made == 5 ? vec2(vUv.x, vUv.y * 0.74) : vUv;
+    vec3 colour = mix(main_, second, texture(pattern, at * 0.3).r);
+    float rough = finish.x, metal = finish.y, h = bumps(vRest * 420.0) * 0.00035 * (0.5 + grain * 3.0) + bumps(vRest * 90.0) * 0.0016 * grain, close = 1.0 - smoothstep(0.35, 0.9, length(fwidth(vRest * 420.0)) * 0.5);
+    if (made == 5) {
+      // a row of stitches inside each edge
+      float edge = abs(vUv.y * 2.0 - 1.0), row = smoothstep(0.075, 0.045, abs(edge - 0.6)), dash = smoothstep(0.34, 0.26, abs(fract(vUv.x * 5.5) - 0.5)), sewn = row * dash * (1.0 - smoothstep(0.3, 0.9, fwidth(vUv.x * 5.5)));
+      h += sewn * 0.0007 - row * (1.0 - dash) * 0.0003;
+      colour = mix(colour, mix(colour, vec3(1.0, 0.93, 0.8), 0.72), sewn); rough = mix(rough, 0.6, sewn); metal *= 1.0 - sewn;
+    }
+    n = tilted(n, slope(h) * close, vWorld); glow = finish.z;
+    s = Stuff(colour, 0.25 * (1.0 - metal), rough, metal, 0.35 * (1.0 - rough), 0.0);
+  } else if (made == 1) s = Stuff(trim, 0.12, mix(0.34, finish.x, 0.35), 0.35 * finish.y, 0.6, 0.0);
+  else if (made == 3) { n = tilted(n, slope(bumps(vRest * 300.0) * 0.0006), vWorld); s = Stuff(trim * 0.22 + 0.012, 0.3, 0.86, 0.0, 0.0, 0.0); }
+  else if (made == 4) s = Stuff(vec3(0.83, 0.55, 0.17), 0.0, 0.28, 0.9, 0.0, 0.0);
+  else {
+    // glass: deep at the top, lit from below where light gathers, with the room on its face
+    vec3 r = reflect(-v, n); float f = 0.05 + 0.95 * pow(1.0 - nv, 5.0), out_ = 1.0 - clamp(vUv.y / 1.36, 0.0, 1.0);
+    vec2 at = vec2(cos(vUv.x * 6.2831853) * sign(vRest.x), sin(vUv.x * 6.2831853)) * out_;
+    float gather = smoothstep(-0.15, 0.95, dot(at, vec2(-0.55, -0.83)));
+    vec3 c = detail * (0.3 + 0.95 * gather + 0.25 * (1.0 - out_ * out_)) * mix(0.35, 1.0, smoothstep(1.0, 0.82, out_)) * (0.6 + 0.6 * sun) * mix(0.75, 1.0, sky);
+    // the window by the key light lies across the glass in two bars, and slides as he turns
+    float slide = dot(at, vec2(0.5, 0.866)) - 0.22 * dot(v, vec3(0.5, 0.2, 0.84)) + 0.1, wide = max(fwidth(slide), 0.012), inside = smoothstep(0.86, 0.8, out_);
+    float bars = smoothstep(0.2 - wide, 0.2 + wide, slide) * smoothstep(0.42 + wide, 0.42 - wide, slide) + 0.7 * smoothstep(0.49 - wide, 0.49 + wide, slide) * smoothstep(0.55 + wide, 0.55 - wide, slide);
+    c += (detail * 0.35 + 0.42) * bars * inside * mix(0.35, 1.0, sun);
+    c += air(r, 0.05) * (0.1 + f) * mix(0.5, 1.0, sun) * sky;
+    c += pow(max(dot(r, KEY), 0.0), 260.0) * 2.6 * sun * SUN;
+    vec3 to = fire.xyz - vWorld; c += vec3(2.3, 0.88, 0.2) * fire.w * pow(max(dot(r, normalize(to)), 0.0), 30.0) * 0.5;
+    frag = vec4(display(c), 1.0); return;
+  }
+  vec3 c = lit(s, n, v, vWorld, sky, sun);
+  c += finish.w * float(made == 0 || made == 5) * (0.5 + 0.5 * cos(6.2832 * (nv * 1.6 + vRest.y * 3.0 + vec3(0.0, 0.33, 0.67)))) * (0.25 + 0.75 * pow(1.0 - nv, 1.5)) * sky * 0.6;
+  c = mix(c, s.colour * 1.15, glow);
+  frag = vec4(display(c), 1.0);
+}`;
+
 export const GROUND_VS = /* glsl */ `#version 300 es
 layout(location=0) in vec2 corner; uniform mat4 camera; uniform vec4 spot; out vec2 vAt;
 void main() { vAt = spot.xy + vec2(-0.22, -0.3) + corner * vec2(1.5, 1.45); gl_Position = camera * vec4(vAt.x, 0.0, vAt.y, 1.0); }`;

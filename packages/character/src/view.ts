@@ -3,7 +3,7 @@ import { EYE, FaceSolver } from "./face.ts";
 import { decodeFace } from "./face-data.ts";
 import { readGlb, type GlbMesh } from "./glb.ts";
 import { BONES, RigPose, boneIndex } from "./rig.ts";
-import { BODY_FS, BODY_VS, EYE_FS, EYE_VS, FACE_FS, FACE_VS, FIRE, FIRE_FS, FIRE_VS, GROUND_FS, GROUND_VS, SHADE_BODY, SHADE_FACE } from "./shaders.ts";
+import { BODY_FS, BODY_VS, EYE_FS, EYE_VS, FACE_FS, FACE_VS, FIRE, FIRE_FS, FIRE_VS, GEAR_FS, GEAR_VS, GROUND_FS, GROUND_VS, SHADE_BODY, SHADE_FACE } from "./shaders.ts";
 
 /**
  * Draws Studigo with plain WebGL 2, so the same view runs on a web canvas, in
@@ -20,6 +20,15 @@ export const bodyImages = (body: ArrayBuffer) => {
   return images;
 };
 
+/** How a piece is coloured and what it is made of. One shape takes any of these, so a new look never needs a new shape. */
+export interface GearSkin {
+  main: string; second: string; trim: string; detail: string;
+  /** How much of `second` shows at a point, 0 to 1. Both numbers run 0 to 1 across the pattern. */
+  pattern?: (u: number, v: number) => number;
+  finish?: { rough?: number; metal?: number; glow?: number; rainbow?: number; grain?: number };
+}
+interface Gear { mesh: GlbMesh; bone: number; array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; pattern: WebGLTexture; colours: Record<"main_" | "second" | "trim" | "detail", Float32Array>; finish: readonly number[]; grain: number }
+
 /** Points along one side of the shadow picture. */
 const SHADE = 1024;
 
@@ -32,9 +41,13 @@ export class CharacterView {
   private readonly body: GlbMesh;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly box: [number, number, number, number];
-  private readonly programs: { body: Program; face: Program; eye: Program; ground: Program; fire: Program; bodyShade: Program; faceShade: Program };
+  private readonly programs: { body: Program; face: Program; eye: Program; gear: Program; ground: Program; fire: Program; bodyShade: Program; faceShade: Program; gearShade: Program };
   private readonly arrays: { body: WebGLVertexArrayObject; face: WebGLVertexArrayObject; eye: WebGLVertexArrayObject; ground: WebGLVertexArrayObject };
-  private readonly live: { position: WebGLBuffer; normal: WebGLBuffer; colour: WebGLBuffer; shade: WebGLBuffer };
+  private readonly live: { position: WebGLBuffer; normal: WebGLBuffer; colour: WebGLBuffer; shade: WebGLBuffer; bodySky: WebGLBuffer; finish: WebGLBuffer };
+  private readonly finish: Float32Array;
+  /** How hard his brows push up, 0 to 1. */
+  private lift = 0;
+  private gear: Gear | null = null;
   private readonly buffers: WebGLBuffer[] = [];
   private readonly pictures: WebGLTexture[];
   private readonly shade: { picture: WebGLTexture; target: WebGLFramebuffer };
@@ -49,18 +62,18 @@ export class CharacterView {
     const { bind } = this.body;
     this.box = [bind[12]! + BONES[0]!.at[0], bind[13]! + BONES[0]!.at[1], bind[14]! + BONES[0]!.at[2], bind[0]!];
     this.face = new FaceSolver(decodeFace(assets.face));
-    this.programs = { body: this.program(BODY_VS, BODY_FS), face: this.program(FACE_VS, FACE_FS), eye: this.program(EYE_VS, EYE_FS), ground: this.program(GROUND_VS, GROUND_FS), fire: this.program(FIRE_VS, FIRE_FS), bodyShade: this.program(BODY_VS, SHADE_BODY), faceShade: this.program(FACE_VS, SHADE_FACE) };
+    this.programs = { body: this.program(BODY_VS, BODY_FS), face: this.program(FACE_VS, FACE_FS), eye: this.program(EYE_VS, EYE_FS), gear: this.program(GEAR_VS, GEAR_FS), ground: this.program(GROUND_VS, GROUND_FS), fire: this.program(FIRE_VS, FIRE_FS), bodyShade: this.program(BODY_VS, SHADE_BODY), faceShade: this.program(FACE_VS, SHADE_FACE), gearShade: this.program(GEAR_VS, SHADE_FACE) };
 
     const a = this.body.attributes, f = this.face;
     const bodyArray = this.array();
-    (["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0"] as const).forEach((name, i) => { const x = a[name]!; this.attribute(i, x.data, x.size, x.type, x.normalized, x.stride); });
+    const [, , , , , bodySky] = (["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0", "COLOR_0"] as const).map((name, i) => { const x = a[name]!; return this.attribute(i, x.data, x.size, x.type, x.normalized, x.stride); });
     this.indices(this.body.index);
     const faceArray = this.array();
     const position = this.attribute(0, f.position, 3, gl.FLOAT, false, 0, gl.DYNAMIC_DRAW), normal = this.attribute(1, f.normal, 3, gl.FLOAT, false, 0, gl.DYNAMIC_DRAW);
     const colour = this.attribute(2, f.colour, 3, gl.FLOAT, false, 0, gl.DYNAMIC_DRAW);
-    const finish = new Float32Array(f.count * 2);
+    const finish = this.finish = new Float32Array(f.count * 2);
     for (let i = 0; i < f.count; i++) { finish[i * 2] = f.gloss[i]!; finish[i * 2 + 1] = f.sky[i]!; }
-    this.attribute(3, finish, 2, gl.FLOAT);
+    const finishBuffer = this.attribute(3, finish, 2, gl.FLOAT);
     this.indices(f.index);
     const eyeArray = this.array();
     this.attribute(0, f.ball.position, 3, gl.FLOAT);
@@ -70,7 +83,7 @@ export class CharacterView {
     this.attribute(0, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2, gl.FLOAT);
     gl.bindVertexArray(null);
     this.arrays = { body: bodyArray, face: faceArray, eye: eyeArray, ground: groundArray };
-    this.live = { position, normal, colour, shade };
+    this.live = { position, normal, colour, shade, bodySky: bodySky!, finish: finishBuffer };
 
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     const sharper = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -89,6 +102,35 @@ export class CharacterView {
     this.shade = this.shadeTarget();
   }
 
+  /** Puts a piece on him, or takes it off. It moves with its bone, shades him where it presses, and throws a shadow. */
+  wear(piece: { data: ArrayBuffer; skin: GearSkin } | null) {
+    const { gl } = this;
+    if (this.gear) { gl.deleteVertexArray(this.gear.array); this.gear.buffers.forEach((b) => gl.deleteBuffer(b)); gl.deleteTexture(this.gear.pattern); this.gear = null; }
+    const sky = this.body.attributes.COLOR_0!.data.slice(), finish = this.finish.slice();
+    if (piece) {
+      const mesh = readGlb(piece.data), { worn } = mesh, at = mesh.attributes, before = this.buffers.length;
+      if (!worn) throw new Error("This file is not something he can wear");
+      if (worn.madeFor[0] !== this.body.attributes.POSITION!.count || worn.madeFor[1] !== this.face.count) throw new Error("This piece was fitted to an older body. Build it again");
+      const stride = this.body.attributes.COLOR_0!.stride;
+      for (let i = 0; i < worn.shade.body.length; i += 2) sky[worn.shade.body[i]! * stride]! *= worn.shade.body[i + 1]! / 65535;
+      for (let i = 0; i < worn.shade.face.length; i += 2) finish[worn.shade.face[i]! * 2 + 1]! *= worn.shade.face[i + 1]! / 65535;
+      const array = this.array();
+      (["POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0"] as const).forEach((name, i) => { const x = at[name]!; this.attribute(i, x.data, x.size, x.type, x.normalized, x.stride); });
+      this.indices(mesh.index);
+      gl.bindVertexArray(null);
+      const { main, second, trim, detail, finish: make = {}, pattern: draw } = piece.skin, n = 256, dots = new Uint8Array(n * n);
+      if (draw) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) dots[y * n + x] = 255 * Math.min(1, Math.max(0, draw((x + 0.5) / n, (y + 0.5) / n)));
+      const pattern = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, pattern);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, n, n, 0, gl.RED, gl.UNSIGNED_BYTE, dots);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      // mirrored, so no pattern shows a seam where it starts over
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT]] as const) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      this.gear = { mesh, bone: boneIndex(worn.bone), array, buffers: this.buffers.splice(before), pattern, colours: { main_: light(main), second: light(second), trim: light(trim), detail: light(detail) }, finish: [make.rough ?? 0.6, make.metal ?? 0, make.glow ?? 0, make.rainbow ?? 0], grain: make.grain ?? 0 };
+    }
+    for (const [buffer, data] of [[this.live.bodySky, sky], [this.live.finish, finish]] as const) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); }
+  }
+
   /** Which part of him is at a point of the last frame, from -1 to 1 across the canvas, y up. */
   part(x: number, y: number): BodyPart | null { return partAt(this.camera, this.bones, this.aspect, x, y); }
 
@@ -97,6 +139,7 @@ export class CharacterView {
     const { gl, face, rig, programs: p, arrays, live, bones } = this;
     this.time += dt;
     face.solve(pose.face); rig.solve(pose.body); rig.matrices(bones);
+    this.lift = Math.min(1, Math.max(0, BROWS.reduce((sum, c) => sum + pose.face[c], 0) / BROWS.length));
     const { matrix, eye } = lens(shot, width / height);
     this.camera = matrix; this.aspect = width / height;
     const head = bones.subarray(boneIndex("head") * 12, boneIndex("head") * 12 + 12);
@@ -111,11 +154,11 @@ export class CharacterView {
     const hot = bones.subarray(boneIndex("flame") * 12, boneIndex("flame") * 12 + 12), blaze = pose.body.blaze, size = 1 + 0.42 * blaze;
     const flicker = Math.sin(this.time * 9.1) * 0.6 + Math.sin(this.time * 14.7) * 0.4, lift = FIRE.at[1] + FIRE.tall * 0.4 * size;
     const fire = [0, 4, 8].map((r) => hot[r]! * FIRE.at[0] + hot[r + 1]! * lift + hot[r + 2]! * FIRE.at[2] + hot[r + 3]!);
-    const light = (q: Program) => gl.uniform4f(q.at("fire"), fire[0]!, fire[1]!, fire[2]!, (1 + 0.6 * blaze) * (1 + flicker * 0.09));
+    const lamp = (q: Program) => gl.uniform4f(q.at("fire"), fire[0]!, fire[1]!, fire[2]!, (1 + 0.6 * blaze) * (1 + flicker * 0.09));
 
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shade.picture);
     gl.useProgram(p.ground.id); gl.bindVertexArray(arrays.ground);
-    light(p.ground); gl.uniform1i(p.ground.at("shadow"), 3); gl.uniformMatrix4fv(p.ground.at("sunlight"), false, sun);
+    lamp(p.ground); gl.uniform1i(p.ground.at("shadow"), 3); gl.uniformMatrix4fv(p.ground.at("sunlight"), false, sun);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const up = Math.max(0, pose.body.rootY), near = 1 / (1 + up * 2.2);
     gl.uniformMatrix4fv(p.ground.at("camera"), false, matrix);
@@ -126,14 +169,14 @@ export class CharacterView {
 
     this.pictures.forEach((picture, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, picture); });
     gl.useProgram(p.body.id); gl.bindVertexArray(arrays.body);
-    light(p.body); gl.uniform1i(p.body.at("shadow"), 3); gl.uniformMatrix4fv(p.body.at("sunlight"), false, sun);
+    lamp(p.body); gl.uniform1i(p.body.at("shadow"), 3); gl.uniformMatrix4fv(p.body.at("sunlight"), false, sun);
     gl.uniform1i(p.body.at("picture"), 0); gl.uniform1i(p.body.at("relief"), 1); gl.uniform1i(p.body.at("thread"), 2);
     gl.uniformMatrix4fv(p.body.at("camera"), false, matrix); gl.uniform3fv(p.body.at("eye"), eye);
     gl.uniform4fv(p.body.at("bone"), bones); gl.uniform4fv(p.body.at("box"), this.box);
     gl.drawElements(gl.TRIANGLES, this.body.index.length, this.body.index instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
 
     gl.useProgram(p.face.id); gl.bindVertexArray(arrays.face);
-    light(p.face); gl.uniform1i(p.face.at("shadow"), 3); gl.uniformMatrix4fv(p.face.at("sunlight"), false, sun);
+    lamp(p.face); gl.uniform1i(p.face.at("shadow"), 3); gl.uniformMatrix4fv(p.face.at("sunlight"), false, sun);
     gl.uniformMatrix4fv(p.face.at("camera"), false, matrix); gl.uniform3fv(p.face.at("eye"), eye); gl.uniform4fv(p.face.at("head"), head);
     gl.drawElements(gl.TRIANGLES, face.index.length, gl.UNSIGNED_INT, 0);
 
@@ -143,6 +186,16 @@ export class CharacterView {
     for (let q = 0; q < 2; q++) {
       gl.uniform3f(p.eye.at("centre"), EYE.x * (q ? -1 : 1), EYE.y, EYE.z); gl.uniform3fv(p.eye.at("gaze"), face.gaze, q * 3, 3);
       gl.drawElements(gl.TRIANGLES, half, gl.UNSIGNED_INT, q * half * 4);
+    }
+
+    if (this.gear) {
+      const g = this.gear;
+      gl.useProgram(p.gear.id); lamp(p.gear);
+      gl.uniform1i(p.gear.at("shadow"), 3); gl.uniformMatrix4fv(p.gear.at("sunlight"), false, sun); gl.uniform3fv(p.gear.at("eye"), eye);
+      for (const [name, colour] of Object.entries(g.colours)) gl.uniform3fv(p.gear.at(name), colour);
+      gl.uniform4fv(p.gear.at("finish"), g.finish); gl.uniform1f(p.gear.at("grain"), g.grain);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, g.pattern); gl.uniform1i(p.gear.at("pattern"), 4);
+      this.drawGear(p.gear, matrix);
     }
 
     gl.useProgram(p.fire.id); gl.bindVertexArray(arrays.ground);
@@ -157,6 +210,7 @@ export class CharacterView {
 
   dispose() {
     const { gl } = this;
+    this.wear(null);
     for (const p of Object.values(this.programs)) gl.deleteProgram(p.id);
     for (const a of Object.values(this.arrays)) gl.deleteVertexArray(a);
     for (const b of this.buffers) gl.deleteBuffer(b);
@@ -190,8 +244,19 @@ export class CharacterView {
     gl.useProgram(p.faceShade.id); gl.bindVertexArray(arrays.face);
     gl.uniformMatrix4fv(p.faceShade.at("camera"), false, sun); gl.uniform4fv(p.faceShade.at("head"), head);
     gl.drawElements(gl.TRIANGLES, this.face.index.length, gl.UNSIGNED_INT, 0);
+    if (this.gear) { gl.useProgram(p.gearShade.id); this.drawGear(p.gearShade, sun); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, before);
+  }
+
+  private drawGear(q: Program, camera: Float32Array) {
+    const { gl } = this, { mesh, bone, array } = this.gear!;
+    gl.bindVertexArray(array);
+    gl.uniformMatrix4fv(q.at("camera"), false, camera); gl.uniform4fv(q.at("head"), this.bones, bone * 12, 12);
+    gl.uniform4f(q.at("box"), mesh.place.move[0]!, mesh.place.move[1]!, mesh.place.move[2]!, mesh.place.scale);
+    const r = mesh.worn!.rides;
+    gl.uniform4f(q.at("pushed"), r?.pivot[0] ?? 0, r?.pivot[1] ?? 0, r?.from ?? 9, r?.to ?? 10); gl.uniform1f(q.at("push"), (r?.turn ?? 0) * this.lift);
+    gl.drawElements(gl.TRIANGLES, mesh.index.length, gl.UNSIGNED_SHORT, 0);
   }
 
   private refill(buffer: WebGLBuffer, data: Float32Array) {
@@ -223,6 +288,10 @@ export class CharacterView {
     return { id, at: (name) => { if (!known.has(name)) known.set(name, gl.getUniformLocation(id, name)); return known.get(name)!; } };
   }
 }
+
+const BROWS = ["browInL", "browMidL", "browOutL", "browInR", "browMidR", "browOutR"] as const;
+/** A web colour in linear light. */
+const light = (hex: string) => Float32Array.from([1, 3, 5], (i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 
 /** Balls that stand in for what a finger can land on: part, bone, centre at rest, radius. */
 const TOUCHABLE: readonly (readonly [BodyPart, string, readonly [number, number, number], number])[] = [
