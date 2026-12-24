@@ -18,7 +18,7 @@ const LID_COLS = 33, UPPER_ROWS = 11, LOWER_ROWS = 7;
 const LIP_ROWS = 9, BAG_ROWS = 11, BROW_COLS = 19, BROW_ROWS = 7, TOOTH_RING = 10, TOOTH_ROWS = 6, TONGUE_U = 19, TONGUE_V = 11;
 const BALL_U = 25, BALL_V = 21;
 /** Two rows of small teeth, each with a pair of fangs. `reach` is how far round his head a row goes, `fang` which tooth from either end is the long one. */
-const TEETH = { up: { count: 13, reach: 0.4, fang: 2, long: 0.044, tusk: 0.082 }, low: { count: 11, reach: 0.31, fang: 1, long: 0.009, tusk: 0.03 } } as const;
+const TEETH = { up: { count: 13, reach: 0.4, fang: 2, long: 0.036, tusk: 0.07 }, low: { count: 11, reach: 0.31, fang: 1, long: 0.009, tusk: 0.03 } } as const;
 /** Close to even, so his grin is a bold one. */
 const UNEVEN = [0.93, 1.02, 0.96, 1.05, 1, 0.95, 1.04, 0.98, 1.04, 0.95, 1.01, 1.06, 0.95, 1.02];
 /** How far a corner travels, in radians round his head: up in a full smile, down in a full frown, out, and in when his lips are fully gathered. */
@@ -26,7 +26,7 @@ const REACH = { up: 0.19, down: 0.13, out: 0.085, gather: 0.33 } as const;
 /** How far forward the corners and then the middle of a round mouth sit, as shares of how far the snout sticks out. */
 const FLAT = [0.25, 0.5] as const;
 /** How far gathered lips push out. */
-const POUT = 0.022;
+const POUT = 0.03;
 /** Lips are flesh: they roll over from the face into the mouth. How far a roll reaches into the opening, in radians round his head, and how deep it goes, at rest and then gathered. */
 const FLESH = { reach: [0.02, 0.034], deep: [0.012, 0.02], turn: 1.12 * Math.PI } as const;
 /** How dark the skin round the eyes gets. The lids start from the same tone, so a closed eye does not stand out. */
@@ -35,8 +35,8 @@ const SOCKET = 0.24;
 type RGB = readonly [number, number, number];
 /** From the outside of a lip to the inside of it. */
 const LIP: readonly RGB[] = [[0.97, 0.49, 0.29], [0.86, 0.36, 0.23], [0.4, 0.11, 0.09]];
-/** The edge of a lid is skin in shade. Any darker and it reads as eyeliner. */
-const RIM: RGB = [0.42, 0.14, 0.07], BROW: RGB = [0.25, 0.115, 0.085], BAG: RGB = [0.12, 0.022, 0.024], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.84, 0.31, 0.29];
+/** The edge of a lid and the ridge of a brow are his own skin, a little darker: shares of the skin tone. Any darker and a lid reads as eyeliner and a brow as paint. */
+const RIM: RGB = [0.8, 0.66, 0.6], BROW: RGB = [0.6, 0.45, 0.4], BAG: RGB = [0.12, 0.022, 0.024], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.84, 0.31, 0.29];
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -99,6 +99,9 @@ export class FaceSolver {
   private readonly parts: Parts;
   private readonly margin = [0, 1].map(() => ({ up: new Float32Array(LID_COLS), low: new Float32Array(LID_COLS), alpha: new Float32Array(LID_COLS) }));
 
+  /** Which way the skin faces along the edge of each lip, before the lips are added. */
+  private flat?: Float32Array;
+
   constructor(data: FaceData) {
     this.d = data;
     const n = data.count, K = data.handles.length;
@@ -133,17 +136,17 @@ export class FaceSolver {
     const lids = [data.rimL, data.rimR].map((rim, side) => {
       const t = rimTone(rim), f = side === 1;
       const upper = (_: number, r: number): RGB => {
-        const k = smooth(0.84, 1, r), dusk = (1 - SOCKET * 0.45) * (1 - 0.1 * smooth(0.3, 0.85, r));
-        return [mix(t[0] * 0.98 * dusk, RIM[0], k), mix(t[1] * 0.9 * dusk ** 1.4, RIM[1], k), mix(t[2] * 0.86 * dusk ** 1.4, RIM[2], k)];
+        const k = smooth(0.9, 1, r), dusk = (1 - SOCKET * 0.45) * (1 - 0.04 * smooth(0.3, 0.85, r));
+        return [t[0] * 0.98 * dusk * mix(1, RIM[0], k), t[1] * 0.96 * dusk ** 1.3 * mix(1, RIM[1], k), t[2] * 0.95 * dusk ** 1.3 * mix(1, RIM[2], k)];
       };
       const lower = (_: number, r: number): RGB => {
         const k = smooth(0.72, 1, r);
-        return [mix(t[0], 0.7, k), mix(t[1] * 0.95, 0.3, k), mix(t[2] * 0.95, 0.18, k)];
+        return [t[0] * mix(0.97, 0.9, k), t[1] * mix(0.95, 0.84, k), t[2] * mix(0.95, 0.84, k)];
       };
       const wall: Part = { start: count, cols: rim.length, rows: WALL.length };
       for (let r = 0; r < WALL.length; r++) for (let i = 0; i < rim.length; i++) {
-        const k = [0.94, 0.76, 0.6][r]!;
-        colour.push(t[0] * k, t[1] * k * k, t[2] * k * k); gloss.push(0);
+        const k = [0.96, 0.84, 0.7][r]!;
+        colour.push(t[0] * k, t[1] * k ** 1.5, t[2] * k ** 1.5); gloss.push(0);
       }
       const ring = (r: number, i: number) => (r < 0 ? rim[i % rim.length]! : count + r * rim.length + (i % rim.length));
       for (let r = -1; r < WALL.length - 1; r++) for (let i = 0; i < rim.length; i++) {
@@ -154,13 +157,15 @@ export class FaceSolver {
       return { wall, up: sheet(LID_COLS, UPPER_ROWS, upper, 0.12, f), low: sheet(LID_COLS, LOWER_ROWS, lower, 0.2, !f) };
     });
 
-    const brows = [0, 1].map((s) => sheet(BROW_COLS, BROW_ROWS, () => BROW, 0.03, s === 1));
+    const hide = rimTone(data.rimL), ridge = (_: number, r: number): RGB => { const k = smooth(0, 0.8, Math.sqrt(Math.max(0, 1 - (r * 2 - 1) ** 2))); return [hide[0] * mix(0.86, BROW[0], k), hide[1] * mix(0.78, BROW[1], k), hide[2] * mix(0.78, BROW[2], k)]; };
+    const brows = [0, 1].map((s) => sheet(BROW_COLS, BROW_ROWS, ridge, 0.03, s === 1));
     const m = data.mid.length;
     const flesh = (ids: Uint16Array, flip: boolean): Part => {
       const part: Part = { start: count, cols: m, rows: LIP_ROWS }, row = (r: number, q: number) => (r < 0 ? ids[q]! : part.start + r * m + q);
       for (let r = 0; r < LIP_ROWS; r++) for (let q = 0; q < m; q++) {
         const k = ((r + 1) / LIP_ROWS) * 2, i = k < 1 ? 0 : 1, f = k - i;
-        for (let x = 0; x < 3; x++) colour.push(mix(LIP[i]![x]!, LIP[i + 1]![x]!, f));
+        // the outside of a lip is his own skin, so no line shows where it starts
+        for (let x = 0; x < 3; x++) colour.push(i ? mix(LIP[1]![x]!, LIP[2]![x]!, f) : mix(data.colour[ids[q]! * 3 + x]! * 0.95, LIP[1]![x]!, f * f));
         gloss.push(k < 1.4 ? 0 : mix(0, -1, smooth(1.4, 2, k)));
       }
       for (let r = -1; r < LIP_ROWS - 1; r++) for (let q = 0; q < m - 1; q++) {
@@ -187,6 +192,7 @@ export class FaceSolver {
     this.gloss = Float32Array.from(gloss);
     this.sky = new Float32Array(count).fill(1);
     this.sky.set(data.sky);
+    for (const [part, ids] of [[lipUp, data.mid], [lipLow, data.midlow]] as const) for (let r = 0; r < LIP_ROWS; r++) for (let q = 0; q < m; q++) this.sky[part.start + r * m + q] = data.sky[ids[q]!]! * mix(1, 0.12, smooth(-1, 3.5, r)); // as a lip rolls over it sees less sky, so its edge catches no pale line of light
     this.index = Uint32Array.from(tri);
 
     this.rig = new Mouth(data);
@@ -378,12 +384,12 @@ export class FaceSolver {
    */
   private gather(amount: number) {
     const { a, e, r, d: { mid, midlow } } = this, m = mid.length, half = (m - 1) / 2, L = mid[m - 1]!, R = mid[0]!;
-    const ca = (a[L]! + a[R]!) / 2, wide = (a[L]! - a[R]!) / 2, top = e[mid[half]!]!, bottom = e[midlow[half]!]!, ce = clamp(mix((e[L]! + e[R]!) / 2, mix(bottom, top, 0.46), 0.75), Math.min(bottom, top), Math.max(bottom, top));
+    const ca = (a[L]! + a[R]!) / 2, wide = (a[L]! - a[R]!) / 2, lack = Math.max(0, 0.1 * smooth(0.4, 0.9, amount) - (e[mid[half]!]! - e[midlow[half]!]!)), top = e[mid[half]!]! + lack * 0.4, bottom = e[midlow[half]!]! - lack * 0.6, narrow = clamp(mix(1, ((top - bottom) * 0.8) / Math.max(wide, 1e-4), smooth(0.3, 0.9, amount)), 0.3, 1), ce = clamp(mix((e[L]! + e[R]!) / 2, mix(bottom, top, 0.46), 0.75), Math.min(bottom, top), Math.max(bottom, top));
     const front = (i: number) => r[i]! * Math.cos(a[i]!) * Math.cos(e[i]!), side = (front(L) + front(R)) / 2;
     const slide = [mid, midlow].map((ids, low) => {
       const out = front(ids[half]!) - side;
       return Array.from(ids, (i, q) => {
-        const turn = Math.PI * (1 - q / (m - 1)), x = Math.cos(turn), rise = low ? (1 - Math.abs(x) ** 2.2) ** 0.75 : (1 - Math.abs(x) ** 2.1) ** 0.92, na = ca + wide * x, ne = ce + (low ? bottom - ce : top - ce) * rise;
+        const turn = Math.PI * (1 - q / (m - 1)), x = Math.cos(turn), rise = low ? (1 - Math.abs(x) ** 2.2) ** 0.75 : (1 - Math.abs(x) ** 2.1) ** 0.92, na = ca + wide * narrow * x, ne = ce + (low ? bottom - ce : top - ce) * rise;
         return [(na - a[i]!) * amount, (ne - e[i]!) * amount, ((side + POUT + out * (FLAT[0] + FLAT[1] * rise)) / (Math.cos(na) * Math.cos(ne)) - r[i]!) * amount] as const;
       });
     });
@@ -414,7 +420,7 @@ export class FaceSolver {
     for (let q = 0; q < m; q++) {
       const gap = e[mid[q]!]! - e[midlow[q]!]!, room = mix(gap, Math.min(tall, wide) * 0.9, round * open), plump = reach * (1 - Math.exp(-room / (2 * reach)));
       // where they touch there is a dark crease. Parted, they are only skin
-      const crease = 1 - smooth(0.004, 0.035, Math.max(gap, tall * 0.3)), k = mix(1, 0.36, crease), warm = mix(1, 0.72, crease);
+      const crease = 1 - smooth(0.004, 0.035, Math.max(gap, tall * 0.3)), k = mix(0.95, 0.36, crease), warm = mix(1, 0.72, crease);
       for (let low = 0; low < 2; low++) {
         const ids = low ? midlow : mid, other = low ? mid : midlow, i = ids[q]!, p = q ? ids[q - 1]! : other[1]!, n = q < m - 1 ? ids[q + 1]! : other[m - 2]!, s = low ? -1 : 1;
         const ta = a[n]! - a[p]!, te = e[n]! - e[p]!, far = Math.hypot(ta, te) || 1, da = (s * te) / far, de = (-s * ta) / far, start = (low ? parts.lipLow : parts.lipUp).start, o = (low * m + q) * 3;
@@ -440,12 +446,12 @@ export class FaceSolver {
     for (const row of ["up", "low"] as const) {
       const { count: many, reach: span, fang, long, tusk } = TEETH[row], upper = row === "up", s = upper ? 1 : -1, list = upper ? parts.teeth : parts.fangs;
       list.forEach((part, i) => {
-        const [az, ge, gr] = gums[row][i]!, at = az * stretch, lift = this.raise[at > 0 ? 0 : 1]! * (at / 0.47) ** 2 * 0.92, near = Math.min(i, many - 1 - i), size = near === fang ? tusk : long * UNEVEN[(i + (upper ? 0 : 5)) % UNEVEN.length]!;
-        const [le, lr] = this.along(upper ? mid : midlow, at), lean = this.raise[at > 0 ? 0 : 1]! * at * 8.3, tip = ge + lift - s * size;
+        const [az, ge, gr] = gums[row][i]!, at = az * stretch, lift = this.raise[at > 0 ? 0 : 1]! * (at / 0.47) ** 2 * 0.92, near = Math.min(i, many - 1 - i), size = (near === fang ? tusk : long * UNEVEN[(i + (upper ? 0 : 5)) % UNEVEN.length]!) * (upper ? 1 - 0.7 * round : 1);
+        const [le, lr] = this.along(upper ? mid : midlow, at), lean = this.raise[at > 0 ? 0 : 1]! * at * 8.3, sunk = upper ? 0 : 0.032 * (1 - smooth(0.4, 0.85, c.jaw)) + 0.05 * round, tip = ge + lift - s * size - sunk;
         // rooted out of sight behind the lip, however far that is pulled back
-        const root = upper ? Math.max(ge + lift, le) + 0.016 : ge + lift - 0.03, width = (span / (many - 1)) * stretch * (near === fang ? 1.02 : 0.98), deepIn = (upper ? Math.min(gr, lr + 0.01) : gr) - (upper ? 0.034 : 0.044);
+        const root = upper ? Math.max(ge + lift, le) + 0.016 : ge + lift - 0.03 - sunk, width = (span / (many - 1)) * stretch * (near === fang ? 1.02 : 0.98), deepIn = (upper ? Math.min(gr, lr + 0.01) : gr) - (upper ? 0.034 : 0.044);
         for (let y = 0; y < TOOTH_ROWS; y++) for (let x = 0; x < TOOTH_RING; x++) {
-          const t = Math.sin(((y / (TOOTH_ROWS - 1)) * Math.PI) / 2), th = -(x / TOOTH_RING) * Math.PI * 2, w = width * Math.sqrt(Math.max(0, 1 - t ** (near === fang ? 1.5 : 2.6))), px = Math.cos(th) * w, pe = mix(root, tip, t) + px * lean, pr = deepIn + Math.sin(th) * w * 0.14 - (1 - t) * 0.004;
+          const t = Math.sin(((y / (TOOTH_ROWS - 1)) * Math.PI) / 2), th = -(x / TOOTH_RING) * Math.PI * 2, w = width * Math.sqrt(Math.max(0, 1 - t ** (near === fang ? 1.7 : 3.6))), px = Math.cos(th) * w, pe = mix(root, tip, t) + px * lean, pr = deepIn + Math.sin(th) * w * 0.14 - (1 - t) * 0.004;
           if (upper) this.put(part.start + y * TOOTH_RING + x, at + px, pe, pr);
           else { const p = rig.hinge(at + px, pe, pr, 1, c.jaw, slide); this.put(part.start + y * TOOTH_RING + x, p[0]!, p[1]!, p[2]!); }
         }
@@ -481,7 +487,7 @@ export class FaceSolver {
       const glad = smooth(0.4, 0.85, squint);
       for (let j = 0; j < LID_COLS; j++) {
         const t = j / (LID_COLS - 1), x = t * 2 - 1, yaw = mix(inner, outer, t), U = arc(this.upperArc, yaw), L = arc(this.lowerArc, yaw), span = Math.max(0, U - L), bow = 1 - x * x;
-        const line = L + span * (0.2 + 0.2 * glad) + (0.05 * glad - 0.06) * bow + 0.04, rest = U - 0.055 - 0.02 * bow - 0.03 * smooth(0.2, 1, x);
+        const line = L + span * (0.13 + 0.27 * glad) + (0.05 * glad - 0.06) * bow + 0.04, rest = U - 0.055 - 0.02 * bow - 0.03 * smooth(0.2, 1, x);
         let up = shut >= 0 ? mix(rest, line, close) : rest - shut * 0.32;
         up -= (tilt * 0.2 * x * (0.35 + 0.65 * Math.abs(x)) + Math.abs(tilt) * 0.05) * (1 - close);
         up = Math.min(up, U - 0.04);
@@ -491,7 +497,7 @@ export class FaceSolver {
         const top = Math.max(U, up) + 0.16, bottom = Math.min(L, low) - 0.16, seat = 1 - 0.02 * Math.pow(Math.abs(x), 4);
         for (let r = 0; r < UPPER_ROWS; r++) {
           const v = r / (UPPER_ROWS - 1), last = r === UPPER_ROWS - 1;
-          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (1.034 + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.6 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
+          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (1.034 + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.2 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
         }
         for (let r = 0; r < LOWER_ROWS; r++) {
           const v = r / (LOWER_ROWS - 1), last = r === LOWER_ROWS - 1;
@@ -559,7 +565,7 @@ export class FaceSolver {
         for (let r = 0; r < BROW_ROWS; r++) {
           const w = (r / (BROW_ROWS - 1)) * 2 - 1, v = (part.start + r * BROW_COLS + j) * 3;
           this.onSkin(side * (a - (ty / tl) * w * half), e + (tx / tl) * w * half, o, (q * BROW_ROWS + r) * BROW_COLS + j);
-          const high = -0.002 + 0.0066 * Math.sqrt(Math.max(0, 1 - w * w)) * Math.min(1, half / 0.05);
+          const high = -0.002 + 0.011 * Math.sqrt(Math.max(0, 1 - w * w)) * Math.min(1, half / 0.05);
           for (let k = 0; k < 3; k++) P[v + k] = o[k]! + o[3 + k]! * high;
         }
       }
@@ -569,7 +575,9 @@ export class FaceSolver {
   private normals() {
     const { position: P, normal: N, index: I, d } = this;
     N.fill(0);
+    const { mid, midlow } = d, m = mid.length, S = (this.flat ??= new Float32Array(m * 6)), skin = d.tri.length;
     for (let t = 0; t < I.length; t += 3) {
+      if (t === skin) for (let q = 0; q < m; q++) for (let x = 0; x < 3; x++) { S[q * 3 + x] = N[mid[q]! * 3 + x]!; S[(m + q) * 3 + x] = N[midlow[q]! * 3 + x]!; }
       const a = I[t]! * 3, b = I[t + 1]! * 3, c = I[t + 2]! * 3;
       const ux = P[b]! - P[a]!, uy = P[b + 1]! - P[a + 1]!, uz = P[b + 2]! - P[a + 2]!, vx = P[c]! - P[a]!, vy = P[c + 1]! - P[a + 1]!, vz = P[c + 2]! - P[a + 2]!;
       const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
@@ -580,6 +588,15 @@ export class FaceSolver {
     for (let i = 0; i < N.length; i += 3) {
       const l = 1 / (Math.sqrt(N[i]! * N[i]! + N[i + 1]! * N[i + 1]! + N[i + 2]! * N[i + 2]!) || 1);
       N[i]! *= l; N[i + 1]! *= l; N[i + 2]! *= l;
+    }
+    // a lip starts out facing the way the skin does and turns in gradually. Lit as the sharp fold it is, its edge catches a hard pale line
+    for (let low = 0; low < 2; low++) for (let q = 0; q < m; q++) {
+      const o = (low * m + q) * 3, l = 1 / (Math.hypot(S[o]!, S[o + 1]!, S[o + 2]!) || 1), i = (low ? midlow : mid)[q]! * 3, start = (low ? this.parts.lipLow : this.parts.lipUp).start;
+      for (let x = 0; x < 3; x++) N[i + x] = S[o + x]! * l;
+      for (let k = 0; k < 4; k++) {
+        const v = (start + k * m + q) * 3, w = [0.9, 0.65, 0.35, 0.12][k]!, x = mix(N[v]!, N[i]!, w), y = mix(N[v + 1]!, N[i + 1]!, w), z = mix(N[v + 2]!, N[i + 2]!, w), n = 1 / (Math.hypot(x, y, z) || 1);
+        N[v] = x * n; N[v + 1] = y * n; N[v + 2] = z * n;
+      }
     }
     N.set(d.normal.subarray(0, d.border * 3), 0);
   }
