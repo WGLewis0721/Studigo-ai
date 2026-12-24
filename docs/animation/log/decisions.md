@@ -4,6 +4,9 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | Surprise is a dropped jaw, not a small round mouth | Pucker folds the corners of a muzzle, and the round version read as fear | A rebuilt mouth with its own corner loop |
+| 2026-12-24 | When he offers a hand on the side his tail is on, the tail sweeps behind him | The hand sat on the flame and could not be read | A dock crop that hides the tail |
+| 2026-12-24 | A big win ends in proud, a comeback goes surprised then proud, and a long pause goes attentive then encouraging | The new faces say more than one big excitement did | Students reading proud as smug |
 | 2026-12-24 | The light, eyes, lashes, brows, teeth and skin were rebuilt against the film's own frames | Side by side, the skin was too bright and smooth, he had 9 lashes where the film has about 35, and his pupils hid the amber | A closer match at the same cost per frame |
 | 2026-12-24 | Concern keeps a nearly level mouth | Turned right down, it read as his own sadness. The approved drawing is worried but kind | The blind reviewer not seeing worry |
 | 2026-12-24 | Single looks are drawn in the app's browser pane. Films and long tests stay on GitHub | A still takes seconds there and two minutes on GitHub | This computer running short of memory |

@@ -2,7 +2,7 @@
 title: Surprised
 description: Whoa!
 kind: expression
-status: planned
+status: built
 ---
 # Surprised
 
@@ -18,7 +18,7 @@ That was not what he expected, and he likes it.
 |---|---|
 | Eyes | Round, small pupils that then grow |
 | Lids and brows | Both lids and both brows straight up together |
-| Cheeks and mouth | Small round mouth |
+| Cheeks and mouth | Jaw drops, corners pulled in, then a smile |
 | Fins, tail and flame | Fins snap straight up, flame jumps |
 | Head and body | Pulls back, hands open |
 

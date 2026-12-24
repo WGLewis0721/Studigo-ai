@@ -2,7 +2,7 @@
 title: Proud
 description: We did it. Mostly you
 kind: expression
-status: planned
+status: built
 ---
 # Proud
 
@@ -10,7 +10,7 @@ He is showing off, and what he is showing off is the student.
 
 - **Reference:** The "you mastered it" pose on the pose sheet
 - **Used when:** Winning back a question that beat them, an achievement
-- **Code:** `emotions.ts`, `proud`. Only the gesture exists today
+- **Code:** `emotions.ts`, `proud`
 
 ## What each part does
 

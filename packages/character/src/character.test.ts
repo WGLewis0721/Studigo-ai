@@ -9,7 +9,7 @@ import { BODY } from "./rig.ts";
 
 const copy = (p: CharacterPose) => ({ face: { ...p.face }, body: { ...p.body } });
 const run = (c: Character, seconds: number, fps = 60) => { let p = c.update(0); for (let i = 0; i < seconds * fps; i++) p = c.update(1 / fps); return copy(p); };
-const five: Emotion[] = ["happiness", "curiosity", "excitement", "concern", "thoughtfulness"];
+const five: Emotion[] = ["happiness", "curiosity", "excitement", "concern", "thoughtfulness", "proud", "surprised", "attentive", "encouraging", "annoyed"];
 const events: (LearningEvent | AchievementEvent | GameEvent)[] = [
   ...(["correct", "correctFast", "wrong", "blindspot", "comeback", "cardGood", "cardMiss", "setDone", "missionComplete", "hintOpened", "sessionReturn", "gameStart", "gameHit", "gameMiss", "gameWin", "gameOver"] as const).map((name) => ({ name }) as LearningEvent),
   { name: "stall", level: 1 }, { name: "stall", level: 2 }, { name: "achievement", id: "a", tier: "small" }, { name: "achievement", id: "b", tier: "big" },
@@ -97,8 +97,10 @@ test("speed earns nothing extra", () => {
 test("a comeback is at least as big as any single right answer", () => {
   const c = new Character(), d = new Character();
   c.event({ name: "comeback" }); d.event({ name: "correct" });
-  assert.equal(c.state().emotion, "excitement");
+  assert.equal(c.state().emotion, "surprised");
   assert.ok(c.state().intensity >= d.state().intensity);
+  run(c, 1.2);
+  assert.equal(c.state().emotion, "proud");
 });
 
 test("the mouth follows the audio clock, not the frame count", () => {
@@ -147,4 +149,18 @@ test("he falls asleep when left alone and wakes at a touch", () => {
   assert.equal(c.state().activity, "sleep");
   c.touch({ kind: "poke", x: 0, y: 0 });
   assert.equal(c.state().activity, "reacting");
+});
+
+test("annoyance is a joke, and it always ends in a smile", () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const c = new Character({ seed });
+    c.feel("annoyed");
+    const p = run(c, 2.4);
+    assert.ok(p.face.cornerUpL > 0.6 && p.face.cornerUpR > 0.6 && p.face.cheekL > 0.5, `${p.face.cornerUpL} ${p.face.cornerUpR}`);
+  }
+});
+
+test("he offers his hand towards the student's work, whichever side it is on", () => {
+  const hand = (side: "left" | "right") => { const c = new Character(); c.setPlacement("window", side); c.feel("encouraging"); const p = run(c, 0.8); return p.body.handLy - p.body.handRy; };
+  assert.ok(hand("right") > 0.15 && hand("left") < -0.15);
 });

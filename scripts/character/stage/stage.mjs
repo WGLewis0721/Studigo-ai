@@ -91,7 +91,7 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 const button = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; nav.append(b); };
-["happiness", "curiosity", "excitement", "concern", "thoughtfulness", "contentment", "sleepy", "neutral"].forEach((e) => button(e, () => live.feel(e)));
+["happiness", "curiosity", "excitement", "concern", "thoughtfulness", "proud", "surprised", "attentive", "encouraging", "annoyed", "contentment", "sleepy", "neutral"].forEach((e) => button(e, () => live.feel(e)));
 ["correct", "comeback", "wrong", "setDone", "sessionReturn"].forEach((name) => button(name, () => live.event({ name })));
 Object.keys(SHOTS).forEach((k) => button(k, () => { shot = k; }));
 canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); live.look({ x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }); };

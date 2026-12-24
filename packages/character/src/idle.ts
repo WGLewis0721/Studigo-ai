@@ -103,11 +103,11 @@ export const HABITS: Record<Habit, HabitSpec> = {
     size: "medium", hold: 4, pace: 0.7,
     beats: [
       { at: 0, pose: both({ handLx: 0.02, handLz: -0.12, handRx: 0.02, handRz: -0.12, elbow: 0.4 }) },
-      { at: 0.2, pose: both({ toe: -0.2, hipsZ: -0.025, chestX: 0.06, headX: -0.06, gazeY: 0.6, gazeX: 0.25, pucker: 0.75, browMid: 0.35 }) },
-      { at: 0.95, pose: both({ toe: 0.24, hipsZ: 0.03, hipsY: 0.012, chestX: -0.05, headX: 0.02, headZ: 0.08 }) },
-      { at: 1.7, pose: both({ toe: -0.2, hipsZ: -0.025, hipsY: 0, chestX: 0.06, headX: -0.06, gazeX: -0.3, headZ: -0.07, pucker: 0.6 }) },
-      { at: 2.45, pose: both({ toe: 0.2, hipsZ: 0.025, hipsY: 0.01, chestX: -0.04, headX: 0.01, headZ: 0.03 }) },
-      { at: 3.1, pose: both({ toe: 0, hipsZ: 0, hipsY: 0, chestX: 0, headX: 0, headZ: 0, gazeX: 0, gazeY: 0, pucker: 0, handLx: 0, handLz: 0, handRx: 0, handRz: 0, elbow: 0, cornerUp: 0.35 }) },
+      { at: 0.2, pose: both({ toe: -0.32, hipsZ: -0.05, hipsY: -0.012, chestX: 0.1, headX: -0.1, gazeY: 0.6, gazeX: 0.25, pucker: 0.75, browMid: 0.45 }) },
+      { at: 0.95, pose: both({ toe: 0.42, footLy: 0.03, footRy: 0.03, hipsZ: 0.045, hipsY: 0.045, stretch: 0.02, chestX: -0.08, headX: 0.02, headZ: 0.12 }) },
+      { at: 1.7, pose: both({ toe: -0.32, footLy: 0, footRy: 0, hipsZ: -0.05, hipsY: -0.012, stretch: 0, chestX: 0.1, headX: -0.1, gazeX: -0.3, headZ: -0.1, pucker: 0.6 }) },
+      { at: 2.45, pose: both({ toe: 0.36, footLy: 0.025, footRy: 0.025, hipsZ: 0.04, hipsY: 0.04, stretch: 0.015, chestX: -0.07, headX: 0.01, headZ: 0.05 }) },
+      { at: 3.1, pose: both({ toe: 0, footLy: 0, footRy: 0, hipsZ: 0, hipsY: 0, stretch: 0, chestX: 0, headX: 0, headZ: 0, gazeX: 0, gazeY: 0, pucker: 0, handLx: 0, handLz: 0, handRx: 0, handRz: 0, elbow: 0, cornerUp: 0.35 }) },
     ],
   },
   // Finds his own hand interesting.
@@ -115,9 +115,9 @@ export const HABITS: Record<Habit, HabitSpec> = {
     size: "small", hold: 3, pace: 0.75,
     beats: [
       { at: 0, pose: { gazeX: 0.45, gazeY: -0.5 } },
-      { at: 0.14, pose: { handLx: 0.02, handLy: 0.24, handLz: 0.12, elbowL: -0.1, wristLx: -0.5, headY: 0.14, headX: 0.09, headZ: 0.07, browMidL: 0.35, browOutL: 0.3 } },
+      { at: 0.14, pose: { handLx: 0.0, handLy: 0.3, handLz: 0.15, elbowL: -0.1, wristLx: -0.6, headY: 0.24, neckY: 0.06, headX: 0.13, headZ: 0.09, browMidL: 0.6, browOutL: 0.45, pucker: 0.2 } },
       { at: 0.95, pose: { wristLy: 0.45, wristLx: -0.3 } }, { at: 1.35, pose: { wristLy: -0.35, wristLx: -0.55 } },
-      { at: 1.8, pose: { handLx: 0, handLy: 0, handLz: 0, elbowL: 0, wristLx: 0, wristLy: 0, gazeX: 0, gazeY: 0, headY: 0, headX: 0, headZ: 0, cornerUpL: 0.4, cornerUpR: 0.3 } },
+      { at: 1.8, pose: { handLx: 0, handLy: 0, handLz: 0, elbowL: 0, wristLx: 0, wristLy: 0, gazeX: 0, gazeY: 0, headY: 0, neckY: 0, headX: 0, headZ: 0, pucker: 0, cornerUpL: 0.4, cornerUpR: 0.3 } },
     ],
   },
   // Smells something, and it is not a snack.

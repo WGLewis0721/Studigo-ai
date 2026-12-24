@@ -106,15 +106,15 @@ export class Character implements CharacterInterface {
         if (n === 3) return this.play("happiness", 1, "pump");
         return this.play("happiness", event.name === "cardGood" ? 0.7 : 0.85, "nod");
       }
-      case "comeback": this.streak += 1; this.cheer(2); return this.play("excitement", 1, "proud");
+      case "comeback": this.streak += 1; this.cheer(2); return this.play("surprised", 1, undefined, { emotion: "proud", intensity: 1, after: 0.85 });
       case "wrong": this.streak = 0; return this.play("concern", 0.45, "lean", { emotion: "curiosity", intensity: 0.8, after: 0.75 });
       case "blindspot": this.streak = 0; return this.play("curiosity", 0.9, "lean");
       case "cardMiss": this.streak = 0; return this.play("curiosity", 0.6, "nod");
       case "setDone": case "missionComplete": case "gameWin": this.cheer(2); return this.play("excitement", 1, "celebrate");
-      case "achievement": this.cheer(2); return event.tier === "big" ? this.play("excitement", 1, "celebrate") : this.play("happiness", 1, "pump");
-      case "hintOpened": return this.play("curiosity", 0.75, "nod");
+      case "achievement": this.cheer(2); return event.tier === "big" ? this.play("excitement", 1, "celebrate", { emotion: "proud", intensity: 1, after: 3.2 }) : this.play("proud", 0.9);
+      case "hintOpened": return this.play("attentive", 0.9);
       case "sessionReturn": case "gameStart": this.cheer(1); return this.play("happiness", 1, "wave");
-      case "stall": return event.level === 1 ? this.play("thoughtfulness", 0.8) : this.play("curiosity", 0.85, "lean");
+      case "stall": return event.level === 1 ? this.play("attentive", 0.9) : this.play("encouraging", 0.9);
       case "gameMiss": this.streak = 0; return this.play("concern", 0.35, undefined, { emotion: "happiness", intensity: 0.5, after: 0.7 });
       case "gameOver": this.streak = 0; return this.play("contentment", 0.7, "nod");
     }
@@ -247,7 +247,8 @@ export class Character implements CharacterInterface {
   private then: { emotion: Emotion; intensity: number; gesture?: Gesture } | null = null;
 
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, then?: { emotion: Emotion; intensity: number; after: number }) {
-    const { beats, hold } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
+    const { beats: written, hold, pace = 1, toWork, clearTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
+    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: -0.95 }) } })) : written;
     this.emotion = emotion; this.intensity = power; this.habit = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
@@ -262,7 +263,7 @@ export class Character implements CharacterInterface {
       if (beat.gesture) acting = { ...acting, ...beat.pose };
       else feeling = beat.over ? { ...feeling, ...scaled(beat.pose, power) } : { ...MOOD[this.mood()], ...scaled(beat.pose, power) };
       pose = { ...feeling, ...acting };
-      this.schedule(pose, this.motion === "still" ? 0 : beat.at, 1);
+      this.schedule(pose, this.motion === "still" ? 0 : beat.at, pace);
     }
     this.aim = pose;
     if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, this.t + 1.1 + this.rand() * 0.9);

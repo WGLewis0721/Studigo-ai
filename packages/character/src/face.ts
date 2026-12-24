@@ -339,14 +339,17 @@ export class FaceSolver {
         this.put(parts.bag.start + k * m + q, mix(a[u]!, a[l]!, t) * (1 - deep * 0.6 - dome * 0.2), mix(e[u]! + wide * f, e[l]! - wide * f, t) + (0.5 - t) * dome * 0.05 * end, mix(r[u]!, r[l]!, t) - deep * f - dome * back * smooth(-0.01, 0.12, gap + 0.03));
       }
     }
+    // a small mouth has room for small teeth
+    const middle = Math.abs(this.lip(0, true)[1] - this.lip(0, false)[1]), cover = smooth(0.3, 0.75, c.pucker) * 0.05;
+    const span = Math.min(1, (this.lip(1, false)[0] - this.lip(-1, false)[0]) / 0.94);
     const teeth = (list: Part[], low: boolean) => list.forEach((part, i) => {
       const n = list.length, s = (((i + 0.5) / n) * 2 - 1) * (low ? 0.5 : 0.82);
       const [la, le, lr] = this.lip(s, low), [, oe] = this.lip(s, !low), [na, ne] = this.lip(s + 0.05, low), gap = Math.abs(le - oe), slope = Math.atan2(ne - le, na - la);
       const k = Math.abs(i - (n - 1) / 2), fang = k === (low ? 3 : 4) ? 1.35 : 1, sign = low ? 1 : -1;
-      const width = (low ? 0.029 : 0.035) * (1 - 0.3 * Math.abs(s)), long = (low ? 0.027 * fang : Math.min(0.043 * fang, gap * 0.38)) * (1 - 0.25 * Math.abs(s)), show = low ? smooth(0.17, 0.26, gap) : smooth(0.012, 0.05, gap), sunk = low ? (1 - show) * 0.1 : 0, full = low ? smooth(0.15, 0.2, gap) : show;
+      const width = (low ? 0.029 : 0.035) * span * (1 - 0.3 * Math.abs(s)), long = (low ? 0.027 * fang : Math.min(0.043 * fang * span, gap * 0.52)) * (1 - 0.25 * Math.abs(s)), show = low ? smooth(0.17, 0.24, middle) : smooth(0.012, 0.05, gap), sunk = low ? (1 - show) * 0.1 + cover : -cover, full = low ? smooth(0.05, 0.13, gap) * smooth(0, 0.3, show) : show;
       for (let y = 0; y < TOOTH_ROWS; y++) for (let x = 0; x < TOOTH_RING; x++) {
         const t = Math.sin(((y / (TOOTH_ROWS - 1)) * Math.PI) / 2), th = (x / TOOTH_RING) * Math.PI * 2 * sign, w = width * full * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.1))), px = Math.cos(th) * w, py = sign * (-0.02 + t * (long + 0.02)) * full - sunk;
-        this.put(part.start + y * TOOTH_RING + x, la * 0.985 + px * Math.cos(slope) - py * Math.sin(slope) * 0.5, le + py * Math.cos(slope) + px * Math.sin(slope), lr - (low ? 0.017 : 0.032) - Math.sin(th) * sign * w * 0.3 - (1 - show) * 0.05);
+        this.put(part.start + y * TOOTH_RING + x, la * 0.985 + px * Math.cos(slope) - py * Math.sin(slope) * 0.5, le + py * Math.cos(slope) + px * Math.sin(slope), lr - (low ? 0.017 : 0.021) - Math.sin(th) * sign * w * 0.3 - (1 - show) * 0.05);
       }
     });
     teeth(parts.upTeeth, false);

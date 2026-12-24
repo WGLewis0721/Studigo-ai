@@ -1,6 +1,6 @@
 import { both, type Beat } from "./emotions.ts";
 
-export type Gesture = "nod" | "lean" | "wave" | "pump" | "hop" | "proud" | "celebrate";
+export type Gesture = "nod" | "lean" | "wave" | "pump" | "hop" | "celebrate";
 
 /** Body acting that plays over an emotion. Values add detail to the emotion's own pose and win where they overlap. */
 export const GESTURES: Record<Gesture, { hold: number; beats: Omit<Beat, "over">[] }> = {
@@ -39,14 +39,6 @@ export const GESTURES: Record<Gesture, { hold: number; beats: Omit<Beat, "over">
       { at: 0.62, pose: both({ hipsY: -0.07, stretch: -0.045, chestX: 0.07, handLy: 0.26, handRy: 0.28 }) },
       { at: 0.86, pose: both({ hipsY: 0, stretch: 0, chestX: -0.04, handLy: 0.3, handRy: 0.3 }) },
       { at: 1.4, pose: { handLy: 0.08, handRy: 0.08, handLx: 0.03, handRx: 0.03, chestX: 0 } },
-    ],
-  },
-  proud: {
-    hold: 2.6,
-    beats: [
-      { at: 0.55, pose: { hipsY: -0.03, chestX: 0.06, handLy: 0.05, handRy: 0.05 } },
-      { at: 0.85, pose: both({ jaw: 0.35, lidUp: 0.12, lidLow: 0.5, cheek: 0.95, cornerUp: 1.05, chestX: -0.15, bellyX: -0.05, neckX: 0.04, headX: -0.06, headZ: 0.09, hipsY: 0.004, stretch: 0.02, handLx: 0.02, handRx: 0.02, handLy: 0.13, handRy: 0.13, handLz: -0.03, handRz: -0.03, elbow: 0.75 }) },
-      { at: 1.6, pose: { headX: 0.06, headZ: -0.05 } }, { at: 1.95, pose: { headX: -0.05 } },
     ],
   },
   celebrate: {

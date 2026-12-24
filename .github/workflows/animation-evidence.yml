@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness, idle-full, idle-dock]
+        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness, more-proud, more-surprised, more-attentive, more-encouraging, more-annoyed, more-contentment, more-sleepy, idle-full, idle-dock]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
