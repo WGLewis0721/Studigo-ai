@@ -13,7 +13,7 @@ export type PlayClass = { topics: MapTopic[]; nowId: string | null; line: string
 export function playTopic(next: HomeNext): PlayTopic | null {
   if (!next.topic) return null;
   const { id, title, last_practiced_at, canonical } = next.topic;
-  return { id, title, started: Boolean(last_practiced_at), needsCheck: Boolean(canonical?.profile?.needsCheck ?? canonical?.needsCheck) };
+  return { id, title, helps: next.helps ?? null, started: Boolean(last_practiced_at), needsCheck: Boolean(canonical?.profile?.needsCheck ?? canonical?.needsCheck) };
 }
 
 /** A class as a trail. It says what Home says, but standing on the island: the key starts something here. */

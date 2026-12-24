@@ -41,10 +41,23 @@ test("one key, and it goes somewhere real", () => {
 });
 
 test("he never scolds, hurries, or counts days away", () => {
-  const moods: HomeMood[] = ["empty", "resting", "testToday", "testTomorrow", "slipped", "fresh", "again", "unread"];
+  const moods: HomeMood[] = ["empty", "resting", "testToday", "testTomorrow", "slipped", "buildsUp", "fresh", "again", "unread"];
   for (const mood of moods) for (let day = 0; day < 6; day += 1) {
-    const line = homeLine(mood, "Fractions", "r", day * 86_400_000);
+    const line = homeLine(mood, "Fractions", "r", day * 86_400_000, "Ratios");
     assert.doesNotMatch(line, /hurry|quick|fast|late|lazy|streak|missed you|disappoint|should have|percent|%|—/i, line);
     assert.ok(line.length <= 90, line);
   }
+});
+
+test("when a stuck topic is built on this one, he says what it is for", () => {
+  const helped = topic({ started: true, helps: "Checks and balances" });
+  assert.equal(homeMood(room(), next("quiz"), helped, NOW), "buildsUp");
+  assert.equal(homeMood(room(), next("quiz"), { ...helped, needsCheck: true }, NOW), "slipped");
+  for (let day = 0; day < 3; day += 1) {
+    const { line, go } = homePlay(room(), next("quiz"), helped, NOW + day * 86_400_000);
+    assert.match(line, /Separation of powers/); assert.match(line, /Checks and balances/);
+    assert.match(go.href, /topic=topic-1/);
+  }
+  const long = homePlay(room(), next("quiz"), { ...helped, helps: "How the three branches of government check one another" }, NOW).line;
+  assert.ok(!long.includes("three branches"));
 });
