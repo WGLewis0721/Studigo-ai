@@ -18,6 +18,8 @@ Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296)
 
 Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
 
+Slice E, the learning loop: a map of which topics build on which, a small recall network, and one rule for what comes next. It is on `feat/learning-loop`, behind `STUDIGO_LEARNING_LOOP`. No migration. The network is trained on simulated students until there are real records.
+
 ## Next slice
 
 The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.

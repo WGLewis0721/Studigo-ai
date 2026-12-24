@@ -205,6 +205,13 @@ const QUIZ_SCHEMA = {
   }
 };
 
+export type QuizLevel = "easier" | "steady" | "harder";
+const QUIZ_LEVELS: Record<QuizLevel, string> = {
+  easier: " This learner is finding the topic hard. Ask about one idea at a time, in short plain sentences. Most questions should have difficulty recall, and none stretch.",
+  steady: "",
+  harder: " This learner already answers this topic without help. Most questions should have difficulty stretch: use the idea in a new case from the excerpts, or explain why. Stay inside the excerpts."
+};
+
 export async function generateQuizQuestions(args: {
   chunks: RetrievedChunk[];
   topicTitle?: string;
@@ -215,6 +222,8 @@ export async function generateQuizQuestions(args: {
   kinds?: QuestionKind[];
   /** Prior prompts the model must not restate when topping up a practice set. */
   avoidPrompts?: string[];
+  /** Leave unset for an even set. The server picks it from the student's saved answers. */
+  level?: QuizLevel;
 }): Promise<GeneratedQuestion[]> {
   if (!args.chunks.length) return [];
 
@@ -252,7 +261,7 @@ export async function generateQuizQuestions(args: {
     : "";
 
   const user = [
-    `Write exactly ${args.count} questions.${mix}`,
+    `Write exactly ${args.count} questions.${mix}${QUIZ_LEVELS[args.level ?? "steady"]}`,
     asUntrustedMaterial({ focus }),
     avoid ? asUntrustedMaterial({ avoid }) : "",
     `Numbered source excerpts:\n${asUntrustedMaterial(buildContextBlock(args.chunks))}`

@@ -1,8 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { learnerProfile, projectConcept, type LearnerProfile, type LearningEvent } from "@studigo/learning";
 import { projectTopicView, type CanonicalTopicEvidence } from "./canonical-topic-view";
+import { loopFacts } from "./learning-loop";
 import { fromExistingAttempt, fromObservationRow, type ExistingAttempt } from "./learning/persistence";
 import { loadUsableSessionDocuments } from "./learning/session-service";
+import { programFlag } from "./program-flags";
+import type { Topic } from "./rooms";
 
 // ---------------------------------------------------------------------------
 // One profile per topic, read from the evidence the app already saves. Nothing
@@ -104,19 +107,31 @@ export function profileTopicView<T extends TopicRow>(topic: T, args: {
 /** A read that fails is an error on the page. It never turns into an empty or a generous profile. */
 export async function loadTopicProfiles<T extends TopicRow>(args: Scope & { service: SupabaseClient; topics: T[]; now: string }) {
   if (args.topics.some((topic) => topic.room_id !== args.roomId)) throw new Error("Those topics belong to another room.");
-  const [history, lessons, ready, sources] = await Promise.all([
+  const [history, lessons, ready, sources, testDate] = await Promise.all([
     loadLearnerHistory(args),
     loadLessonTimes(args.service, args.userId, args.roomId),
     loadUsableSessionDocuments(args.supabase, args.roomId),
     readAll<{ id: string; source_document_ids: string[] | null }>((from, to) =>
-      args.supabase.from("topics").select("id, source_document_ids").eq("room_id", args.roomId).eq("active", true).order("id").range(from, to))
+      args.supabase.from("topics").select("id, source_document_ids").eq("room_id", args.roomId).eq("active", true).order("id").range(from, to)),
+    programFlag("STUDIGO_LEARNING_LOOP") ? loadTestDate(args.supabase, args.roomId) : undefined
   ]);
   const files = new Map(sources.map((topic) => [topic.id, topic.source_document_ids ?? []]));
-  return args.topics.map((topic) => {
+  const views = args.topics.map((topic) => {
     const from = files.get(topic.id);
     return profileTopicView(topic, {
       userId: args.userId, events: history.get(topic.id) ?? [], reminders: lessons.get(topic.id), now: args.now,
       supported: from !== undefined && (from.length ? from.some((id) => ready.has(id)) : ready.size > 0)
     });
   });
+  if (testDate === undefined) return views;
+  const streaks = Object.fromEntries(args.topics.map(({ id, room_id }) =>
+    [id, projectConcept({ userId: args.userId, roomId: room_id, topicId: id }, history.get(id) ?? []).state.failureStreak]));
+  const facts = loopFacts({ topics: args.topics as unknown as Topic[], history, streaks, testDate, now: args.now });
+  return views.map((view) => ({ ...view, canonical: { ...view.canonical, loop: facts[view.id] } }));
+}
+
+async function loadTestDate(supabase: SupabaseClient, roomId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("rooms").select("test_date").eq("id", roomId).single();
+  if (error) throw new Error("Could not read the test date.");
+  return data.test_date as string | null;
 }

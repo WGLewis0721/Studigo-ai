@@ -25,7 +25,7 @@ type Group = readonly MoveReason[];
 
 const byOrder = (a: { id: string; order: number }, b: { id: string; order: number }): number =>
   a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-const levelOf = (chance: number | null): NextMove['level'] =>
+export const levelOf = (chance: number | null): NextMove['level'] =>
   chance === null ? 'steady' : chance > 0.8 ? 'harder' : chance < 0.35 ? 'easier' : 'steady';
 
 /**
@@ -45,7 +45,8 @@ export function orderMoves(input: NextInput): NextMove[] {
   const alone = (topic: NextTopic): boolean => topic.profile.independent.earned;
   const parentsOf = (topic: NextTopic): NextTopic[] => (input.graph.parents[topic.id] ?? [])
     .map((id) => byId.get(id)).filter((parent): parent is NextTopic => parent !== undefined);
-  const checkDue = (topic: NextTopic): boolean => topic.profile.checkAt !== null && Date.parse(topic.profile.checkAt) <= now;
+  /** A topic that slipped is due now, whatever its calendar says. */
+  const checkDue = (topic: NextTopic): boolean => topic.profile.needsCheck || (topic.profile.checkAt !== null && Date.parse(topic.profile.checkAt) <= now);
 
   const rules: Record<MoveReason, Candidate[]> = {
     mend: topics.filter((t) => t.openBlindSpots > 0)
@@ -88,7 +89,7 @@ export function orderMoves(input: NextInput): NextMove[] {
   }));
 }
 
-/** Null means everything is resting. */
+/** Null means nothing is due and no test is near. */
 export function nextMove(input: NextInput): NextMove | null {
   return orderMoves(input)[0] ?? null;
 }
