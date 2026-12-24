@@ -66,7 +66,7 @@ await studentRun({
   report.groups = groups;
   check('The report says what was done alone', () => assert.deepEqual(groups['Done on their own'], [EQUATIONS]));
   check('A topic with only wrong answers is not called done', () => {
-    assert.ok(Object.entries(groups).some(([name, items]) => name !== 'Done on their own' && name !== 'Still known after a night away' && items.includes(FRACTIONS)), JSON.stringify(groups));
+    assert.deepEqual(groups['Started, not there yet'], [FRACTIONS], JSON.stringify(groups));
   });
   check('Tonight has one suggestion', () => assert.match(report.page, /Tonight/i));
   await shots('grown-ups', EVERY, { here: true });
@@ -92,7 +92,7 @@ await studentRun({
 
   // --- With no internet ----------------------------------------------------------------------------
   await page.getByRole('button', { name: 'Save for offline' }).click();
-  await page.locator('.guSave .guNote').filter({ hasText: /Saved|could not|cannot/ }).waitFor({ timeout: 60_000 });
+  await page.locator('.guSave .guNote').filter({ hasText: /Saved|could not|cannot/i }).waitFor({ timeout: 60_000 });
   report.saved = await page.locator('.guSave .guNote').innerText();
   check('The pack is saved and says it opens with no internet', () => assert.match(report.saved, /^Saved\. It opens with no internet\./));
   await page.context().setOffline(true);

@@ -460,6 +460,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .railSignOut:hover { background: var(--snow-2); }
 .railGrownUps { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; color: var(--muted); font-size: .86rem; font-weight: 700; white-space: nowrap; }
 .railGrownUps:hover { color: var(--ink); }
+@media (max-width: 360px) { .railFooter:has(.railGrownUps) .profileChip { display: none; } }
 .appMain { min-width: 0; }
 
 /* ---------------------------------------------------------------------------

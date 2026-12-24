@@ -23,12 +23,13 @@ export type ClassReport = {
   slipped: ReportTopic[];
   /** Only done with help so far. */
   withHelp: ReportTopic[];
-  /** Nothing right yet: not started, or only looked at. */
+  /** Practiced, with nothing to show for it yet. */
+  tried: ReportTopic[];
   notStarted: ReportTopic[];
   /** The class file for these is missing, so Studigo cannot teach them. */
   pagesMissing: ReportTopic[];
 };
-export type TonightKind = 'slipped' | 'withHelp' | 'due' | 'notStarted';
+export type TonightKind = 'slipped' | 'withHelp' | 'tried' | 'due' | 'notStarted';
 export type Tonight = { roomId: string; topicId: string; title: string; kind: TonightKind; suggestion: string; reason: string };
 export type GrownUpsReport = { classes: ClassReport[]; tonight: Tonight | null; howKnown: string };
 
@@ -46,6 +47,10 @@ const TONIGHT: Record<TonightKind, (title: string) => Pick<Tonight, 'suggestion'
     suggestion: `Ask your child to answer one question on ${title} without any help.`,
     reason: 'So far it has only been done with help. One try alone shows where it stands.'
   }),
+  tried: (title) => ({
+    suggestion: `Go over ${title} together, one step at a time.`,
+    reason: 'It has been started, and nothing in it has been done alone yet. Another pair of eyes helps most here.'
+  }),
   due: (title) => ({
     suggestion: `Ask your child to explain ${title} out loud, in their own words.`,
     reason: 'It was done alone before, and its check is due. Tonight shows whether it has stuck.'
@@ -57,10 +62,11 @@ const TONIGHT: Record<TonightKind, (title: string) => Pick<Tonight, 'suggestion'
 };
 
 /** Which list a supported topic belongs in. Every supported topic lands in exactly one. */
-function bucketOf(profile: LearnerProfile): 'alone' | 'kept' | 'slipped' | 'withHelp' | 'notStarted' {
+function bucketOf(profile: LearnerProfile): 'alone' | 'kept' | 'slipped' | 'withHelp' | 'tried' | 'notStarted' {
   if (profile.needsCheck) return 'slipped';
   if (profile.independent.earned) return profile.retained.earned ? 'kept' : 'alone';
-  return profile.assisted.earned ? 'withHelp' : 'notStarted';
+  if (profile.assisted.earned) return 'withHelp';
+  return profile.lastPracticedAt ? 'tried' : 'notStarted';
 }
 
 /**
@@ -70,7 +76,7 @@ function bucketOf(profile: LearnerProfile): 'alone' | 'kept' | 'slipped' | 'with
 function readClass(room: ReportRoom, topics: Topic[] | null | undefined, now: number): ClassResult {
   const report: ClassReport = {
     roomId: room.id, title: room.title, state: 'read', message: null,
-    alone: [], kept: [], slipped: [], withHelp: [], notStarted: [], pagesMissing: []
+    alone: [], kept: [], slipped: [], withHelp: [], tried: [], notStarted: [], pagesMissing: []
   };
   const due: ReportTopic[] = [];
   if (!topics || topics.some((topic) => !topic.canonical?.profile)) return { report: { ...report, state: 'failed', message: FAILED }, due };
@@ -99,10 +105,10 @@ function readClass(room: ReportRoom, topics: Topic[] | null | undefined, now: nu
  */
 export function grownUpsReport(rooms: ReportRoom[], topicsByRoom: ReadonlyMap<string, Topic[] | null>, now: number): GrownUpsReport {
   const results = rooms.map((room) => readClass(room, topicsByRoom.get(room.id), now));
-  const rank: Record<TonightKind, number> = { slipped: 0, withHelp: 1, due: 2, notStarted: 3 };
+  const rank: Record<TonightKind, number> = { slipped: 0, withHelp: 1, tried: 2, due: 3, notStarted: 4 };
   const candidates = results.flatMap(({ report, due }, index) => {
     const tagged = (topics: ReportTopic[], kind: TonightKind) => topics.map((topic) => ({ index, roomId: report.roomId, topic, kind }));
-    return [...tagged(report.slipped, 'slipped'), ...tagged(report.withHelp, 'withHelp'), ...tagged(due, 'due'), ...tagged(report.notStarted, 'notStarted')];
+    return [...tagged(report.slipped, 'slipped'), ...tagged(report.withHelp, 'withHelp'), ...tagged(report.tried, 'tried'), ...tagged(due, 'due'), ...tagged(report.notStarted, 'notStarted')];
   });
   const first = [...candidates].sort((a, b) => rank[a.kind] - rank[b.kind] || a.index - b.index)[0];
   const tonight: Tonight | null = first

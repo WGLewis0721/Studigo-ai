@@ -9,6 +9,7 @@ import { listTopics } from "@/lib/rooms";
 import { revisionStamp, selectCurrentBlocks } from "@/lib/source-freshness";
 import { buildStudyPack, parsePackQuery, type PackQuestionSource } from "@/lib/study-pack";
 import { buildStudyPackPdf } from "@/lib/study-pack-pdf";
+import { createServiceSupabaseClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -81,16 +82,18 @@ export async function GET(request: Request) {
   const guide = await loadReadingGuideEdition(supabase, roomId);
   if ("error" in guide) return deny("Could not load the study guide.", 409);
 
-  const [documentRead, blockRead, questionRead] = await Promise.all([
+  const [documentRead, blockRead, attemptRead, questionRead] = await Promise.all([
     supabase.from("documents").select("id, active_revision").eq("room_id", roomId),
     supabase.from("source_blocks").select("block_key, revision, document_id").eq("room_id", roomId),
-    supabase.from("quiz_questions")
+    supabase.from("quiz_attempts").select("question_id").eq("room_id", roomId).order("created_at", { ascending: false }),
+    // Answer keys are hidden from a student's own login, so the server reads them for the owner checked above.
+    createServiceSupabaseClient().from("quiz_questions")
       .select("id, topic_id, kind, prompt, choices, correct_choice, expected_answer, explanation, citations")
-      .eq("room_id", roomId)
-      .order("created_at", { ascending: true })
+      .eq("room_id", roomId).eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
   ]);
   if (documentRead.error || blockRead.error) return deny("Could not verify study sources.", 409);
-  if (questionRead.error) return deny("Could not load your saved questions.", 409);
+  if (attemptRead.error || questionRead.error) return deny("Could not load your saved questions.", 409);
 
   const documents = (documentRead.data ?? []).map((document) => ({
     id: String(document.id),
@@ -102,7 +105,9 @@ export async function GET(request: Request) {
     revision: revisionStamp(block.revision) ?? -1
   }))).map((block) => block.blockKey));
 
-  const rows = (questionRead.data ?? []) as Array<Record<string, unknown>>;
+  // Only questions already answered: their answers have been shown. The rest would give a quiz away.
+  const shown = new Set((attemptRead.data ?? []).map((attempt) => attempt.question_id));
+  const rows = ((questionRead.data ?? []) as Array<Record<string, unknown>>).filter((row) => shown.has(row.id)).reverse();
   const chunkIds = await currentChunkIds(supabase, roomId, documents, [...new Set(rows.flatMap((row) => chunkIdsOf(row.citations)))]);
   if (!chunkIds) return deny("Could not verify study sources.", 409);
 
