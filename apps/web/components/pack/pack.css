@@ -345,6 +345,7 @@ button.pack-topic:hover {
 
 .pack-choice:disabled {
   cursor: default;
+  opacity: 1;
 }
 
 .pack-choice-letter {

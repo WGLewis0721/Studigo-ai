@@ -294,6 +294,40 @@ The history is in [`COMPANION_PARITY_PLAN.md`](COMPANION_PARITY_PLAN.md).
 Use it for: greeting, thinking, explanation, source retrieval, encouragement,
 meaningful success, and empty states.
 
+## The Sky Isles (the child's side, `STUDIGO_PLAY_FIRST`)
+
+William, 2026-12-24: "It should be closer in design and DNA to a video game character and gaming experience than a learning app." And on the art: "go for an Spyro the dragon + Sonic the Hedgehog art style so it is unique and distinct."
+
+Everything a child sees follows this section when the flag is on. The rest of this document still rules the marketing page, sign-in, the grown-ups area and the app with the flag off. Where they disagree about the child's side, this section wins, including on age: this world is made for 8 to 13.
+
+**Mood.** Bright, fast, cheeky. It rules out: calm dashboards, school stationery, pastel nursery art, neon-on-black.
+
+**World.** Studigo lives on a floating island at dusk. His island is Home. Every class is an island of its own. Every topic is a stone pad on that island's trail. Questions happen through the portal, with no app around them. A child is always somewhere, never on a page.
+
+**Signature.** The zigzag band of terracotta, cream and plum along every cliff edge. It is the hem of every reading surface and the progress strip in play. The flame swirl marks his places. Nothing else is decorated.
+
+**Color.** Night `#1f1147`, dusk `#4a2c80`, plum `#34195c`, cream `#fff6e3`, stone `#eccfa0`, ember `#ff8b3a`, gold `#ffc83d`, gem `#19cdb6`, clay `#c8512a`. Ember is the one thing to do now. Gem is done. Gold is "not yet", never red. Tokens are on `.play` in `components/play/play.css`.
+
+**Type.** The same two families. Bricolage Grotesque at 800 for anything Studigo says and every key. Figtree for reading. Nothing under 15 px for a child, and no labels in small capitals.
+
+**Surfaces.** `pTablet` (cream, plum outline, banded hem) for reading. `pName` (plum plate) for names. Text never sits on bare art.
+
+**Keys.** One button, `PlayKey`: thick, with a lip that sinks. One slanted key on a screen, for the one thing to do now. Everything else is quiet.
+
+**Fewer choices.** One question at a time, no setup before play, six or fewer things to tap on a play screen. If a choice can wait or be guessed well, do not ask it.
+
+**Motion.** Big moments move: arriving, winning, landing. A pop or a bounce, under half a second. Nothing loops beside text a child is reading. All of it stops for reduced motion.
+
+**Sound.** Made in the browser from one five-note scale (`lib/play-sound.ts`). Quiet, one tap to mute, remembered on the device. A miss gets two soft notes, never a buzzer.
+
+**Items are skeletons plus skins.** William: "make as many skeletons and skins as you can... That way the items can have exponentially more permutations without needing redraws of items." Each item is drawn once in three marker colors (red main, green trim, blue details). `lib/skins.ts` repaints it with a palette, a pattern and a finish. A new look is a line of data. Never draw the same item twice in another color. 32 skeletons, 20 palettes, 14 patterns and 7 finishes make 62,720 items today. On screen now: the gems on the class map. Things Studigo wears are solid 3D objects on his body, never pictures laid over him, so they arrive with the 3D character.
+
+**Words.** Studigo speaks. He is confident, funny and on the child's side. He never scolds, hurries, guilts, compares or mentions days away. Plain words, one line.
+
+**Never on the child's side.** A price, an upsell, a streak, a percentage, a countdown, a red cross, a locked topic, a random prize, a comparison with other children.
+
+**Art.** Everything in `public/play` was generated for Studigo with prompts that name no other game (see `docs/program/SPEND_LOG.md`). Take qualities from games we admire, never their characters, places, shapes, sounds or names.
+
 ## Surfaces
 
 ### Marketing (`app/page.tsx`, `app/home.css`)

@@ -108,7 +108,7 @@ export function PlanView({ rooms, now }: { rooms: PlanRoom[]; now: number }) {
 
       <p className="guBody">
         {room.testDate ? `Test on ${testDay(room.testDate)}.` : "No test date is set, so this covers the next two weeks."}{" "}
-        <Link className="guLink" href={`/app/rooms/${room.id}`}>Change the test date in this class</Link>
+        <Link className="guLink" href={`/app/rooms/${room.id}?mode=plan&settings=1`}>Change the test date in this class</Link>
       </p>
 
       {!plan ? (
