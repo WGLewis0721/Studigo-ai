@@ -38,6 +38,8 @@ await studentRun({
     await page.locator('.guPage').waitFor();
   };
   const plan = async () => {
+    // The same address with the same #part does not load again, so leave it first.
+    await page.goto('about:blank');
     await page.goto(`${afterUrl}/app/grown-ups#membership`, { waitUntil: 'networkidle' });
     await page.locator('.guPage').waitFor();
     return page.locator('.guMember').count().then((count) => (count ? page.locator('.guMember').innerText() : null));
@@ -81,8 +83,23 @@ await studentRun({
   report.landed = await page.locator('.guMember').evaluate((node) => Math.round(node.getBoundingClientRect().top));
   check('The parent lands on the plan, not at the top of the page', () => assert.ok(report.landed < 400, String(report.landed)));
   await shots('parent-free', EVERY, { here: true });
-  await page.getByRole('button', { name: 'Get the family plan' }).click();
-  await page.waitForURL(/\/pay\//);
+  pay.is.down = true;
+  report.down = await plan();
+  pay.is.down = false;
+  check('When the payment service does not answer, the parent is told that, and nothing is offered', () => {
+    assert.match(report.down, /could not reach the payment page/);
+    assert.doesNotMatch(report.down, /not on sale|\$|Get the family plan/);
+  });
+  const buy = async () => {
+    await plan();
+    await page.getByRole('button', { name: 'Get the family plan' }).click();
+    await page.waitForURL(/\/pay\//);
+    return page.url();
+  };
+  const [firstPage, secondPage] = [await buy(), await buy()];
+  check('Asking to buy twice opens the same payment, never a second one', () => assert.equal(secondPage, firstPage));
+  const [held] = await service(`account_retention?user_id=eq.${owner}&select=expires_at`);
+  check('The account cannot be deleted while its family is on the payment page', () => assert.ok(Date.parse(held.expires_at) > Date.now() + 2 * 86_400_000, held.expires_at));
   const asked = pay.seen.find((call) => call.method === 'POST' && call.path === '/v1/checkout/sessions');
   report.asked = asked.form;
   const [email] = Object.keys(JSON.parse(await readFile(root + '.program-local/test-accounts.json', 'utf8')));
@@ -137,6 +154,20 @@ await studentRun({
   await page.locator('.pFullTitle').waitFor();
   check('With the plan over, only another class asks for a grown-up', () => assert.ok(true));
 
+  // --- A lost notice --------------------------------------------------------------------------------------
+  Object.assign(now, { status: 'active', cancel_at_period_end: false });
+  const paidBefore = pay.sessions.size;
+  await plan();
+  await page.getByRole('button', { name: 'Get the family plan' }).click();
+  await page.waitForURL(/\/(pay|portal)\//);
+  report.lost = { at: page.url(), plan: await plan() };
+  check('A family that already pays is never charged again, even when the notice was lost', () => {
+    assert.match(report.lost.at, /\/portal\//);
+    assert.equal(pay.sessions.size, paidBefore);
+    assert.match(report.lost.plan, /You have the family plan/);
+  });
+  await becomes({ status: 'canceled', ended_at: Math.floor(Date.now() / 1000) }, 'customer.subscription.deleted');
+
   // --- Getting it without paying -------------------------------------------------------------------------
   const lie = { status: 'active', metadata: { owner_id: owner }, items: { data: [{ current_period_end: 4_000_000_000 }] } };
   const none = async () => assert.ok((await memberships()).every((row) => row.state === 'ended'), JSON.stringify(await memberships()));
@@ -152,7 +183,7 @@ await studentRun({
   pay.sessions.set('cs_test_other', { id: 'cs_test_other', client_reference_id: '00000000-0000-4000-8000-00000000abcd', subscription });
   await page.goto(`${afterUrl}/app/grown-ups?plan=cs_test_other#membership`, { waitUntil: 'networkidle' });
   report.other = await page.locator('.guMember').innerText();
-  check("Another family's receipt gives nothing", () => assert.match(report.other, /has ended/));
+  check("Another family's receipt gives nothing, and says nothing", () => { assert.match(report.other, /has ended/); assert.doesNotMatch(report.other, /confirmed|Thank you/); });
 
   const [[mail, password]] = Object.entries(JSON.parse(await readFile(root + '.program-local/test-accounts.json', 'utf8')));
   const signedIn = await (await fetch(`${api}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail, password }) })).json();

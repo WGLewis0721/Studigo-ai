@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { cache } from "react";
 import { appleSubjects, fromRevenueCat, fromStripe, offerFrom, readAllowance, stripeSubject, UNKNOWN, type Allowance, type Membership, type MembershipSource, type Offer } from "./membership";
 import { signatureOk } from "./notice-signature";
@@ -14,14 +14,17 @@ import { createServiceSupabaseClient } from "./supabase/service";
 const STRIPE_VERSION = "2026-12-16.endive";
 const BODY_LIMIT = 256_000;
 
-/** Tests point these at a stand-in. In production the real address is the only one. */
-const address = (name: "STRIPE_API_BASE" | "REVENUECAT_API_BASE", real: string) => (process.env.VERCEL_ENV === "production" ? real : process.env[name] || real);
+/** Tests point these at a stand-in on the same computer. A key is never sent to any other address. */
+function address(name: "STRIPE_API_BASE" | "REVENUECAT_API_BASE", real: string): string {
+  const other = process.env[name] ?? "";
+  return process.env.VERCEL_ENV !== "production" && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(other) ? other : real;
+}
 
 class PaymentServiceError extends Error {}
 
 async function ask(url: string, key: string, init: { form?: Record<string, string>; headers?: Record<string, string> } = {}): Promise<unknown> {
   const response = await fetch(url, {
-    method: init.form ? "POST" : "GET", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8_000),
+    method: init.form ? "POST" : "GET", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
     headers: { Authorization: `Bearer ${key}`, ...init.headers, ...(init.form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
     ...(init.form ? { body: new URLSearchParams(init.form).toString() } : {})
   });
@@ -31,8 +34,11 @@ async function ask(url: string, key: string, init: { form?: Record<string, strin
 }
 
 const stripeKey = () => process.env.STRIPE_SECRET_KEY ?? "";
-const stripe = (path: string, form?: Record<string, string>) =>
-  ask(`${address("STRIPE_API_BASE", "https://api.stripe.com")}/v1/${path}`, stripeKey(), { form, headers: { "Stripe-Version": STRIPE_VERSION, ...(form ? { "Idempotency-Key": randomUUID() } : {}) } });
+/** The same request with the same `once` gets the same answer from Stripe, so a second tap can never start a second payment. */
+const stripe = (path: string, form?: Record<string, string>, once = "") =>
+  ask(`${address("STRIPE_API_BASE", "https://api.stripe.com")}/v1/${path}`, stripeKey(), {
+    form, headers: { "Stripe-Version": STRIPE_VERSION, ...(form && once ? { "Idempotency-Key": createHash("sha256").update(JSON.stringify([path, form, once])).digest("hex") } : {}) }
+  });
 
 async function save(source: MembershipSource, eventId: string, membership: Membership, seenAt: Date): Promise<string> {
   const { data, error } = await createServiceSupabaseClient().rpc("record_membership", {
@@ -40,6 +46,8 @@ async function save(source: MembershipSource, eventId: string, membership: Membe
     p_customer_ref: membership.customerRef, p_state: membership.state, p_renews: membership.renews, p_ends_at: membership.endsAt, p_seen_at: seenAt.toISOString()
   });
   if (error) throw new Error(`membership not saved: ${error.code ?? "unknown"}`);
+  // Both mean somebody may be paying for something they cannot use. The event is saved with its subscription, so support can end it.
+  if (membership.state !== "ended" && (data === "no_account" || data === "second_plan")) console.error("membership needs a person", { outcome: data, event: eventId });
   return String(data);
 }
 
@@ -105,18 +113,18 @@ export const loadAllowance = cache(async (): Promise<Allowance> => {
   }
 });
 
-/** Null until a price exists in Stripe, and then the page has no buy button. */
-export async function loadOffer(): Promise<Offer | null> {
+/** Null until a price is set up. "unreachable" when there is one but Stripe did not answer. Neither shows a buy button. */
+export async function loadOffer(): Promise<Offer | "unreachable" | null> {
   const price = process.env.STRIPE_FAMILY_PRICE_ID;
   if (!stripeKey() || !price) return null;
-  try { return offerFrom(await stripe(`prices/${encodeURIComponent(price)}`)); } catch { return null; }
+  try { return offerFrom(await stripe(`prices/${encodeURIComponent(price)}`)); } catch { return "unreachable"; }
 }
 
-async function webCustomer(ownerId: string): Promise<string | null> {
+async function lastWebPlan(ownerId: string): Promise<{ customer: string; seenAt: string } | null> {
   const { data, error } = await createServiceSupabaseClient().from("family_memberships")
-    .select("customer_ref").eq("owner_id", ownerId).eq("source", "web").not("customer_ref", "is", null).order("seen_at", { ascending: false }).limit(1).maybeSingle();
+    .select("customer_ref, seen_at").eq("owner_id", ownerId).eq("source", "web").not("customer_ref", "is", null).order("seen_at", { ascending: false }).limit(1).maybeSingle();
   if (error) throw new Error("could not read the membership");
-  return data?.customer_ref ?? null;
+  return data ? { customer: data.customer_ref as string, seenAt: data.seen_at as string } : null;
 }
 
 const pageUrl = (value: unknown): string => {
@@ -125,30 +133,47 @@ const pageUrl = (value: unknown): string => {
   return url;
 };
 
+/** A plan this family already pays for, that a lost notice kept from being saved. */
+async function findUnsavedPlan(ownerId: string, customer: string): Promise<boolean> {
+  const seenAt = new Date(), list = await stripe(`subscriptions?customer=${encodeURIComponent(customer)}&status=all&limit=20`) as { data?: unknown };
+  let live = false;
+  for (const item of Array.isArray(list.data) ? list.data : []) {
+    const membership = fromStripe(item);
+    if (membership?.ownerId !== ownerId || membership.state === "ended") continue;
+    live = true;
+    await save("web", `found:${membership.subscriptionRef}:${seenAt.getTime()}`, membership, seenAt);
+  }
+  return live;
+}
+
 /** Stripe's own page takes the card. Studigo never sees it, and sends no name or email. */
 export async function checkoutUrl(ownerId: string, origin: string): Promise<string> {
-  const customer = await webCustomer(ownerId);
+  const before = await lastWebPlan(ownerId), customer = before?.customer;
+  if (customer && await findUnsavedPlan(ownerId, customer)) return portalUrl(ownerId, origin);
+  const { error } = await createServiceSupabaseClient().rpc("hold_account_for_checkout", { p_owner_id: ownerId });
+  if (error) throw new Error("the account could not be held");
   return pageUrl(await stripe("checkout/sessions", {
     mode: "subscription", "line_items[0][price]": process.env.STRIPE_FAMILY_PRICE_ID ?? "", "line_items[0][quantity]": "1",
     client_reference_id: ownerId, "subscription_data[metadata][owner_id]": ownerId, ...(customer ? { customer } : {}),
     success_url: `${origin}/app/grown-ups?plan={CHECKOUT_SESSION_ID}#membership`, cancel_url: `${origin}/app/grown-ups#membership`
-  }));
+  }, `${new Date().toISOString().slice(0, 10)} ${before?.seenAt ?? ""}`));
 }
 
 export async function portalUrl(ownerId: string, origin: string): Promise<string> {
-  const customer = await webCustomer(ownerId);
+  const customer = (await lastWebPlan(ownerId))?.customer;
   if (!customer) throw new PaymentServiceError("no web purchase");
   return pageUrl(await stripe("billing_portal/sessions", { customer, return_url: `${origin}/app/grown-ups#membership` }));
 }
 
-/** Back from paying. The notice may still be on its way, so the page asks for itself. Another family's session changes nothing. */
-export async function settleCheckout(sessionId: string, ownerId: string): Promise<boolean> {
-  if (!/^cs_[A-Za-z0-9_]{1,200}$/.test(sessionId) || !stripeKey()) return false;
+/** Back from paying. The notice may still be on its way, so the page asks for itself. Null when this is not a payment of theirs. */
+export async function settleCheckout(sessionId: string, ownerId: string): Promise<"paid" | "waiting" | null> {
+  if (!/^cs_[A-Za-z0-9_]{1,200}$/.test(sessionId) || !stripeKey()) return null;
   try {
     const session = await stripe(`checkout/sessions/${sessionId}`) as { client_reference_id?: unknown; subscription?: unknown };
-    if (session.client_reference_id !== ownerId || typeof session.subscription !== "string") return false;
-    return (await refreshStripe(session.subscription, `return:${sessionId}`)).outcome === "saved";
+    if (session.client_reference_id !== ownerId) return null;
+    if (typeof session.subscription === "string") await refreshStripe(session.subscription, `return:${sessionId}`);
+    return "paid";
   } catch {
-    return false;
+    return "waiting";
   }
 }

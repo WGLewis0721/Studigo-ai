@@ -36,7 +36,7 @@ export default async function GrownUpsPage({ searchParams }: { searchParams: Pro
   const now = Date.now();
   // Coming back from paying: settle it first, so the page below already shows the plan.
   const { plan: paid } = await searchParams;
-  const settled = typeof paid === "string" && await settleCheckout(paid, user.id);
+  const settled = typeof paid === "string" ? await settleCheckout(paid, user.id) : null;
   const allowance = await loadAllowance(), card = planCard(allowance);
   const offer = card?.action === "buy" ? await loadOffer() : null;
   const rooms = await listRooms();
@@ -76,7 +76,7 @@ export default async function GrownUpsPage({ searchParams }: { searchParams: Pro
           </>
         )}
 
-        {card && <MembershipCard card={card} offer={offer} news={typeof paid !== "string" ? null : settled || allowance.plan ? "paid" : "waiting"} />}
+        {card && <MembershipCard card={card} offer={offer} news={!settled ? null : allowance.plan ? "paid" : allowance.state === "ended" ? null : "waiting"} />}
 
         <section className="guAccount" aria-labelledby="grown-ups-account">
           <h2 className="guSectionTitle" id="grown-ups-account">Account</h2>

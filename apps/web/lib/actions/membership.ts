@@ -22,7 +22,9 @@ export async function startPlanAction(): Promise<PlanState> {
   const allowance = await loadAllowance();
   if (!allowance.known) return { error: LATER };
   if (allowance.plan) return { error: "You already have the family plan. There is nothing more to buy." };
-  if (!(await loadOffer())) return { error: "The family plan is not on sale yet." };
+  const offer = await loadOffer();
+  if (!offer) return { error: "The family plan is not on sale yet." };
+  if (offer === "unreachable") return { error: LATER };
   let url: string;
   try { url = await checkoutUrl(user.id, await origin()); } catch { return { error: LATER }; }
   redirect(url);
