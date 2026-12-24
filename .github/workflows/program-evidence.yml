@@ -386,7 +386,7 @@ jobs:
         env:
           STANDIN_SCRIPT: fixtures/math/scripted-practice.json
         run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
-      - name: Build and start the app with the learning loop off (3000) and on (3001), on one database
+      - name: Build and start the app with the learning loop off (3000), on (3001) and on in the game view (3002), on one database
         env:
           OPENAI_API_KEY: local-stand-in
           OPENAI_BASE_URL: http://127.0.0.1:4010/v1
@@ -395,13 +395,15 @@ jobs:
           cd apps/web
           STUDIGO_LEARNER_PROFILE=1 STUDIGO_LEARNING_LOOP=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
           STUDIGO_LEARNER_PROFILE=1 STUDIGO_LEARNING_LOOP=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
-          for port in 3000 3001; do
+          STUDIGO_LEARNER_PROFILE=1 STUDIGO_LEARNING_LOOP=1 STUDIGO_GROWN_UPS=1 STUDIGO_PLAY_FIRST=1 pnpm exec next start --hostname 127.0.0.1 -p 3002 > /tmp/play.log 2>&1 &
+          for port in 3000 3001 3002; do
             for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
           done
       - name: Run the scenario
         env:
           BEFORE_URL: http://127.0.0.1:3000
           AFTER_URL: http://127.0.0.1:3001
+          PLAY_URL: http://127.0.0.1:3002
         run: node scripts/program/slice-e-loop-evidence.mjs
       - name: App and stand-in logs
         if: failure()
