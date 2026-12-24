@@ -13,7 +13,7 @@ export const SHOTS = {
   three: { at: [0.02, 1.2, 0.33], yaw: -0.54, pitch: 0, distance: 2.45, fov: 20 },
   other: { at: [-0.02, 1.2, 0.33], yaw: 0.54, pitch: 0, distance: 2.45, fov: 20 },
   full: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.4, fov: 20 },
-  dock: { at: [0, 1.1, 0.25], yaw: 0.12, pitch: 0.03, distance: 3.8, fov: 20 },
+  dock: { at: [0, 1.13, 0.25], yaw: 0.12, pitch: 0.03, distance: 4.15, fov: 20 },
   side: { at: [-0.05, 0.92, 0.1], yaw: -0.7, pitch: 0.06, distance: 6.4, fov: 20 },
 };
 const size = (w, h = w) => { canvas.width = w; canvas.height = h; };

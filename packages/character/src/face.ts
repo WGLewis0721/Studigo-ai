@@ -255,17 +255,19 @@ export class FaceSolver {
       move[k]! += a; move[k + 1]! += e; move[k + 2]! += r;
     };
     const jaw = c.jaw, open = Math.max(0, jaw);
+    // puckered lips open into an O, so the corners fall to its middle and the upper lip bends down to meet them
+    const o = smooth(0.15, 0.75, c.pucker) * open;
     for (const [S, s] of [["L", 1], ["R", -1]] as const) {
       const up = c[`cornerUp${S}`], out = c[`cornerOut${S}`], smile = Math.max(0, up), frown = Math.max(0, -up);
       // the corner travels on an arc: up and back when it lifts, down and in when it sinks
       const ca = s * (out * 0.075 + smile * 0.035 - frown * 0.095 - open * 0.03 - c.pucker * 0.17), ce = smile * 0.085 - open * 0.035 - c.pucker * 0.02;
-      add(`corner${S}`, ca, ce - frown * 0.225, c.pucker * 0.03 - smile * 0.006);
+      add(`corner${S}`, ca, ce - frown * 0.225 - o * 0.1, c.pucker * 0.03 - smile * 0.006);
       const lift = c[`lipUp${S}`], drop = c[`lipLow${S}`];
       // the rest of the lip narrows and widens in proportion, so it never bunches up at the corner
-      add(`up${S}3`, ca * 0.96, ce * 0.79 - frown * 0.205 + lift * 0.03 + open * 0.008, c.pucker * 0.03 - smile * 0.004);
-      add(`up${S}2`, ca * 0.79, ce * 0.45 - frown * 0.112 + lift * 0.05 + open * 0.012, c.pucker * 0.03 + lift * 0.004);
-      add(`up${S}1`, ca * 0.44, ce * 0.14 + frown * 0.016 + lift * 0.034 + c.lipUpC * 0.018 + open * 0.014, c.pucker * 0.03);
-      add(`lo${S}3`, ca * 0.96 + s * open * 0.012, ce * 0.76 - frown * 0.205 - drop * 0.03 - jaw * 0.09, c.pucker * 0.028 - open * 0.004);
+      add(`up${S}3`, ca * 0.96, ce * 0.79 - frown * 0.205 + lift * 0.03 + open * 0.008 - o * 0.098, c.pucker * 0.03 - smile * 0.004);
+      add(`up${S}2`, ca * 0.79, ce * 0.45 - frown * 0.112 + lift * 0.05 + open * 0.012 - o * 0.061, c.pucker * 0.03 + lift * 0.004);
+      add(`up${S}1`, ca * 0.44, ce * 0.14 + frown * 0.016 + lift * 0.034 + c.lipUpC * 0.018 + open * 0.014 - o * 0.02, c.pucker * 0.03);
+      add(`lo${S}3`, ca * 0.96 + s * open * 0.012, ce * 0.76 - frown * 0.205 - drop * 0.03 - jaw * 0.09 - o * 0.07, c.pucker * 0.028 - open * 0.004);
       add(`lo${S}2`, ca * 0.79 + s * open * 0.022, ce * 0.44 - frown * 0.112 - drop * 0.055 - jaw * 0.205, c.pucker * 0.026 - open * 0.014);
       add(`lo${S}1`, ca * 0.44 + s * open * 0.008, ce * 0.16 + frown * 0.018 - drop * 0.036 - c.lipLowC * 0.02 - jaw * 0.243, c.pucker * 0.03 - open * 0.024);
       add(`jaw${S}`, 0, -jaw * 0.13 - drop * 0.008, smile * 0.006 - open * 0.004);
@@ -377,9 +379,11 @@ export class FaceSolver {
       };
       const inner = rimAt[this.upperArc[0]!]![0] - 0.06, outer = rimAt[this.upperArc.at(-1)!]![0] + 0.07;
       const shut = c[`lidUp${S}`], squint = c[`lidLow${S}`], tilt = c[`lidTilt${S}`], close = clamp(shut, 0, 1);
+      // cheeks that push up turn a closed eye into a smile, and without them it is asleep
+      const glad = smooth(0.4, 0.85, squint);
       for (let j = 0; j < LID_COLS; j++) {
         const t = j / (LID_COLS - 1), x = t * 2 - 1, yaw = mix(inner, outer, t), U = arc(this.upperArc, yaw), L = arc(this.lowerArc, yaw), span = Math.max(0, U - L), bow = 1 - x * x;
-        const line = L + span * 0.2 - 0.06 * bow + 0.04, rest = U - 0.055 - 0.02 * bow - 0.03 * smooth(0.2, 1, x);
+        const line = L + span * (0.2 + 0.2 * glad) + (0.05 * glad - 0.06) * bow + 0.04, rest = U - 0.055 - 0.02 * bow - 0.03 * smooth(0.2, 1, x);
         let up = shut >= 0 ? mix(rest, line, close) : rest - shut * 0.32;
         up -= (tilt * 0.2 * x * (0.35 + 0.65 * Math.abs(x)) + Math.abs(tilt) * 0.05) * (1 - close);
         up = Math.min(up, U - 0.04);
@@ -392,13 +396,13 @@ export class FaceSolver {
         const top = Math.max(U, up) + 0.16, bottom = Math.min(L, low) - 0.16, seat = 1 - 0.02 * Math.pow(Math.abs(x), 4);
         for (let r = 0; r < UPPER_ROWS; r++) {
           const v = r / (UPPER_ROWS - 1), last = r === UPPER_ROWS - 1;
-          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (1.034 + 0.03 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.6 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
+          this.fromEye(yaw, last ? up - 0.006 : mix(top, up, Math.pow(v / 0.9, 0.85)), last ? 1 : (1.034 + 0.02 * Math.sin(Math.PI * Math.min(1, v * 1.05)) * (0.4 + 0.6 * close)) * seat, side, P, (part.up.start + r * LID_COLS + j) * 3);
         }
         for (let r = 0; r < LOWER_ROWS; r++) {
           const v = r / (LOWER_ROWS - 1), last = r === LOWER_ROWS - 1;
           this.fromEye(yaw, last ? low + 0.008 : mix(bottom, low, Math.min(1, v / 0.84)), last ? 1 : (1.03 + 0.026 * Math.sin(Math.PI * v)) * seat, side, P, (part.low.start + r * LID_COLS + j) * 3);
         }
-        const long = (0.045 + 0.08 * smooth(-0.7, 0.9, x)) * smooth(0.03, 0.2, t) * edge.lash[j]!, lift = mix(0.75, -0.75, smooth(0.1, 0.95, close));
+        const long = (0.045 + 0.03 * close + 0.08 * smooth(-0.7, 0.9, x)) * smooth(0.03, 0.2, t) * edge.lash[j]!, lift = mix(0.75, -0.75, smooth(0.1, 0.95, close));
         for (let r = 0; r < 3; r++) this.fromEye(yaw + r * 0.012 * smooth(0, 1, x), up + 0.004 + lift * long * r * 0.42, 1.036 * seat + long * r * 0.34, side, P, (part.lash.start + r * LID_COLS + j) * 3);
       }
       const at = (list: Float32Array, t: number) => {

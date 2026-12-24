@@ -113,7 +113,7 @@ const KNEE_POLE: Vec = [0.75, 0.1, 0.65];
  * How far his body reaches from its axis, so a hand can rest on him and never
  * sink in. Rows go up, columns go from his front round to his back.
  */
-const TORSO = { axis: 0.3, low: 0.36, step: 0.13, turn: Math.PI / 4, reach: [[0.28, 0.33, 0.35, 0.34, 0.37], [0.31, 0.335, 0.295, 0.285, 0.28], [0.31, 0.31, 0.25, 0.235, 0.23], [0.28, 0.275, 0.245, 0.215, 0.17], [0.2, 0.24, 0.22, 0.19, 0.145], [0.15, 0.2, 0.17, 0.16, 0.14]] } as const;
+const TORSO = { axis: 0.3, low: 0.36, step: 0.13, turn: Math.PI / 4, reach: [[0.28, 0.36, 0.37, 0.38, 0.37], [0.33, 0.335, 0.3, 0.297, 0.3], [0.32, 0.313, 0.257, 0.25, 0.24], [0.284, 0.276, 0.246, 0.22, 0.183], [0.207, 0.24, 0.22, 0.198, 0.146], [0.15, 0.2, 0.17, 0.16, 0.14]] } as const;
 /** The same for his jaw and muzzle, as distance from the middle of the head by angle up and angle round. */
 const JAW = { centre: [0, 1.17, 0.25] as Vec, low: -1.3, step: 0.4, turn: 0.5, reach: [[0.27, 0.26, 0.25, 0.25], [0.32, 0.31, 0.285, 0.27], [0.42, 0.37, 0.295, 0.27], [0.505, 0.411, 0.336, 0.3], [0.431, 0.394, 0.322, 0.3]] } as const;
 /** The palm and curled fingers as one ball. */

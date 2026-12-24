@@ -90,6 +90,8 @@ export class Character implements CharacterInterface {
   /** When the blink under way began. Nothing cancels it, or his lids would snap open. */
   private blinkFrom: number | null = null;
   private blinkTwice = false;
+  /** How much of a blink the lower lids share. Fixed when it begins, so a mouth that shuts halfway through can't pull them down. */
+  private blinkGrin = 0;
   private blinkKind: keyof typeof BLINK = "quick";
   private readonly picker: HabitPicker;
   private habit: Habit | null = null;
@@ -339,7 +341,7 @@ export class Character implements CharacterInterface {
 
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, lasts?: number, flip = false) {
     const { beats: written, hold, pace = 1, toWork, clearTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
-    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: -0.95 }) } })) : written;
+    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: clearTail }) } })) : written;
     this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null; this.due = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
@@ -481,6 +483,9 @@ export class Character implements CharacterInterface {
     if (this.blinkFrom !== null) {
       const { close, hold, open } = BLINK[this.blinkKind], shut = this.shutBy(0), late = this.shutBy(0.004);
       face.lidUpL += (1 - face.lidUpL) * shut; face.lidUpR += (1 - face.lidUpR) * late;
+      // over a grin the lids meet in the middle, because an upper lid coming down alone looks tipsy
+      if (t - this.blinkFrom < 0.02) this.blinkGrin = smooth(0.15, 0.4, face.jaw) * smooth(0.2, 0.6, face.cornerUpL);
+      face.lidLowL += clamp(0.9 - face.lidLowL, 0, 0.8) * shut * this.blinkGrin; face.lidLowR += clamp(0.9 - face.lidLowR, 0, 0.8) * late * this.blinkGrin;
       face.browMidL -= shut * 0.09; face.browMidR -= late * 0.09; face.cheekL += shut * 0.06; face.cheekR += late * 0.06;
       if (still || t - this.blinkFrom > close + hold + open + 0.004) {
         this.blinkFrom = null;
