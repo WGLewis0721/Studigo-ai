@@ -700,6 +700,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     summoned = true;
     summonLive(picture, signal, {
       motion: () => quietMotion.matches || prefs.calm ? "calm" : "full",
+      heard: () => prefs.sound,
       onFrame(state) {
         const asleep = state.activity === "sleep";
         if (asleep && !rt.asleep) rt.nextZ = now() + 1200;

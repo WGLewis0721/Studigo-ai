@@ -2,6 +2,7 @@ import {
   Character, CharacterView, VoicePlayer, bodyImages, readAloud, webSpeaker,
   type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
+import { pageAudio } from "@/lib/play-sound";
 import { Pace } from "./pace";
 
 /* Studigo in 3D, drawn into one canvas. This file and the character package are
@@ -51,6 +52,8 @@ function loadAssets() {
 
 export type LiveOptions = {
   motion: MotionLevel;
+  /** He will want to be heard, so his sound is opened now, while a drawing stands in for him, and not on the first tap. */
+  heard: boolean;
   /** After every frame. The window uses it for his words, his snores and his state. */
   onFrame(state: CharacterState): void;
   /** He can no longer be drawn. He has already cleaned up after himself. */
@@ -93,7 +96,8 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
   // Without a graphics card the browser would draw him on the processor and every tap in the app would wait for him.
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: !PATIENT });
   if (!gl) throw new Error("no WebGL 2");
-  const view = new CharacterView(gl, await loadAssets());
+  const view = await CharacterView.open(gl, await loadAssets());
+  if (options.heard) try { pageAudio(); } catch { /* he is quiet on this device */ }
   const he = new Character({ seed: Math.floor(Math.random() * 1e6), motion: options.motion });
   let framing: Framing = "card", zoom = 1, shown = true, stopped = false, handle = 0, last = 0, skipped = false;
   const pace = new Pace(PATIENT ? 1 : Math.min(2, window.devicePixelRatio || 1));
@@ -105,7 +109,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
     window.cancelAnimationFrame(handle);
     document.removeEventListener("visibilitychange", wake);
     canvas.removeEventListener("webglcontextlost", lost);
-    player?.stop(); void audio?.close();
+    player?.stop();
     he.dispose(); view.dispose();
     if (reason !== null) options.onStop(reason);
   };
@@ -176,7 +180,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
       return { reached: voice.reached, pause: voice.pause, resume: voice.resume, stop: hush };
     },
     sound(on) {
-      if (on && !player) { audio = new AudioContext(); player = new VoicePlayer(webSpeaker(audio), `${FILES}/voice`, false); player.follow(he); }
+      if (on && !player) { audio = pageAudio(); player = new VoicePlayer(webSpeaker(audio), `${FILES}/voice`, false); player.follow(he); }
       if (player) { player.on = on; if (!on) player.stop(); }
       // a page that opens with sound already on stays silent until the first tap, because browsers insist
       if (on && audio?.state === "suspended") void audio.resume();

@@ -32,7 +32,7 @@ interface Gear { mesh: GlbMesh; bone: number; array: WebGLVertexArrayObject; buf
 /** Points along one side of the shadow picture. */
 const SHADE = 1024;
 
-type Program = { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
+type Program = { id: WebGLProgram; shaders: WebGLShader[]; at: (name: string) => WebGLUniformLocation | null };
 
 export class CharacterView {
   readonly face: FaceSolver;
@@ -41,7 +41,7 @@ export class CharacterView {
   private readonly body: GlbMesh;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly box: [number, number, number, number];
-  private readonly programs: { body: Program; face: Program; eye: Program; gear: Program; ground: Program; fire: Program; bodyShade: Program; faceShade: Program; gearShade: Program };
+  private readonly programs: Programs;
   private readonly arrays: { body: WebGLVertexArrayObject; face: WebGLVertexArrayObject; eye: WebGLVertexArrayObject; ground: WebGLVertexArrayObject };
   private readonly live: { position: WebGLBuffer; normal: WebGLBuffer; colour: WebGLBuffer; shade: WebGLBuffer; bodySky: WebGLBuffer; finish: WebGLBuffer };
   private readonly finish: Float32Array;
@@ -55,14 +55,25 @@ export class CharacterView {
   private camera: Float32Array = new Float32Array(16);
   private aspect = 1;
 
-  constructor(gl: WebGL2RenderingContext, assets: ViewAssets) {
+  /** Like the constructor, but the graphics card builds his shaders while the page carries on. Building them on the spot stops everything for up to a second. */
+  static async open(gl: WebGL2RenderingContext, assets: ViewAssets) {
+    const programs = build(gl), done = (gl.getExtension("KHR_parallel_shader_compile") as { COMPLETION_STATUS_KHR: number } | null)?.COMPLETION_STATUS_KHR;
+    if (done) while (!gl.isContextLost() && Object.values(programs).some(({ id }) => !gl.getProgramParameter(id, done))) await new Promise((next) => setTimeout(next, 16));
+    return new CharacterView(gl, assets, programs);
+  }
+
+  constructor(gl: WebGL2RenderingContext, assets: ViewAssets, programs = build(gl)) {
     this.gl = gl;
     this.body = readGlb(assets.body);
     BONES.forEach((b, i) => { if (this.body.joints[i] !== b.name) throw new Error(`Body asset has ${this.body.joints[i]} where the rig expects ${b.name}`); });
     const { bind } = this.body;
     this.box = [bind[12]! + BONES[0]!.at[0], bind[13]! + BONES[0]!.at[1], bind[14]! + BONES[0]!.at[2], bind[0]!];
     this.face = new FaceSolver(decodeFace(assets.face));
-    this.programs = { body: this.program(BODY_VS, BODY_FS), face: this.program(FACE_VS, FACE_FS), eye: this.program(EYE_VS, EYE_FS), gear: this.program(GEAR_VS, GEAR_FS), ground: this.program(GROUND_VS, GROUND_FS), fire: this.program(FIRE_VS, FIRE_FS), bodyShade: this.program(BODY_VS, SHADE_BODY), faceShade: this.program(FACE_VS, SHADE_FACE), gearShade: this.program(GEAR_VS, SHADE_FACE) };
+    for (const [name, { id, shaders }] of Object.entries(programs)) {
+      if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`Character shader failed: ${name} ${gl.getProgramInfoLog(id)} ${shaders.map((s) => gl.getShaderInfoLog(s)).join(" ")}`);
+      shaders.forEach((s) => gl.deleteShader(s));
+    }
+    this.programs = programs;
 
     const a = this.body.attributes, f = this.face;
     const bodyArray = this.array();
@@ -274,19 +285,26 @@ export class CharacterView {
     this.gl.enableVertexAttribArray(i); this.gl.vertexAttribPointer(i, size, type, normalized, stride, 0);
     return b;
   }
-  private indices(data: Uint16Array | Uint32Array) { this.buffer(this.gl.ELEMENT_ARRAY_BUFFER, data, this.gl.STATIC_DRAW); }
-  private program(vertex: string, fragment: string): Program {
-    const { gl } = this, id = gl.createProgram()!, known = new Map<string, WebGLUniformLocation | null>();
-    const shaders = ([[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const).map(([type, source]) => {
-      const s = gl.createShader(type)!;
+  private indices(data: Uint16Array | Uint32Array) { this.buffer(this.gl.ELEMENT_ARRAY_BUFFER, data, this.gl.STATIC_DRAW); }}
+
+const SOURCES = {
+  body: [BODY_VS, BODY_FS], face: [FACE_VS, FACE_FS], eye: [EYE_VS, EYE_FS], gear: [GEAR_VS, GEAR_FS], ground: [GROUND_VS, GROUND_FS], fire: [FIRE_VS, FIRE_FS],
+  bodyShade: [BODY_VS, SHADE_BODY], faceShade: [FACE_VS, SHADE_FACE], gearShade: [GEAR_VS, SHADE_FACE]
+} as const;
+type Programs = Record<keyof typeof SOURCES, Program>;
+
+/** Hands every shader to the graphics card. Asking how one turned out waits for it, so nothing here asks. */
+function build(gl: WebGL2RenderingContext) {
+  return Object.fromEntries(Object.entries(SOURCES).map(([name, sources]): [string, Program] => {
+    const id = gl.createProgram()!, known = new Map<string, WebGLUniformLocation | null>();
+    const shaders = sources.map((source, i) => {
+      const s = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER)!;
       gl.shaderSource(s, source); gl.compileShader(s); gl.attachShader(id, s);
       return s;
     });
     gl.linkProgram(id);
-    if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`Character shader failed: ${gl.getProgramInfoLog(id)} ${shaders.map((s) => gl.getShaderInfoLog(s)).join(" ")}`);
-    shaders.forEach((s) => gl.deleteShader(s));
-    return { id, at: (name) => { if (!known.has(name)) known.set(name, gl.getUniformLocation(id, name)); return known.get(name)!; } };
-  }
+    return [name, { id, shaders, at: (uniform) => { if (!known.has(uniform)) known.set(uniform, gl.getUniformLocation(id, uniform)); return known.get(uniform)!; } }];
+  })) as Programs;
 }
 
 const BROWS = ["browInL", "browMidL", "browOutL", "browInR", "browMidR", "browOutR"] as const;

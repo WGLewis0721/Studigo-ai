@@ -43,6 +43,8 @@ function putAway() {
  */
 export function summonLive(host: HTMLElement, signal: AbortSignal, options: {
   motion(): MotionLevel;
+  /** Whether his sound is on, once the first tap allows it. */
+  heard(): boolean;
   onFrame?(state: CharacterState): void;
   onReady(live: Live): void;
   /** For good: he could not be loaded, or this device can't keep up. */
@@ -87,7 +89,7 @@ export function summonLive(host: HTMLElement, signal: AbortSignal, options: {
       if (signal.aborted) return;
       host.append(canvas);
       him.live = await startLive(canvas, {
-        motion: options.motion(),
+        motion: options.motion(), heard: options.heard(),
         onFrame: (state) => him.place?.onFrame?.(state),
         onStop(reason) {
           const place = him.place;

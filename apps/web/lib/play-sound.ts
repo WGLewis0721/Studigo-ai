@@ -45,11 +45,14 @@ export function useSoundOn(): boolean {
   return useSyncExternalStore(onSoundChange, soundOn, () => true);
 }
 
+/** The page's one player: opening it can take a quarter of a second, so Studigo and the game share it. It is never closed. */
+export const pageAudio = () => (audio ??= new AudioContext());
+
 /** Call from a tap or a key press: browsers keep audio off until then. It never throws. */
 export function playSound(name: SoundName) {
   if (typeof window === "undefined" || !soundOn()) return;
   try {
-    audio ??= new AudioContext();
+    const audio = pageAudio();
     if (audio.state === "suspended") void audio.resume();
     const start = audio.currentTime + 0.01;
     for (const { at, hz, to, long, loud, wave } of SOUNDS[name]) {

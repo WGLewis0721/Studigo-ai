@@ -201,6 +201,7 @@ export const StudigoStage = forwardRef<StageHandle, {
     set(restRef.current);
     if (wantsLive) summonLive(body, signal, {
       motion: () => reduced ? "calm" : "full",
+      heard: () => game && soundOn(),
       onFrame(state) {
         if (!game || state.voice.n === heard) return;
         const old = heard < 0;
