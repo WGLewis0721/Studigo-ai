@@ -3,7 +3,7 @@
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
-// with STUDIGO_LEARNING_LOOP=0 and AFTER_URL with it on.
+// with STUDIGO_LEARNING_LOOP=0 and AFTER_URL with it on. PLAY_URL has it on in the game view.
 //
 //   node scripts/program/slice-e-loop-evidence.mjs
 import assert from 'node:assert/strict';
@@ -12,6 +12,7 @@ import { studentRun } from './student-run.mjs';
 
 const beforeUrl = process.env.BEFORE_URL ?? 'http://127.0.0.1:3000';
 const afterUrl = process.env.AFTER_URL ?? 'http://127.0.0.1:3001';
+const playUrl = process.env.PLAY_URL ?? 'http://127.0.0.1:3002';
 const EVERY = [[320, 640], [820, 1180], [1440, 900], [390, 844]];
 const EQUATIONS = 'Solving linear equations';
 const FRACTIONS = 'Adding fractions';
@@ -85,8 +86,18 @@ await studentRun({
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
-  report.home = await page.locator('main').innerText();
+  report.home = await page.locator('.homeHero').innerText();
   check('Home gives the same next step as Progress', () => assert.match(report.home, new RegExp(`helps with ${EQUATIONS}`)));
+
+  // The same step in the game view: his own words on the island, and the key goes straight there.
+  await page.goto(`${playUrl}/app`, { waitUntil: 'networkidle' });
+  report.island = { says: await page.locator('.pSays').first().innerText(), key: await page.locator('.pGo .pKey').first().innerText(), href: await page.locator('.pGo .pKey').first().getAttribute('href') };
+  console.log(`\n[island] ${JSON.stringify(report.island)}`);
+  check('In the game view he says what the topic is for, and the key opens that topic', () => {
+    assert.ok(report.island.says.includes(FRACTIONS) && report.island.says.includes(EQUATIONS), report.island.says);
+    assert.match(report.island.href, new RegExp(`topic=${id(FRACTIONS)}`));
+  });
+  await shots('island', [[390, 844], [1024, 768]], { here: true });
 
   // --- The earlier topic gets solid ---------------------------------------------------------------
   await take(await quizOn(FRACTIONS), true);
