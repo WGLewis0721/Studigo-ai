@@ -30,7 +30,7 @@ function drawing(skeleton: SkeletonId): Promise<ImageData> {
 
 /** One item in its skin, painted here from the single drawing of its skeleton. */
 export function ItemArt({ item, size = 120, label, shadow = false }: {
-  item: Item; size?: number;
+  item: Item; size?: number | string;
   /** Give it a name when nothing beside it does. */
   label?: boolean;
   /** Only its shape, for something not won yet. */

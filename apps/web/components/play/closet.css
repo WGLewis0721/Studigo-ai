@@ -1,0 +1,99 @@
+/* Closet: the inside of Studigo's tower. Warm wood, a teal curtain, one big key.
+   Colors come from the kit's variables only. Class names start with "p". */
+
+.pCloset {
+  display: flex; flex-direction: column; height: 100dvh; min-height: 0;
+  background: var(--night);
+}
+.pCloset > :not(.pClosetRoom) { position: relative; }
+
+.pClosetRoom { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pClosetWall {
+  position: absolute; inset: 0 0 34% 0;
+  background:
+    radial-gradient(60% 50% at 50% 16%, rgba(255, 200, 61, .34), rgba(255, 200, 61, 0) 72%),
+    repeating-linear-gradient(90deg, transparent 0 78px, rgba(52, 25, 92, .4) 78px 81px),
+    linear-gradient(180deg, color-mix(in srgb, var(--clay) 72%, var(--plum)), var(--stone-lip) 72%, color-mix(in srgb, var(--stone-lip) 78%, var(--plum)));
+}
+.pClosetCurtain {
+  position: absolute; top: 0; left: 50%; width: min(94%, 640px); height: 60%; transform: translateX(-50%);
+  border-radius: 0 0 48% 48% / 0 0 12% 12%;
+  background:
+    repeating-linear-gradient(90deg, rgba(7, 121, 109, .6) 0 9px, transparent 9px 24px),
+    linear-gradient(90deg, var(--gem-lip), var(--gem) 24%, color-mix(in srgb, var(--gem) 70%, var(--cream)) 50%, var(--gem) 76%, var(--gem-lip));
+  box-shadow: inset 0 -16px 0 rgba(7, 121, 109, .45), 0 20px 30px -12px rgba(24, 8, 54, .6);
+}
+.pClosetCurtain::before {
+  content: ""; position: absolute; left: -4%; right: -4%; top: -12px; height: 18px; border-radius: 10px;
+  background: linear-gradient(var(--gold), var(--gold-lip)); box-shadow: 0 4px 8px -2px rgba(24, 8, 54, .5);
+}
+.pClosetFloor {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 36%;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 52px, rgba(52, 25, 92, .34) 52px 55px),
+    linear-gradient(180deg, color-mix(in srgb, var(--stone-lip) 86%, var(--plum)), color-mix(in srgb, var(--stone-lip) 52%, var(--plum)));
+}
+
+.pClosetTop { z-index: 2; display: flex; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); }
+
+/* ---- Him, big, in front of the curtain ---- */
+.pClosetStage { position: relative; flex: 1 1 0; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; margin-top: -44px; }
+.pClosetStage .pSays { max-width: min(250px, 60vw); font-size: 1rem; z-index: 1; }
+.pClosetSpot { position: relative; flex: 0 1 380px; min-height: 0; aspect-ratio: 1; max-width: 94vw; margin-top: 6px; }
+.pClosetSpot::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(24, 8, 54, .6), rgba(24, 8, 54, 0)); }
+.pClosetTurn { position: absolute; inset: 0; animation: pClosetTurn .5s var(--ease-spring) both; transform-origin: 50% 96%; }
+@keyframes pClosetTurn { from { transform: scale(1.1, .88); } 45% { transform: scale(.95, 1.06) translateY(-3%); } to { transform: none; } }
+.pClosetThing { position: absolute; right: -4%; bottom: 0; width: 52%; aspect-ratio: 1; animation: pClosetTurn .5s var(--ease-spring) both; }
+[data-with-item] .pClosetTurn { left: -22%; right: 22%; }
+
+/* ---- What there is to choose ---- */
+.pClosetPanel {
+  flex: none; display: grid; gap: 10px; box-sizing: border-box; width: 100%; padding: 14px 0 calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0;
+  background: var(--cream); box-shadow: inset 0 3px 0 var(--plum), 0 -14px 26px -10px rgba(24, 8, 54, .6);
+}
+.pClosetTabs { display: flex; justify-content: center; gap: 8px; padding: 0 14px; }
+.pClosetTabs button {
+  min-height: 48px; padding: 4px 18px; border: 0; border-radius: 16px; background: none; color: var(--plum-ink); cursor: pointer; touch-action: manipulation;
+  font: 800 1.12rem/1 var(--display); letter-spacing: -.01em;
+}
+.pClosetTabs button[aria-pressed="true"] { background: var(--plum); color: var(--cream); }
+.pClosetTabs[data-small] button { font: 700 1rem/1 var(--sans); }
+.pClosetRow { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 6px 16px 10px; scrollbar-width: none; }
+.pClosetRow::before, .pClosetRow::after { content: ""; margin: auto; }
+.pClosetRow::-webkit-scrollbar { display: none; }
+.pClosetPick {
+  position: relative; flex: none; display: grid; place-items: center; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 22px; scroll-snap-align: center;
+  background: var(--cream-2); box-shadow: inset 0 0 0 2px var(--stone); cursor: pointer; touch-action: manipulation; transition: transform .12s var(--ease-out);
+}
+.pClosetPick[data-round] { width: 66px; height: 66px; border-radius: 50%; background: none; box-shadow: none; }
+.pClosetPick[aria-pressed="true"] { box-shadow: inset 0 0 0 5px var(--gem), inset 0 0 0 7px var(--plum); }
+.pClosetPick[data-round][aria-pressed="true"] { box-shadow: inset 0 0 0 4px var(--plum); }
+.pClosetPick[data-locked] { background: #d9c4dd; box-shadow: none; }
+.pClosetPick[data-round][data-locked] { background: none; }
+.pClosetPick:active { transform: scale(.93); }
+.pClosetLock { position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: var(--plum); color: var(--gold); }
+.pClosetDark { width: 54px; height: 54px; border-radius: 50%; background: #c3abcb; }
+.pSample { display: block; border-radius: 50%; }
+
+/* Wide: he stands on the left, the choices on the right. */
+@media (min-aspect-ratio: 1 / 1) {
+  .pCloset { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 520px); grid-template-rows: auto minmax(0, 1fr); gap: 0; height: 100dvh; min-height: 0; padding: 0; }
+  .pClosetTop { grid-column: 1 / -1; }
+  .pClosetStage { min-height: 0; margin-top: -40px; padding-bottom: 4dvh; }
+  .pClosetSpot { flex-basis: 640px; max-width: 46vw; }
+  .pClosetCurtain { left: 32%; width: min(58%, 820px); height: 82%; }
+  .pClosetPick[data-round] { width: 60px; height: 60px; }
+  .pClosetPanel { align-self: center; width: auto; margin: 0 28px 0 0; padding: 20px 0; border-radius: 28px; box-shadow: inset 0 0 0 3px var(--plum), var(--p-shadow); max-height: 80dvh; overflow-y: auto; }
+  .pClosetRow { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .pClosetRow::before, .pClosetRow::after { content: none; }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .pClosetPanel { gap: 4px; padding: 8px 0; margin-right: calc(14px + env(safe-area-inset-right)); margin-top: -40px; margin-right: 72px; max-height: 94dvh; }
+  .pClosetRow { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-block: 4px; }
+  .pClosetPick { width: 70px; height: 70px; }
+  .pClosetPick[data-round] { width: 60px; height: 60px; }
+  .pClosetStage { margin-top: -52px; padding-bottom: 0; }
+  .pClosetStage .pSays { position: absolute; left: 50%; top: 10px; translate: -50% 0; max-width: none; padding: 8px 14px 9px; font-size: .92rem; white-space: nowrap; }
+  .pClosetStage .pSays::before, .pClosetStage .pSays::after { content: none; }
+  .pClosetSpot { flex-basis: 300px; }
+}
