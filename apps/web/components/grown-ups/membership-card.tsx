@@ -13,22 +13,22 @@ export function MembershipCard({ card, offer, news = null }: { card: PlanCard; o
   const section = useRef<HTMLElement>(null);
   const [state, action, busy] = useActionState<PlanState>(card.action === "buy" ? startPlanAction : managePlanAction, {});
 
-  // The door hides this page until it is answered, so the browser's own jump to #plan has nothing to land on yet.
+  // The door hides this page until it is answered, so the browser's own jump to #membership has nothing to land on yet.
   useEffect(() => {
-    if (window.location.hash === "#plan") section.current?.scrollIntoView({ block: "start" });
+    if (window.location.hash === "#membership") section.current?.scrollIntoView({ block: "start" });
   }, []);
 
   return (
-    <section className="guPlan" id="plan" ref={section} aria-labelledby="grown-ups-plan">
-      <h2 className="guSectionTitle" id="grown-ups-plan">Your plan</h2>
+    <section className="guMember" id="membership" ref={section} aria-labelledby="grown-ups-membership">
+      <h2 className="guSectionTitle" id="grown-ups-membership">Your membership</h2>
       {news && <p className="guNote" role="status">{NEWS[news]}</p>}
-      <div className="guPlanNow" data-warn={card.warn}>
+      <div className="guMemberNow" data-warn={card.warn}>
         <h3>{card.title}</h3>
         {card.lines.map((line) => <p className="guBody" key={line}>{line}</p>)}
       </div>
 
       {card.action === "buy" && (
-        <dl className="guPlanSides">
+        <dl className="guMemberSides">
           <div>
             <dt>Free</dt>
             <dd>One class. Lessons, questions, this report, study plans, and packs to print or use with no internet.</dd>

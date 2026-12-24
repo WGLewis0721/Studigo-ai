@@ -131,14 +131,14 @@ export async function checkoutUrl(ownerId: string, origin: string): Promise<stri
   return pageUrl(await stripe("checkout/sessions", {
     mode: "subscription", "line_items[0][price]": process.env.STRIPE_FAMILY_PRICE_ID ?? "", "line_items[0][quantity]": "1",
     client_reference_id: ownerId, "subscription_data[metadata][owner_id]": ownerId, ...(customer ? { customer } : {}),
-    success_url: `${origin}/app/grown-ups?plan={CHECKOUT_SESSION_ID}#plan`, cancel_url: `${origin}/app/grown-ups#plan`
+    success_url: `${origin}/app/grown-ups?plan={CHECKOUT_SESSION_ID}#membership`, cancel_url: `${origin}/app/grown-ups#membership`
   }));
 }
 
 export async function portalUrl(ownerId: string, origin: string): Promise<string> {
   const customer = await webCustomer(ownerId);
   if (!customer) throw new PaymentServiceError("no web purchase");
-  return pageUrl(await stripe("billing_portal/sessions", { customer, return_url: `${origin}/app/grown-ups#plan` }));
+  return pageUrl(await stripe("billing_portal/sessions", { customer, return_url: `${origin}/app/grown-ups#membership` }));
 }
 
 /** Back from paying. The notice may still be on its way, so the page asks for itself. Another family's session changes nothing. */

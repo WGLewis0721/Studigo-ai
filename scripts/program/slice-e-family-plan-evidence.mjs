@@ -38,9 +38,9 @@ await studentRun({
     await page.locator('.guPage').waitFor();
   };
   const plan = async () => {
-    await page.goto(`${afterUrl}/app/grown-ups#plan`, { waitUntil: 'networkidle' });
+    await page.goto(`${afterUrl}/app/grown-ups#membership`, { waitUntil: 'networkidle' });
     await page.locator('.guPage').waitFor();
-    return page.locator('.guPlan').count().then((count) => (count ? page.locator('.guPlan').innerText() : null));
+    return page.locator('.guMember').count().then((count) => (count ? page.locator('.guMember').innerText() : null));
   };
   const makeClass = async (name) => {
     await page.goto(`${afterUrl}/app/new`, { waitUntil: 'networkidle' });
@@ -59,7 +59,7 @@ await studentRun({
   check('Until the limit is switched on, a second class is just a class', () => assert.ok(true));
   await page.goto(`${afterUrl}/app/grown-ups`, { waitUntil: 'networkidle' });
   await openDoor();
-  report.beforeLimit = await page.locator('.guPlan').count();
+  report.beforeLimit = await page.locator('.guMember').count();
   check('Until the limit is switched on, a parent sees no plan', () => assert.equal(report.beforeLimit, 0));
   await change('membership_settings?id=eq.true', { enforced: true });
 
@@ -74,11 +74,11 @@ await studentRun({
   await page.evaluate(() => sessionStorage.clear());
   await page.getByRole('link', { name: "I'm the grown-up" }).click();
   await openDoor();
-  await page.locator('.guPlan').waitFor();
-  report.free = await page.locator('.guPlan').innerText();
+  await page.locator('.guMember').waitFor();
+  report.free = await page.locator('.guMember').innerText();
   check('The price is the one the payment service gave, with how it renews and how to stop', () => assert.match(report.free, /\$1\.00 a month[\s\S]*renews every month until you stop it/));
   await page.waitForTimeout(400);
-  report.landed = await page.locator('.guPlan').evaluate((node) => Math.round(node.getBoundingClientRect().top));
+  report.landed = await page.locator('.guMember').evaluate((node) => Math.round(node.getBoundingClientRect().top));
   check('The parent lands on the plan, not at the top of the page', () => assert.ok(report.landed < 400, String(report.landed)));
   await shots('parent-free', EVERY, { here: true });
   await page.getByRole('button', { name: 'Get the family plan' }).click();
@@ -92,8 +92,8 @@ await studentRun({
   });
   await page.getByRole('button', { name: 'Pay the stand-in' }).click();
   await page.waitForURL(/grown-ups\?plan=cs_/);
-  await page.locator('.guPlan .guNote').waitFor();
-  report.bought = await page.locator('.guPlan').innerText();
+  await page.locator('.guMember .guNote').waitFor();
+  report.bought = await page.locator('.guMember').innerText();
   check('Back from paying, the plan is already on, before any notice has arrived', () => assert.match(report.bought, /Every class is open now[\s\S]*You have the family plan[\s\S]*It renews on/));
   await shots('parent-plan', EVERY, { here: true });
   report.clock = await service(`account_retention?user_id=eq.${owner}&select=user_id`);
@@ -150,8 +150,8 @@ await studentRun({
   const afterLies = await memberships();
   check('What a notice claims is never believed: the service is asked, and it says the plan is over', () => assert.ok(tries.signedButUntrue.status === 200 && afterLies.every((row) => row.state === 'ended'), JSON.stringify(afterLies)));
   pay.sessions.set('cs_test_other', { id: 'cs_test_other', client_reference_id: '00000000-0000-4000-8000-00000000abcd', subscription });
-  await page.goto(`${afterUrl}/app/grown-ups?plan=cs_test_other#plan`, { waitUntil: 'networkidle' });
-  report.other = await page.locator('.guPlan').innerText();
+  await page.goto(`${afterUrl}/app/grown-ups?plan=cs_test_other#membership`, { waitUntil: 'networkidle' });
+  report.other = await page.locator('.guMember').innerText();
   check("Another family's receipt gives nothing", () => assert.match(report.other, /has ended/));
 
   const [[mail, password]] = Object.entries(JSON.parse(await readFile(root + '.program-local/test-accounts.json', 'utf8')));

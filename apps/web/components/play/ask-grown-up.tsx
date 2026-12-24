@@ -21,7 +21,7 @@ export function AskGrownUp() {
         </div>
         <h1 className="pTitle pFullTitle">This one needs a grown-up</h1>
         <PlayLink size="big" slant sound="portal" href="/app">Back to my island</PlayLink>
-        <PlayLink tone="stone" href="/app/grown-ups#plan">I&apos;m the grown-up</PlayLink>
+        <PlayLink tone="stone" href="/app/grown-ups#membership">I&apos;m the grown-up</PlayLink>
       </div>
     </main>
   );
