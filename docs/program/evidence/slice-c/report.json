@@ -1,0 +1,560 @@
+{
+ "provenance": "Real app, local Supabase, a synthetic study guide, seeded test student. No language model: the topic list, the \"Explain it to me\" text and the practice questions were written by hand (fixtures/learn/scripted-answers.json). Passages, lesson questions, order, saved place and results come from Studigo's own code.",
+ "turns": [],
+ "screenshots": [
+  "journal-start-320.webp",
+  "journal-start-390.webp",
+  "journal-start-820.webp",
+  "journal-start-1440.webp",
+  "lesson-reading-320.webp",
+  "lesson-reading-390.webp",
+  "lesson-reading-820.webp",
+  "lesson-reading-1440.webp",
+  "lesson-explained-390.webp",
+  "question-320.webp",
+  "question-390.webp",
+  "question-820.webp",
+  "question-1440.webp",
+  "question-miss-390.webp",
+  "paused-320.webp",
+  "paused-390.webp",
+  "paused-820.webp",
+  "paused-1440.webp",
+  "thin-topic-320.webp",
+  "thin-topic-390.webp",
+  "thin-topic-820.webp",
+  "thin-topic-1440.webp",
+  "topic-done-320.webp",
+  "topic-done-390.webp",
+  "topic-done-820.webp",
+  "topic-done-1440.webp",
+  "guide-done-320.webp",
+  "guide-done-390.webp",
+  "guide-done-820.webp",
+  "guide-done-1440.webp",
+  "practice-ready-390.webp",
+  "practice-question-390.webp",
+  "guide-replaced-390.webp"
+ ],
+ "checks": [
+  {
+   "name": "Before: a reload loses the question the student was on",
+   "ok": true
+  },
+  {
+   "name": "The guide is ready",
+   "ok": true
+  },
+  {
+   "name": "Every topic in the guide is there, in the guide's order",
+   "ok": true
+  },
+  {
+   "name": "journal-start: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "journal-start: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "journal-start: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "journal-start: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "The first lesson teaches from the page about its topic, not from the list of topics",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: the main button can be tapped at 320px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: the main button can be tapped at 390px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: the main button can be tapped at 820px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "lesson-reading: the main button can be tapped at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Studigo explains it and names the same page",
+   "ok": true
+  },
+  {
+   "name": "lesson-explained: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "lesson-explained: the main button can be tapped at 390px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "question: the main button can be tapped at 320px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "question: the main button can be tapped at 390px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "question: the main button can be tapped at 820px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "question: the main button can be tapped at 1440px",
+   "ok": true
+  },
+  {
+   "name": "A hint takes away one answer, and never the right one",
+   "ok": true
+  },
+  {
+   "name": "A miss shows the line from the guide",
+   "ok": true
+  },
+  {
+   "name": "question-miss: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "question-miss: the main button can be tapped at 390px",
+   "ok": true
+  },
+  {
+   "name": "A reload comes back to the same question",
+   "ok": true
+  },
+  {
+   "name": "The pause screen says where the student is",
+   "ok": true
+  },
+  {
+   "name": "paused: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "paused: the next step is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "paused: every button can be reached at 320px",
+   "ok": true
+  },
+  {
+   "name": "paused: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "paused: the next step is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "paused: every button can be reached at 390px",
+   "ok": true
+  },
+  {
+   "name": "paused: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "paused: the next step is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "paused: every button can be reached at 820px",
+   "ok": true
+  },
+  {
+   "name": "paused: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "paused: the next step is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "paused: every button can be reached at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Signing out and back in comes back to the same question",
+   "ok": true
+  },
+  {
+   "name": "Another device opens the same question",
+   "ok": true
+  },
+  {
+   "name": "topic-done: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: the next step is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: every button can be reached at 320px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: the next step is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: every button can be reached at 390px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: the next step is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: every button can be reached at 820px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: the next step is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "topic-done: every button can be reached at 1440px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: the next step is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: every button can be reached at 320px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: the next step is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: every button can be reached at 390px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: the next step is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: every button can be reached at 820px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: the next step is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "thin-topic: every button can be reached at 1440px",
+   "ok": true
+  },
+  {
+   "name": "Each lesson teaches from its own page",
+   "ok": true
+  },
+  {
+   "name": "Answers that match the guide are marked right",
+   "ok": true
+  },
+  {
+   "name": "No question comes up twice in one lesson",
+   "ok": true
+  },
+  {
+   "name": "All five topics are done",
+   "ok": true
+  },
+  {
+   "name": "guide-done: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: the next step is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: every button can be reached at 320px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: the next step is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: every button can be reached at 390px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: the next step is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: every button can be reached at 820px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: the next step is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "guide-done: every button can be reached at 1440px",
+   "ok": true
+  },
+  {
+   "name": "The only model answer in five lessons is the explanation the student asked for",
+   "ok": true
+  },
+  {
+   "name": "Learning did not change any score",
+   "ok": true
+  },
+  {
+   "name": "practice-ready: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "Practice asks about exactly the topics that were covered",
+   "ok": true
+  },
+  {
+   "name": "practice-question: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "Practice is what counts: the first answer there is recorded",
+   "ok": true
+  },
+  {
+   "name": "guide-replaced: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "After the guide is replaced, the student can start again",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "before": {
+  "left": "What does your guide say the legislative branch does?",
+  "cameBackTo": "What does your guide say the judicial branch does?"
+ },
+ "explained": "Here's how I'd say it\nTHREE TEAMS, ONE GOVERNMENT\nCongress makes the laws 2\nThe president makes sure the laws are carried out 2\nThe courts decide what the laws mean 2\n\nEach team can check the other two, so nobody gets all the power 2.\n\n2\nsynthetic-government-study-guide.pdf\npage 2\n↗",
+ "miss": "Not quite. Here's what your guide says:\nThe judicial branch decides what the laws mean.",
+ "resume": {
+  "left": "What does your guide say the legislative branch does?",
+  "afterReload": "What does your guide say the legislative branch does?",
+  "paused": "You're on step 3 of 5. I saved your spot.",
+  "afterSignIn": "What does your guide say the legislative branch does?",
+  "otherDevice": "What does your guide say the legislative branch does?"
+ },
+ "journey": [
+  {
+   "topic": "Three branches of government",
+   "page": 2,
+   "questions": [
+    {
+     "question": "What does your guide say the legislative branch does?",
+     "outcome": "correct"
+    },
+    {
+     "question": "Which word is missing?",
+     "outcome": "correct"
+    },
+    {
+     "question": "How does your guide describe the Supreme Court?",
+     "outcome": "correct"
+    }
+   ]
+  },
+  {
+   "topic": "The Constitution",
+   "page": 3,
+   "questions": [
+    {
+     "question": "How does your guide describe the Constitution?",
+     "outcome": "correct"
+    },
+    {
+     "question": "Which word is missing?",
+     "outcome": "correct"
+    },
+    {
+     "question": "How does your guide describe an amendment?",
+     "outcome": "correct"
+    }
+   ]
+  },
+  {
+   "topic": "The Bill of Rights",
+   "page": 4,
+   "questions": [
+    {
+     "question": "How does your guide describe the Bill of Rights?",
+     "outcome": "correct"
+    },
+    {
+     "question": "Which word is missing?",
+     "outcome": "correct"
+    },
+    {
+     "question": "What does your guide say Freedom of the press does?",
+     "outcome": "correct"
+    }
+   ]
+  },
+  {
+   "topic": "Voting in an election",
+   "page": 5,
+   "questions": [
+    {
+     "question": "What does your guide say citizens do?",
+     "outcome": "correct"
+    },
+    {
+     "question": "Which word is missing?",
+     "outcome": "correct"
+    },
+    {
+     "question": "What does your guide say a ballot does?",
+     "outcome": "correct"
+    }
+   ]
+  },
+  {
+   "topic": "National symbols",
+   "page": 6,
+   "questions": []
+  }
+ ],
+ "lessonModelCalls": [
+  "embedding",
+  "scripted explanation"
+ ],
+ "graded": {
+  "before": {
+   "attempts": 0,
+   "events": 0,
+   "mastery": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterLessons": {
+   "attempts": 0,
+   "events": 0,
+   "mastery": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "afterPractice": {
+   "attempts": 1,
+   "events": 0,
+   "mastery": [
+    66,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "practice": {
+  "topicIds": 5,
+  "firstQuestion": "Which branch decides what the laws mean?"
+ }
+}

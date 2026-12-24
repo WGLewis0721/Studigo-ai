@@ -46,14 +46,13 @@ export async function record(name, { shot = "front", seconds = 3.4, act, seed = 
   await fetch(`/end?name=${name}`, { method: "POST" });
 }
 
-const GATE = { happiness: 11, curiosity: 4, excitement: 8, concern: 21, thoughtfulness: 15 };
-/** Records the face gate: every emotion from neutral through hold and release, from two sides. */
-export async function gate(tag, emotions = Object.keys(GATE), sides = ["front", "three"]) {
-  running = false; window.gateDone = null;
-  try {
-    for (const e of emotions) for (const shot of sides) await record(`${tag}-${e}-${shot}`, { shot, seconds: 4.6, seed: GATE[e], stills: [1, 1.4, 2], act: (c, _, f) => { if (f === 12) c.feel(e); } });
-    window.gateDone = "done";
-  } catch (error) { window.gateDone = String(error.stack); }
+/** Films one scene from scenes.mjs. */
+export async function film({ steps = [], ...scene }) {
+  running = false;
+  const left = [...steps].sort((a, b) => a.at - b.at);
+  await record(scene.name, { ...scene, act: (c, t) => {
+    while (left.length && t >= left[0].at - 1e-6) { const { at: _, ...step } = left.shift(); for (const [method, args] of Object.entries(step)) c[method](...args); }
+  } });
 }
 
 /** One picture: a row per act, a column per moment. */
@@ -98,5 +97,5 @@ canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); live.l
 canvas.onpointerleave = () => live.look(null);
 canvas.onpointerdown = (e) => { const r = canvas.getBoundingClientRect(); live.touch({ kind: "poke", x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }); };
 
-Object.assign(window, { record, gate, sheet, SHOTS, view, stats, size, Character, stop: () => { running = false; }, still: (act, s, at, w = 720) => { running = false; size(w); const c = new Character({ seed: 3 }); for (let i = 0; i < 60; i++) c.update(1 / 60); act(c, 0); for (let t = 0; t < at; t += 1 / 60) c.update(1 / 60); view.draw(c.update(1 / 60), typeof s === "string" ? SHOTS[s] : s, w, w); } });
+Object.assign(window, { record, film, sheet, SHOTS, view, stats, size, Character, stop: () => { running = false; }, still: (act, s, at, w = 720) => { running = false; size(w); const c = new Character({ seed: 3 }); for (let i = 0; i < 60; i++) c.update(1 / 60); act(c, 0); for (let t = 0; t < at; t += 1 / 60) c.update(1 / 60); view.draw(c.update(1 / 60), typeof s === "string" ? SHOTS[s] : s, w, w); } });
 document.title = "Stage ready";

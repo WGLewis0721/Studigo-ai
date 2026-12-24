@@ -64,9 +64,22 @@ A level is still this sequence, expressed as beats rather than labels:
 
 The learner is never asked what they want to study. Wave 1 is not done if the only way forward is a checkbox.
 
-## Current baseline
+## Update, 2026-12-22: the guided journey
 
-Already in the tree, behind `PHASE3_ROOM2_ROOM_IDS` (and the `/dev/study` fixture):
+This section wins where the older text below disagrees.
+
+- Every room uses the lesson player. `PHASE3_ROOM2_ROOM_IDS` no longer decides that. The journey is behind `STUDIGO_GUIDED_JOURNEY` ([flags](program/FLAGS.md)).
+- **The guide sets the order.** After a topic, the next step is the next unfinished topic in the guide. A student can still pick another one from the journal.
+- **Code picks the page a lesson teaches from** (`chooseLessonPassage` in `apps/web/lib/learn-journey.ts`), not a model and not a similarity score. It takes the page that says the most about the topic, so a list of topics never becomes the lesson.
+- **Questions are not stored as a plan.** They are built by plain code from one saved passage at one revision, so the same passage always gives the same questions. Only the place in the list is saved. That gives GL01 and GL02 what they needed without a second store.
+- **Place and finished topics come from `learn_mission_receipts`**, which already holds one row for every move. There is no new table and no migration.
+- **A spoken answer picks the option it matches**, and the student still presses Check. When it fits none or several, Studigo says so.
+- **The first hint takes one wrong answer away.** The second shows the answer. Neither counts as a correct answer.
+- Still open: typed answers (GL03), and lessons that combine more than one passage.
+
+## Baseline when this plan was written
+
+Behind `PHASE3_ROOM2_ROOM_IDS` (and the `/dev/study` fixture):
 
 - A durable room cursor (`learn_mission_cursors`) moves brief → show → try → check → done. It does not write mastery.
 - Allowlisted rooms replace the Learn chat with one column.

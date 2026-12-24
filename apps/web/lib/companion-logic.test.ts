@@ -134,6 +134,7 @@ test("reactions: a miss is supportive, a right answer celebrates, the third in a
   assert.equal(reactionFor("correct", 1).pose, "celebrate");
   assert.equal(reactionFor("correct", 3).lines, LINES.streak);
   assert.equal(reactionFor("setDone", 0).always, true);
+  assert.ok(reactionFor("comeback", 1).sparks > reactionFor("correct", 1).sparks);
   for (const event of COMPANION_EVENTS) assert.ok(reactionFor(event, 1).ms > 0);
 });
 

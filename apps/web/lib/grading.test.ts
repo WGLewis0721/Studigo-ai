@@ -103,3 +103,26 @@ test("only the three defined confidence levels are recorded", () => {
   assert.equal(readConfidence("3"), null);
   assert.equal(readConfidence(undefined), null);
 });
+
+const mathBlank: GradableQuestion = {
+  kind: "fill_blank", prompt: "Solve for x: 3x + 5 = 20. x = ____", choices: [], correct_choice: null,
+  expected_answer: "x = 5", accepted_answers: ["5", "x = 5"], explanation: "Start with 3x + 5 = 20. Then 3x = 15. So x = 5."
+};
+
+test("math is graded by its value, however it is written", async () => {
+  for (const response of ["5", "x = 5", "x=5.0", "10/2"]) {
+    const grade = await gradeAnswer({ question: mathBlank, response, selectedChoice: null });
+    assert.equal(grade.isCorrect, true, response);
+    assert.equal(grade.score, 100);
+  }
+  assert.equal((await gradeAnswer({ question: mathBlank, response: "6", selectedChoice: null })).isCorrect, false);
+});
+
+test("something that is not a number is handed back in a quiz and missed in a finished test", async () => {
+  await assert.rejects(gradeAnswer({ question: mathBlank, response: "5/", selectedChoice: null }), GradingError);
+  const inTest = await gradeAnswer({ question: mathBlank, response: "5/", selectedChoice: null, allowUnanswered: true });
+  assert.equal(inTest.isCorrect, false);
+  assert.match(inTest.feedback, /wasn't a number/);
+  const blank = await gradeAnswer({ question: mathBlank, response: " ", selectedChoice: null, allowUnanswered: true });
+  assert.match(blank.feedback, /Unanswered/);
+});

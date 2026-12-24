@@ -1029,7 +1029,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   font-family: var(--mono); font-size: .82rem; font-weight: 600;
   background: var(--snow-2); box-shadow: var(--recess); color: var(--ink-2);
 }
-.choiceItem:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--edge), inset 0 0 0 1.5px color-mix(in oklab, var(--tone) 70%, var(--ink)), 0 3px 0 var(--snow-3), var(--lift-2); }
+/* Raised by shadow alone. A key that moves off a resting pointer drops back under it and shakes. */
+.choiceItem:hover:not(:disabled) { box-shadow: var(--edge), inset 0 0 0 1.5px color-mix(in oklab, var(--tone) 70%, var(--ink)), 0 3px 0 var(--snow-3), var(--lift-2); }
 .choiceItem:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 0 0 1.5px var(--tone), inset 0 2px 4px rgba(20, 27, 45, .08); }
 .choiceItem:disabled { opacity: 1; cursor: default; }
 .choiceSelected { background: var(--tone-soft); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--tone) 80%, var(--ink)), 0 6px 16px -8px var(--tone-glow); }
@@ -1073,7 +1074,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .confidence-3::before { background: linear-gradient(90deg, var(--ink) 0 30%, transparent 30% 35%, var(--ink) 35% 65%, transparent 65% 70%, var(--ink) 70%); }
 .confidenceButton strong { display: block; font-size: .95rem; }
 .confidenceButton small { display: block; color: var(--muted); font-size: .76rem; }
-.confidenceButton:hover:not(:disabled) { transform: translateY(-2px); background: var(--tone-soft); box-shadow: var(--edge), inset 0 0 0 1.5px var(--tone), 0 5px 0 color-mix(in oklab, var(--tone) 50%, white); }
+.confidenceButton:hover:not(:disabled) { background: var(--tone-soft); box-shadow: var(--edge), inset 0 0 0 1.5px var(--tone), 0 5px 0 color-mix(in oklab, var(--tone) 50%, white); }
 .confidenceButton:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px var(--tone), inset 0 2px 4px rgba(20, 27, 45, .1); }
 
 .quizFeedback {

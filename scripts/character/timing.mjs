@@ -1,5 +1,5 @@
 // Measures when each part of the face moves in every gate emotion, from the shipped performance code.
-//   node scripts/character/timing.mjs > docs/animation/face-gate/timing.json
+//   node scripts/character/timing.mjs > docs/animation/stages/01_face/output/timing.json
 import { Character, EMOTIONS } from "../../packages/character/src/index.ts";
 
 const REGIONS = { eyes: ["gazeX", "gazeY"], "upper lids": ["lidUpL", "lidUpR"], "lower lids": ["lidLowL", "lidLowR"], brows: ["browInL", "browMidL", "browOutL", "browInR", "browMidR", "browOutR"], cheeks: ["cheekL", "cheekR"], "mouth corners": ["cornerUpL", "cornerUpR"], lips: ["press", "pucker", "lipUpL", "lipUpC"], jaw: ["jaw"] };

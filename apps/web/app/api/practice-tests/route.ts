@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { guardAiRequest } from "@/lib/ai-admission";
 import { generateQuizQuestions } from '@studigo/ai';
 import { parseAssessmentModes, TEST_QUESTION_COUNTS, type AssessmentMode } from '@/lib/practice-assessment';
 import { requireApiUser } from '@/lib/auth';
 import { createServiceSupabaseClient } from '@/lib/supabase/service';
-import { assertRoomAccess, markersToCitations, retrieveForRoom } from '@/lib/retrieval';
+import { assertRoomAccess, fetchChunksByIds, markersToCitations, retrieveForRoom } from '@/lib/retrieval';
+import { materialReader } from '@/lib/math-material';
+import { loadPracticeHistory, questionWriter } from '@/lib/practice-build';
+import { programFlag } from '@/lib/program-flags';
 import { allocateTestQuestions } from '@/lib/study-planning';
 import { readConfidence, readSelectedChoice } from '@/lib/grading';
 import { TOPIC_COLUMNS, type Topic } from '@/lib/rooms';
@@ -47,14 +51,21 @@ async function guardedPost(request: Request) {
   const allocation=allocateTestQuestions(selected,body.count);
   try {
     const questions: Array<Record<string,unknown>>=[];
+    const retrieve=(topic: Topic)=>retrieveForRoom({supabase,roomId:body.roomId,query:`${topic.title}. ${topic.objective??''}`,matchCount:8});
+    const writer=programFlag('STUDIGO_SMART_PRACTICE')?await questionWriter({
+      topics,history:await loadPracticeHistory(supabase,body.roomId),seed:randomUUID(),retrieve,
+      reader:materialReader({supabase,roomId:body.roomId,fetchChunks:fetchChunksByIds})
+    }):null;
     // Two at a time bounds model pressure while preserving deterministic positions.
     for(let offset=0;offset<allocation.length;offset+=2) {
       const batches=await Promise.all(allocation.slice(offset,offset+2).map(async({topic,count},index)=>{
-        const chunks=await retrieveForRoom({supabase,roomId:body.roomId,query:`${topic.title}. ${topic.objective??''}`,matchCount:8});
-        if(!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before testing it.`);
         // Rotate the format per topic so one test exercises recognition,
         // recall and explanation rather than twenty of the same shape.
         const kind=TEST_KIND_ROTATION[(offset+index)%TEST_KIND_ROTATION.length];
+        // Math is worked out, not explained in a sentence, and that way the engine can grade it.
+        if(writer) return writer.write({topic,count,needsSource:true,kinds:requestedKinds??[kind==='short_answer'&&writer.hasMath(topic)?'fill_blank':kind]});
+        const chunks=await retrieve(topic);
+        if(!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before testing it.`);
         const generated=(await generateQuizQuestions({chunks,topicTitle:topic.title,objective:topic.objective??undefined,count,...(requestedKinds?{kinds:requestedKinds}:{kind})})).filter(q=>
           (requestedKinds?requestedKinds.includes(q.kind as AssessmentMode):q.kind===kind)&&q.sourceMarkers.length>0
         ).slice(0,count);

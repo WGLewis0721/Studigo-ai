@@ -1,6 +1,8 @@
 "use client";
 import { AnswerChoices } from "./answer-choices";
 import { TestQuestionPrompt } from "./test-question-prompt";
+import { readMathAsk } from "@/lib/math-question";
+import { useTopOfPage } from "./use-top-of-page";
 import { PracticeTestResults, type PracticeTestResult } from "./practice-test-results";
 import { AssessmentModePicker } from "./assessment-mode-picker";
 import { ReadAloudControl } from "./read-aloud-control";
@@ -63,16 +65,19 @@ export function PracticeTestPanel({roomId,topicCount,topics=[],onGraded,onReview
   }
   const answered=(q:Question)=>usesChoices(q.kind)?Number.isInteger(answers[q.id]?.selectedChoice):Boolean(answers[q.id]?.response.trim());
   const completed=questions.filter(answered).length;const current=questions[index];
+  const headingRef=useRef<HTMLHeadingElement>(null);
+  useTopOfPage(headingRef,active&&!active.result?current?.id??null:null);
+  const currentMath=Boolean(current&&readMathAsk(current.prompt));
   if(active?.result) return <PracticeTestResults key={active.id} result={active.result} createdAt={active.created_at}
     onReviewTopic={onReviewTopic} onBack={()=>{setActive(null);setQuestions([]);}} />;
   if(active&&current) return <section className="testSession roomStudioTest">
-    <div className="testSessionTop"><div><span className="tinyLabel">INDEPENDENT REHEARSAL / ANSWERS AFTER SUBMISSION</span><h2>Question {index+1} of {questions.length}</h2></div><span role="status">{completed}/{questions.length} answered · {saveState}</span></div>
+    <div className="testSessionTop"><div><span className="tinyLabel">INDEPENDENT REHEARSAL / ANSWERS AFTER SUBMISSION</span><h2 ref={headingRef} tabIndex={-1}>Question {index+1} of {questions.length}</h2></div><span role="status">{completed}/{questions.length} answered · {saveState}</span></div>
     <ActivityProgress current={index+1} total={questions.length} completed={completed} label="Question"/>
     <nav className="testQuestionNav" aria-label="Test questions">{questions.map((q,i)=><button key={q.id} disabled={busy} aria-current={i===index?'step':undefined} className={answered(q)?'answered':''} aria-label={`Question ${i+1}${answered(q)?', answered':', unanswered'}`} onClick={()=>setIndex(i)}>{i+1}</button>)}</nav>
     <div className="testQuestion"><span className="tinyLabel">{current.kind==='short_answer'?'SHORT RESPONSE':current.kind==='fill_blank'?'FILL IN THE BLANK':current.kind==='true_false'?'TRUE OR FALSE':'MULTIPLE CHOICE'}</span><TestQuestionPrompt prompt={current.prompt} kind={current.kind} />
       <ReadAloudControl key={current.id} text={spokenQuestion(current)} label="Read question and choices aloud"/><p className="roomStudioInstruction">This is a draft until you submit the full test. You can revisit any question.</p>
-      {usesChoices(current.kind)?<AnswerChoices choices={current.choices} binary={current.kind==='true_false'} selected={answers[current.id]?.selectedChoice??null} disabled={busy} onSelect={i=>change(current.id,{selectedChoice:i,response:''})}/>:
-      current.kind==='fill_blank'?<input className="blankInput" aria-label="Fill in the blank" maxLength={120} autoComplete="off" disabled={busy} value={answers[current.id]?.response??''} placeholder="Missing word or phrase…" onChange={e=>change(current.id,{selectedChoice:null,response:e.target.value})}/>:
+      {usesChoices(current.kind)?<AnswerChoices choices={current.choices} binary={current.kind==='true_false'} math={currentMath} selected={answers[current.id]?.selectedChoice??null} disabled={busy} onSelect={i=>change(current.id,{selectedChoice:i,response:''})}/>:
+      current.kind==='fill_blank'?<input className="blankInput" aria-label={currentMath?'Your answer':'Fill in the blank'} maxLength={120} autoComplete="off" autoCapitalize="none" disabled={busy} value={answers[current.id]?.response??''} placeholder={currentMath?'Type a number, like 5 or 2/3':'Missing word or phrase…'} onChange={e=>change(current.id,{selectedChoice:null,response:e.target.value})}/>:
       <textarea aria-label="Your answer" rows={5} maxLength={4000} disabled={busy} value={answers[current.id]?.response??''} placeholder="Explain the idea in your own words…" onChange={e=>change(current.id,{selectedChoice:null,response:e.target.value})}/>}
     </div>
     {error&&<p role="alert" className="formError">{error}</p>}

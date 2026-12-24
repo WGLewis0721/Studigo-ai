@@ -1,0 +1,715 @@
+{
+ "provenance": "Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json), one of them with a wrong answer key on purpose. Every calculation question, its answer and its worked steps come from Studigo's own math engine, and this script checks each answer again with plain arithmetic. \"The next day\" is made by moving the saved answers back a day in the local database.",
+ "turns": [],
+ "screenshots": [
+  "before-wrong-key-390.webp",
+  "question-320.webp",
+  "question-390.webp",
+  "question-820.webp",
+  "question-1440.webp",
+  "unreadable-390.webp",
+  "missed-320.webp",
+  "missed-390.webp",
+  "missed-820.webp",
+  "missed-1440.webp",
+  "choices-390.webp",
+  "first-score-390.webp",
+  "waiting-320.webp",
+  "waiting-390.webp",
+  "waiting-820.webp",
+  "waiting-1440.webp",
+  "comeback-320.webp",
+  "comeback-390.webp",
+  "comeback-820.webp",
+  "comeback-1440.webp",
+  "comeback-won-390.webp",
+  "second-score-390.webp",
+  "test-question-320.webp",
+  "test-question-390.webp",
+  "test-question-820.webp",
+  "test-question-1440.webp",
+  "test-results-390.webp"
+ ],
+ "checks": [
+  {
+   "name": "Before: a wrong answer key reaches the student",
+   "ok": true
+  },
+  {
+   "name": "Before: the right answer to 1/2 + 1/3 is marked wrong",
+   "ok": true
+  },
+  {
+   "name": "before-wrong-key: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "before-wrong-key: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "before-wrong-key: Studigo is there to react at 390px",
+   "ok": true
+  },
+  {
+   "name": "Most questions are calculations like the ones on the worksheet",
+   "ok": true
+  },
+  {
+   "name": "Every calculation has the right answer key, checked with plain arithmetic",
+   "ok": true
+  },
+  {
+   "name": "Every calculation names the page it is based on",
+   "ok": true
+  },
+  {
+   "name": "The question with the wrong key never gets in",
+   "ok": true
+  },
+  {
+   "name": "Both topics are covered",
+   "ok": true
+  },
+  {
+   "name": "A first quiz has no comebacks",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "question: the question is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "question: Studigo does not cover the question or its answers at 320px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "question: the question is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "question: Studigo does not cover the question or its answers at 820px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "question: the question is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "question: Studigo does not cover the question or its answers at 1440px",
+   "ok": true
+  },
+  {
+   "name": "question: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "question: the question is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "question: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "A half-typed answer is handed back, not marked wrong",
+   "ok": true
+  },
+  {
+   "name": "unreadable: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "unreadable: the question is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "unreadable: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "A miss shows the answer and every step",
+   "ok": true
+  },
+  {
+   "name": "missed: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo does not cover the question or its answers at 320px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo is there to react at 320px",
+   "ok": true
+  },
+  {
+   "name": "missed: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo does not cover the question or its answers at 820px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo is there to react at 820px",
+   "ok": true
+  },
+  {
+   "name": "missed: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo does not cover the question or its answers at 1440px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo is there to react at 1440px",
+   "ok": true
+  },
+  {
+   "name": "missed: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "missed: Studigo is there to react at 390px",
+   "ok": true
+  },
+  {
+   "name": "choices: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "choices: the question is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "choices: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "A right answer is marked right: Work out: 1/2 + 2/3 = ____",
+   "ok": true
+  },
+  {
+   "name": "A right answer is marked right: Solve for x: 3x - 6 = 9x + 6",
+   "ok": true
+  },
+  {
+   "name": "A right answer is marked right: Work out: 1/2 + 4/5",
+   "ok": true
+  },
+  {
+   "name": "A right answer is marked right: How do you keep an equation balanced?",
+   "ok": true
+  },
+  {
+   "name": "first-score: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "Nothing comes back the same day",
+   "ok": true
+  },
+  {
+   "name": "The next day, the miss and the guess are waiting",
+   "ok": true
+  },
+  {
+   "name": "waiting: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "waiting: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "waiting: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "waiting: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "Both come back, mixed in with new questions",
+   "ok": true
+  },
+  {
+   "name": "They have new numbers",
+   "ok": true
+  },
+  {
+   "name": "Their answer keys are right too",
+   "ok": true
+  },
+  {
+   "name": "No calculation is asked twice",
+   "ok": true
+  },
+  {
+   "name": "comeback: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "comeback: the question is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "comeback: Studigo does not cover the question or its answers at 320px",
+   "ok": true
+  },
+  {
+   "name": "comeback: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "comeback: the question is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "comeback: Studigo does not cover the question or its answers at 820px",
+   "ok": true
+  },
+  {
+   "name": "comeback: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "comeback: the question is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "comeback: Studigo does not cover the question or its answers at 1440px",
+   "ok": true
+  },
+  {
+   "name": "comeback: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "comeback: the question is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "comeback: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "comeback-won: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "comeback-won: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "comeback-won: Studigo is there to react at 390px",
+   "ok": true
+  },
+  {
+   "name": "Studigo says why each one is back, and notices the win",
+   "ok": true
+  },
+  {
+   "name": "The score card counts the comebacks",
+   "ok": true
+  },
+  {
+   "name": "second-score: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "Beaten questions rest, then get one last check days later",
+   "ok": true
+  },
+  {
+   "name": "The practice test has calculations with right answer keys, and not the wrong one",
+   "ok": true
+  },
+  {
+   "name": "test-question: nothing spills sideways at 320px",
+   "ok": true
+  },
+  {
+   "name": "test-question: the question is on screen at 320px",
+   "ok": true
+  },
+  {
+   "name": "test-question: Studigo does not cover the question or its answers at 320px",
+   "ok": true
+  },
+  {
+   "name": "test-question: nothing spills sideways at 820px",
+   "ok": true
+  },
+  {
+   "name": "test-question: the question is on screen at 820px",
+   "ok": true
+  },
+  {
+   "name": "test-question: Studigo does not cover the question or its answers at 820px",
+   "ok": true
+  },
+  {
+   "name": "test-question: nothing spills sideways at 1440px",
+   "ok": true
+  },
+  {
+   "name": "test-question: the question is on screen at 1440px",
+   "ok": true
+  },
+  {
+   "name": "test-question: Studigo does not cover the question or its answers at 1440px",
+   "ok": true
+  },
+  {
+   "name": "test-question: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "test-question: the question is on screen at 390px",
+   "ok": true
+  },
+  {
+   "name": "test-question: Studigo does not cover the question or its answers at 390px",
+   "ok": true
+  },
+  {
+   "name": "The test is graded question by question",
+   "ok": true
+  },
+  {
+   "name": "The missed calculation shows its steps",
+   "ok": true
+  },
+  {
+   "name": "test-results: nothing spills sideways at 390px",
+   "ok": true
+  },
+  {
+   "name": "No page errors",
+   "ok": true
+  }
+ ],
+ "before": [
+  {
+   "prompt": "How do you keep an equation balanced?",
+   "kind": "multiple_choice",
+   "choices": [
+    "Change only the left side",
+    "Do the same thing to both sides",
+    "Move x to the right side first",
+    "Add the two sides together"
+   ],
+   "key": "Do the same thing to both sides",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Do the same thing to both sides, so the equation stays ____.",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "balanced",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "The goal is to get x alone on one side of the equals sign.",
+   "kind": "true_false",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "key": "True",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "What is 1/2 + 1/3?",
+   "kind": "multiple_choice",
+   "choices": [
+    "2/5",
+    "5/6",
+    "1/6",
+    "3/5"
+   ],
+   "key": "2/5",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Fractions need the same ____ before you add them.",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "denominator",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  }
+ ],
+ "firstQuiz": [
+  {
+   "prompt": "Solve for x: 4x + 6 = 18. x = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "x = 3",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/2 + 2/3 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "7/6",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Solve for x: 3x - 6 = 9x + 6",
+   "kind": "multiple_choice",
+   "choices": [
+    "-1",
+    "-2",
+    "0",
+    "4"
+   ],
+   "key": "-2",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/2 + 4/5",
+   "kind": "multiple_choice",
+   "choices": [
+    "5/7",
+    "1/2",
+    "3/10",
+    "13/10"
+   ],
+   "key": "13/10",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "How do you keep an equation balanced?",
+   "kind": "multiple_choice",
+   "choices": [
+    "Change only the left side",
+    "Do the same thing to both sides",
+    "Move x to the right side first",
+    "Add the two sides together"
+   ],
+   "key": "Do the same thing to both sides",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  }
+ ],
+ "unreadable": "I couldn't read that as an answer. Type a number, like 5 or 2/3.",
+ "missed": "NOT QUITE · 0%\nRead to me\n\nNot this time. Here is how it goes.\n\nAnswer: x = 3\n\nStart with\n4x + 6 = 18\nThen\n4x = 12\nSo\nx = 3\n\nThis is a practice problem like number 1 in your pages.\n\n1\nsynthetic-linear-equations-worksheet.pdf\npage 1\n↗",
+ "firstScore": "SET COMPLETE\n80%\n4 of 5 right · your mastery has been updated\n\nYou guessed right 1 time. Worth another pass before you count it as known.",
+ "waiting": "2 questions you missed are ready for another try.",
+ "secondQuiz": [
+  {
+   "prompt": "Solve for x: 6x + 9 = 21. x = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "x = 2",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Solve for x: 4x + 1 = 13. x = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "x = 3",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": {
+    "missedAt": "2026-12-21T11:49:44.403+00:00",
+    "guessed": false,
+    "similar": true
+   }
+  },
+  {
+   "prompt": "Work out: 1/3 + 1/2 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "5/6",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/2 + 1/5 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "7/10",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": {
+    "missedAt": "2026-12-21T11:49:51.525+00:00",
+    "guessed": true,
+    "similar": true
+   }
+  },
+  {
+   "prompt": "Solve for x: 8x - 3 = 6x + 1",
+   "kind": "multiple_choice",
+   "choices": [
+    "3",
+    "1",
+    "2",
+    "8"
+   ],
+   "key": "2",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  }
+ ],
+ "comebacks": [
+  {
+   "intro": "You missed one like this yesterday. New numbers, same idea.",
+   "result": "You missed it yesterday. Not today!"
+  },
+  {
+   "intro": "You guessed one like this yesterday. Let's see if you know it now.",
+   "result": "No guessing this time. You know it."
+  }
+ ],
+ "secondScore": "SET COMPLETE\n100%\n5 of 5 right · your mastery has been updated\n\nYou beat 2 questions that got you last time!",
+ "practiceTest": [
+  {
+   "prompt": "Solve for x: 3x + 6 = 24. x = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "x = 6",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Solve for x: 8x - 7 = 9x + 4",
+   "kind": "multiple_choice",
+   "choices": [
+    "3",
+    "-4",
+    "-11",
+    "12"
+   ],
+   "key": "-11",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "True or false? x = -9 solves 2(x - 4) + 4 = 5x/3 - 7.",
+   "kind": "true_false",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "key": "True",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Solve for x: x/3 = 3. x = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "x = 9",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Do the same thing to both sides, so the equation stays ____.",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "balanced",
+   "source": "synthetic-linear-equations-study-guide.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/2 + 3/5 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "11/10",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/4 + 1/2",
+   "kind": "multiple_choice",
+   "choices": [
+    "1/3",
+    "1/4",
+    "3/4",
+    "1/2"
+   ],
+   "key": "3/4",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "True or false? 2/3 + 3/4 = 17/12",
+   "kind": "true_false",
+   "choices": [
+    "True",
+    "False"
+   ],
+   "key": "True",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 2/3 + 1/2 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "7/6",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  },
+  {
+   "prompt": "Work out: 1/2 + 3/4 = ____",
+   "kind": "fill_blank",
+   "choices": [],
+   "key": "5/4",
+   "source": "synthetic-linear-equations-worksheet.pdf, page 1",
+   "comeback": null
+  }
+ ],
+ "testScore": 80,
+ "modelCalls": [
+  "embedding",
+  "scripted topics",
+  "embedding",
+  "embedding",
+  "scripted topics",
+  "embedding",
+  "embedding",
+  "embedding",
+  "scripted quiz",
+  "scripted quiz",
+  "embedding",
+  "scripted topics",
+  "embedding",
+  "embedding",
+  "scripted topics",
+  "embedding",
+  "embedding",
+  "scripted quiz",
+  "embedding",
+  "embedding",
+  "scripted quiz"
+ ]
+}

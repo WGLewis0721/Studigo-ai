@@ -89,7 +89,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
   topics: Topic[];
   areas?: WeakArea[];
   onOpenMaterials: () => void;
-  onOpenPractice?: (topicId: string) => void;
+  onOpenPractice?: (topicIds: string[]) => void;
   view: CoachView;
   onViewChange: (view: CoachView) => void;
   focusTopicId: string | null;

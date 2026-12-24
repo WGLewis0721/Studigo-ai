@@ -1,6 +1,6 @@
 """Builds the face gate contact sheets.
 
-    python gate.py <clips> <tag> <approved frames> <polish-v1 frames> <concern reference> <out>
+    python gate.py <clips> <approved frames> <polish-v1 frames> <concern reference> <out>
 
 Each sheet puts the approved frames and the earlier polish-v1 frames beside the
 new stills, then shows the first two seconds of the performance in order.
@@ -11,7 +11,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-clips, tag, approved, polish, concern, out = sys.argv[1:7]
+clips, approved, polish, concern, out = sys.argv[1:6]
 out = pathlib.Path(out)
 out.mkdir(parents=True, exist_ok=True)
 # frame number and head box in the approved film
@@ -24,7 +24,7 @@ FILM = {
 }
 S, GAP, TOP = 330, 8, 30
 INK, BACK = (243, 230, 212), (27, 29, 34)
-font = ImageFont.truetype("georgia.ttf", 17)
+font = ImageFont.load_default(17)
 
 
 def square(im, box=None):
@@ -39,10 +39,10 @@ for emotion, frames in FILM.items():
     before = [square(Image.open(f"{polish}/look-{f:04d}.png")) for f, _ in frames]
     if emotion == "concern":
         old, before = [square(Image.open(concern), (45, 0, 345, 300))], []
-    new = {v: [square(Image.open(f"{clips}/{tag}-{emotion}-{v}-{t}.png")) for t in ("1.00", "1.40", "2.00")] for v in ("front", "three")}
+    new = {v: [square(Image.open(f"{clips}/{emotion}-{v}-{t}.png")) for t in ("1.00", "1.40", "2.00")] for v in ("front", "three")}
     rows = [("Approved Studigo", old), ("polish-v1, same moments" if before else "polish-v1 had no concern", before), ("New, front", new["front"]), ("New, three-quarter", new["three"])]
     strip = out / "strip.png"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{clips}/{tag}-{emotion}-front.mp4", "-vf", "select='gte(n,11)*lte(n,65)*not(mod(n-11,3))',scale=148:-1,tile=9x2", "-frames:v", "1", "-fps_mode", "vfr", str(strip)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f"{clips}/{emotion}-front.mp4", "-vf", "select='gte(n,11)*lte(n,65)*not(mod(n-11,3))',scale=148:-1,tile=9x2", "-frames:v", "1", "-fps_mode", "vfr", str(strip)], check=True)
     motion = Image.open(strip).convert("RGB")
     left, right = 2 * S + GAP, 3 * S + 2 * GAP
     W, H = left + right + 4 * GAP, 2 * (S + TOP) + 3 * GAP + TOP + motion.height

@@ -130,6 +130,8 @@
   .chatRow .voiceAnswerReview { right:-50px; }
 }
 
+/* A lesson fits the screen and scrolls inside itself. A card with choices has to scroll here, or its last buttons cannot be reached. */
+.roomDevice:has(.learnReading) .learnReading:has(> .learnInvitation) { overflow-y:auto; overscroll-behavior:contain; }
 .learnHandoff { gap:14px; }
 .learnHandoffActions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .learnHandoffActions .buttonPrimary, .learnHandoffActions .ghostButton {
@@ -139,6 +141,9 @@
 @media (max-width:700px) {
   .learnHandoffActions { display:grid; grid-template-columns:minmax(0,1fr); }
   .learnHandoffActions button { width:100%; }
+  .learnHandoff { gap:12px; padding:14px 18px 18px; }
+  .learnHandoff .studigoFigure { width:76px; height:76px; }
+  .roomDevice:has(.learnReading) .learnReading:has(> .learnInvitation):not(:has(.learnActionDock)) { padding-bottom:28px; }
 }
 
 /* Fix original mission preview's desktop flex collapse: interactive choices
@@ -807,4 +812,24 @@
   .learnSourceDialog[open] { padding-inline: clamp(14px, 4vw, 20px); }
   .learnSourceDialog .learnSourceBody { padding-block: 12px; }
   .learnReading .learnSourceReading > .tinyLabel { font-size: .68rem; }
+}
+
+/* The guided journey: one mark for each topic, a crossed-out hint, and Studigo's own explanation. */
+.learnTrail { display:flex; gap:6px; max-width:min(420px,100%); }
+.learnTrail i { flex:1 1 0; min-width:6px; max-width:64px; height:10px; border-radius:99px; background:color-mix(in oklab,var(--ink,#17223a) 12%,white); }
+.learnTrail i[data-done="true"] { background:var(--kiwi,#7cc243); }
+.learnReading :is(.learnChoice,.learnWord)[data-crossed] { text-decoration:line-through; opacity:.55; cursor:default; }
+.learnAnswerFeedback[data-journey] { display:grid; grid-template-columns:64px 1fr; column-gap:14px; align-items:center; padding-block:8px; }
+.learnAnswerFeedback[data-journey] .studigoFigure { grid-row:1 / 3; animation:learnFigureIn .42s cubic-bezier(.2,1.4,.4,1) both; }
+.learnAnswerFeedback[data-journey] strong { align-self:end; }
+.learnAnswerFeedback[data-journey] span { align-self:start; }
+@keyframes learnFigureIn { from { transform:translateY(10px) scale(.8); opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .learnAnswerFeedback[data-journey] .studigoFigure { animation:none; } }
+.learnExplain { min-height:44px; margin-top:14px; }
+.learnExplained { margin-top:16px; padding:16px 18px; border-radius:16px; background:var(--tone-soft,#e8faf8); }
+.learnExplained h3 { margin:0 0 8px; font-size:18px; }
+.learnExplained p:last-child { margin-bottom:0; }
+@media (forced-colors:active) {
+  .learnTrail i { border:1px solid CanvasText; }
+  .learnTrail i[data-done="true"] { background:Highlight; forced-color-adjust:none; }
 }

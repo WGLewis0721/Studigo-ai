@@ -152,6 +152,7 @@ export function RoomWorkspace({
   const [mascotState, setMascotState] = useState<MascotState>("welcome");
   const slots = useMemo(() => ({ placement: "portal" as const, chipHost, chipBarHost, setMascot: setMascotState }), [chipHost, chipBarHost]);
   const [focusTopicId, setFocusTopicId] = useState<string | null>(null);
+  const [practiceTopicIds, setPracticeTopicIds] = useState<string[] | null>(null);
 
   const refresh = () => router.refresh();
   const areas = rankWeakAreas(topics, evidence, asOf);
@@ -177,6 +178,7 @@ export function RoomWorkspace({
     }
     if (target === "learn" || target === "ask") setCoachView("chat");
     setFocusTopicId(topicId);
+    setPracticeTopicIds(null);
     setMode(nextMode);
     if (nextMode === "cram") setCramStarted(true);
     // Preserve legitimate room URL state without reviving the retired Guided Learn gate.
@@ -264,7 +266,7 @@ export function RoomWorkspace({
             topics={topics}
             areas={areas}
             onOpenMaterials={() => setMode("materials")}
-            onOpenPractice={(topicId) => navigate("quiz", topicId)}
+            onOpenPractice={(topicIds) => { navigate("quiz", topicIds.length === 1 ? topicIds[0] : null); setPracticeTopicIds(topicIds); }}
             view={coachView}
             onViewChange={setCoachView}
             focusTopicId={focusTopicId}
@@ -276,12 +278,12 @@ export function RoomWorkspace({
           />
         )}
         {mode === "quiz" && (
-          <QuizPanel key={focusTopicId ?? "all"}
+          <QuizPanel key={focusTopicId ?? practiceTopicIds?.join() ?? "all"}
             phase3Ui={foundationEnabled}
             roomId={room.id}
             topics={topics}
             hasMaterials={readyDocuments.length > 0}
-            initialTopicId={focusTopicId}
+            initialTopicIds={focusTopicId ? [focusTopicId] : practiceTopicIds}
             onGraded={refresh}
           />
         )}

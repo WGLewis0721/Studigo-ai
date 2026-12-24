@@ -6,7 +6,8 @@
 //
 // - /v1/embeddings: hashed word counts, 1536 numbers. The same text always gives the same vector.
 // - /v1/responses:  passed to a local Ollama model when STANDIN_OLLAMA_MODEL is set, otherwise 503.
-//                   With STANDIN_SCRIPT set, topic lists and page photos get the answers written in that file.
+//                   With STANDIN_SCRIPT set, topic lists, page photos, explanations and quizzes get the
+//                   answers written in that file.
 // - /calls:         every call so far, so a run can show which replies used a model.
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -28,6 +29,20 @@ const readings = new Map(await Promise.all(Object.entries(script?.readings ?? {}
 function scripted(body) {
   if (!script) return null;
   if (body.text?.format?.name === 'studigo_topic_map') return { kind: 'scripted topics', text: JSON.stringify({ topics: script.topics }) };
+  const asked = (Array.isArray(body.input) ? body.input : []).filter((message) => message.role === 'user').map((message) => textOf(message.content)).join('\n');
+  const titled = (answers) => Object.entries(answers ?? {}).find(([title]) => asked.split('Numbered source excerpts')[0].includes(title))?.[1];
+  // The number of the excerpt that holds the line an answer was written from, so its source is the real one.
+  const marker = (line) => {
+    const at = asked.indexOf(line);
+    if (at < 0) throw new Error(`The app did not send the excerpt with "${line}".`);
+    return Number([...asked.slice(0, at).matchAll(/marker\\*":(\d+)/g)].at(-1)[1]);
+  };
+  if (body.text?.format?.name === 'studigo_quiz') {
+    const quiz = titled(script.quizzes);
+    return quiz ? { kind: 'scripted quiz', text: JSON.stringify({ questions: quiz.questions.map((question) => ({ ...question, source_markers: [marker(quiz.from)] })) }) } : null;
+  }
+  const lesson = body.text?.format ? null : titled(script.explanations);
+  if (lesson) return { kind: 'scripted explanation', text: lesson.text.replaceAll('[page]', `[${marker(lesson.from)}]`) };
   const parts = (Array.isArray(body.input) ? body.input : []).flatMap((message) => (Array.isArray(message.content) ? message.content : []));
   const picture = parts.map((part) => part.image_url ?? part.file_data).find(Boolean);
   if (!picture) return null;

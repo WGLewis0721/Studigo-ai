@@ -415,18 +415,14 @@ const claimsAnswer = ({ left, right }: Sides): boolean =>
 const oneMoveFromAnswer = ({ left, right }: Sides): boolean =>
   (isConstant(right) && (isZero(left.b) || eq(left.a, ONE))) || (isConstant(left) && (isZero(right.b) || eq(right.a, ONE)));
 
-/** Explains a wrong equation line by testing it against the mistakes students commonly make from `previous`. */
-export function diagnoseEquation(previous: Equation, current: Equation, name: string): Diagnosis {
-  const given = equationSides(previous);
-  const student = equationSides(current);
-  if (!given.ok || !student.ok) return UNCLASSIFIED;
-  const style = styleOf([previous.left, previous.right]);
+/** Every common mistake a student could make on this line, structural ones first. */
+function equationCandidates(previous: Equation, given: Sides, name: string, style: Style): EquationCandidate[] {
   const fromSide = (side: "left" | "right"): EquationCandidate[] =>
     sideCandidates(previous[side], name, style).map((candidate) => ({
       kind: candidate.kind,
       pattern: candidate.pattern,
       focus: candidate.focus,
-      sides: side === "left" ? { left: candidate.linear, right: given.value.right } : { left: given.value.left, right: candidate.linear },
+      sides: side === "left" ? { left: candidate.linear, right: given.right } : { left: given.left, right: candidate.linear },
       expected:
         candidate.expected &&
         formatEquation(side === "left" ? { left: candidate.expected, right: previous.right } : { left: previous.left, right: candidate.expected })
@@ -434,7 +430,16 @@ export function diagnoseEquation(previous: Equation, current: Equation, name: st
   const sideLevel = [...fromSide("left"), ...fromSide("right")];
   const structural = sideLevel.filter((candidate) => candidate.pattern !== "sign_changed_on_a_term");
   const signFlips = sideLevel.filter((candidate) => candidate.pattern === "sign_changed_on_a_term");
-  const ordered = [...structural, ...inverseCandidates(given.value, name, style), ...signFlips];
+  return [...structural, ...inverseCandidates(given, name, style), ...signFlips];
+}
+
+/** Explains a wrong equation line by testing it against the mistakes students commonly make from `previous`. */
+export function diagnoseEquation(previous: Equation, current: Equation, name: string): Diagnosis {
+  const given = equationSides(previous);
+  const student = equationSides(current);
+  if (!given.ok || !student.ok) return UNCLASSIFIED;
+  const style = styleOf([previous.left, previous.right]);
+  const ordered = equationCandidates(previous, given.value, name, style);
 
   const exact = ordered.find((candidate) => matches(student.value, candidate.sides));
   if (exact) return { kind: exact.kind, pattern: exact.pattern, match: "exact", focus: exact.focus, expected: exact.expected };
@@ -538,4 +543,23 @@ export function diagnoseExpression(previous: Node, current: Node, name: string |
     }
   }
   return UNCLASSIFIED;
+}
+
+export type Mistake = Pick<Diagnosis, "kind" | "pattern" | "focus"> & { value: Rational };
+
+/** The answers a student would reach by making one common mistake on this line and doing the rest right. */
+export function equationMistakes(equation: Equation, name: string): Mistake[] {
+  const given = equationSides(equation);
+  if (!given.ok) return [];
+  return equationCandidates(equation, given.value, name, styleOf([equation.left, equation.right])).flatMap(({ kind, pattern, focus, sides }) => {
+    const solutions = solutionsOfSides(sides);
+    return solutions.kind === "unique" ? [{ kind, pattern, focus, value: solutions.value }] : [];
+  });
+}
+
+/** The same for one line of arithmetic. */
+export function arithmeticMistakes(node: Node): Mistake[] {
+  return sideCandidates(node, "x", styleOf([node]))
+    .filter((candidate) => isZero(candidate.linear.a))
+    .map(({ kind, pattern, focus, linear }) => ({ kind, pattern, focus, value: linear.b }));
 }
