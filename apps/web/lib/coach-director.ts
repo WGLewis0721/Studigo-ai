@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { nextChallenge, replayLearningEvents, type ChallengeRequest, type ChallengeSpec, type LearningRoute, type LearningEvent } from "@/lib/learning";
 import { loadConceptLearningState,fromObservationRow,toObservationRow } from "@/lib/learning/persistence";
+import { loadLearnerHistory } from "@/lib/learner-profile";
+import { programFlag } from "@/lib/program-flags";
 import { projectConcept } from '@studigo/learning';
 import { loadSessionRecommendation } from './learning/session-service';
 import type { Topic } from "@/lib/rooms";
@@ -36,8 +38,11 @@ export const learningControlPlaneDirector: CoachDirector = {
   },
   async challengeFor({ supabase, userId, roomId, topic, route, challengeRequest, now:serverTime,pendingEvents=[] }) {
     const key = { userId, roomId, topicId: topic.id };
-    const history = await loadConceptLearningState(supabase, key);
-    const events=[...history.events,...pendingEvents.filter(e=>e.topicId===topic.id).map(e=>fromObservationRow(toObservationRow(e)))];
+    // The Coach and the Progress page read the same profile, so quiz answers count here too.
+    const saved = programFlag("STUDIGO_LEARNER_PROFILE")
+      ? (await loadLearnerHistory({ supabase, userId, roomId, topicId: topic.id })).get(topic.id) ?? []
+      : (await loadConceptLearningState(supabase, key)).events;
+    const events=[...saved,...pendingEvents.filter(e=>e.topicId===topic.id).map(e=>fromObservationRow(toObservationRow(e)))];
     const state=replayLearningEvents(key,events);
     const recentEvents = [...events]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id))

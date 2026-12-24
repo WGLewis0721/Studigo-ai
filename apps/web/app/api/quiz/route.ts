@@ -3,6 +3,7 @@ import { guardAiRequest } from "@/lib/ai-admission";
 import { QUESTION_KINDS, generateQuizQuestions, type QuestionKind } from "@studigo/ai";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { requireApiUser } from "@/lib/auth";
+import { loadTopicProfiles } from "@/lib/learner-profile";
 import { assertRoomAccess, fetchChunksByIds, markersToCitations, retrieveForRoom } from "@/lib/retrieval";
 import { materialReader } from "@/lib/math-material";
 import { buildSmartQuiz, comebacksReady, loadPracticeHistory, loadQuestionRows, questionWriter, type SmartQuiz } from "@/lib/practice-build";
@@ -68,7 +69,15 @@ async function guardedPost(request: Request) {
   const { data: rows, error: topicError } = await supabase.from("topics")
     .select(TOPIC_COLUMNS).eq("active", true).eq("room_id", roomId);
   if (topicError) return Response.json({ error: "Could not load the current study scope." }, { status: 500 });
-  const available = (rows ?? []) as Topic[];
+  const service = createServiceSupabaseClient();
+  let available = (rows ?? []) as Topic[];
+  if (programFlag("STUDIGO_LEARNER_PROFILE")) {
+    try {
+      available = await loadTopicProfiles({ supabase, service, userId: user.id, roomId, topics: available, now: new Date().toISOString() });
+    } catch (error) {
+      return Response.json({ error: error instanceof Error ? error.message : "Could not read your saved practice." }, { status: 503 });
+    }
+  }
   const selected = body?.topicIds === undefined ? null : selectPracticeTopics(available, body.topicIds);
   if (body?.topicIds !== undefined && !selected) return Response.json({ error: "Select one or more current topics in this room." }, { status: 400 });
   // Existing clients still target one topic or the weakest one.
@@ -80,7 +89,6 @@ async function guardedPost(request: Request) {
   const allocation = allocateTestQuestions(scope, count);
   if (!allocation.length) return Response.json({ error: "Add a study topic before building a quiz." }, { status: 400 });
 
-  const service = createServiceSupabaseClient();
   const questions: Array<Record<string, unknown>> = [];
   const comebacks = new Map<string, ComebackNote>();
   if (programFlag("STUDIGO_SMART_PRACTICE")) {

@@ -14,11 +14,13 @@ Track D (animation) runs in its own branches under `animation/`. Its workspace, 
 
 Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey` (#286), stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs that came out of it were live faults, so they went to `main` first (#287).
 
-Slice E, part 1: practice that remembers. It is on `feat/practice-memory`, stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
+Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296), stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
+
+Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
 
 ## Next slice
 
-The rest of slice E, in order: learner intelligence, customization and the ledger, the personalized companion, then the native client.
+The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.
 
 ## North star
 
@@ -83,7 +85,8 @@ What that means for every slice:
 - #275: the math Coach.
 - #285: reading math from a student's files, stacked on #275.
 - #286: Guided Learn through a whole guide, stacked on #285.
-- Practice that remembers, stacked on #286.
+- #296: practice that remembers, stacked on #286.
+- #299: one learner profile, stacked on #296.
 - #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
@@ -107,7 +110,7 @@ What that means for every slice:
 | 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (in review, off in production) |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (in review, off in production) |
 | 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math. Math questions are written and graded by the engine (in review, off in production) |
-| 6 | Learner intelligence | Assisted versus independent in the reducer | Unchanged |
+| 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart, and every screen reads it. Progress shows stamps a student earned (in review, off in production) |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |
 | 8 | Personalized companion | Per-user Coach preferences only | Unchanged |
 | 9 | Customization and progression | Not built | Unchanged |

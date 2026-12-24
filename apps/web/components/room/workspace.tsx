@@ -12,6 +12,7 @@ import { CoachPanel } from "./coach-panel";
 import { QuizPanel } from "./quiz-panel";
 import { CardsPanel } from "./cards-panel";
 import { MasteryPanel } from "./mastery-panel";
+import { ProgressPanel } from "./progress-panel";
 import { WeakAreasPanel } from "./weak-areas-panel";
 import { PracticeTestPanel } from "./practice-test-panel";
 import { CramPanel } from "./cram-panel";
@@ -300,7 +301,11 @@ export function RoomWorkspace({
             onReviewed={refresh}
           />
         )}
-        {mode === "mastery" && (
+        {mode === "mastery" && topics.some((topic) => topic.canonical?.profile) && (
+          <ProgressPanel topics={topics} areas={areas} readiness={readiness} calibration={calibration}
+            onStudy={(next, topicId) => navigate(next, topicId)} onOpenMaterials={() => navigate("materials")} />
+        )}
+        {mode === "mastery" && !topics.some((topic) => topic.canonical?.profile) && (
           <MasteryPanel
             onOpenMaterials={()=>navigate("materials")}
             calibration={calibration}

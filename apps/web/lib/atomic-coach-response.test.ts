@@ -50,8 +50,9 @@ test('a skipped pending task participates in the spec issued by the same atomic 
   const failure:LearningEvent={id:'failure',encounterId:'old',userId:'learner',roomId:'room',topicId:'topic',activity:'coach',challengeKind:'recall',result:'partial',scaffoldUsed:0,evidence:'assessed',contextId:null,newContext:false,misconceptionId:null,createdAt:'2026-10-01T00:00:00Z'};
   const skip={...failure,id:'skip',result:'skipped' as const,createdAt:interaction.createdAt};
   const reader={rpc:async()=>({data:{attempts:[],observations:[toObservationRow(failure)]},error:null})} as unknown as SupabaseClient;
+  process.env.STUDIGO_LEARNER_PROFILE='0';
   const spec=await learningControlPlaneDirector.challengeFor({supabase:reader,userId:'learner',roomId:'room',topic:{id:'topic',title:'Grounded topic',objective:null} as Topic,
-    route:'studigo_default',challengeRequest:'normal',now:interaction.createdAt,pendingEvents:[skip]});
+    route:'studigo_default',challengeRequest:'normal',now:interaction.createdAt,pendingEvents:[skip]}).finally(()=>{delete process.env.STUDIGO_LEARNER_PROFILE;});
   assert.equal(spec.stateRevision,2);assert.equal(spec.action,'practice');assert.equal(spec.reasons[0],'last_skipped');
 });
 test('activation invalidates a historical unverified pending task without grading it',async()=>{

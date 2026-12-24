@@ -332,15 +332,15 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     }
     const size = { w: W, h: H };
     // Math in the chat is what the student is reading and fixing, so he keeps off it in every version of the room.
-    // The same goes for a question: he never sits on the prompt, an answer or the feedback.
-    const question = surface()?.querySelector(QUESTION)?.textContent ?? null;
+    // The same goes for a question: he never sits on the prompt, an answer or the feedback. And for Progress, where the words are his own.
+    const question = surface()?.querySelector(QUESTION)?.textContent ?? (surface()?.querySelector(".progressPage") ? "progress" : null);
     const safeRoom = !a.inRow && (ws.closest('.roomDevice[data-ui="phase3"]') !== null || question !== null || surface()?.querySelector(".mathReply") != null);
     const targets = controls(a);
     if (safeRoom) {
       // Source text and section headings matter as much as clickable controls.
       // Keep the Materials title/status unobscured; if no safe corner remains,
       // controlSafeDock automatically seats Studigo in his existing header avatar.
-      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply), .quizMode > *, .testQuestion > *").forEach((node) => {
+      surface()?.querySelectorAll(".dropzone, .guideReading, .materialsIntro h2, .materialsReadout, .roomSectionIntro, .masteryHero, .weakSpots li, .mdTile, .evidenceGuide, .answerBubble:has(.mathReply), .quizMode > *, .testQuestion > *, .progressTop, .stampCard, .surenessCard, .stampGuide").forEach((node) => {
         const rect = node.getBoundingClientRect();
         if (rect.width > 0 && rect.bottom > a.top && rect.top < a.bottom) targets.push(rect);
       });
@@ -849,7 +849,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   // needs to follow them outside chat, and in a chat that shows math, where he
   // steps aside for the line a student is fixing.
   ws.addEventListener("scroll", () => {
-    if (ws.querySelector(`.mathReply, ${QUESTION}`) || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
+    if (ws.querySelector(`.mathReply, .progressPage, ${QUESTION}`) || (ws.closest('.roomDevice[data-ui="phase3"]') && !shown(ws.querySelector(".chatComposer")))) schedulePlace();
   }, { signal, passive: true, capture: true });
   window.visualViewport?.addEventListener("resize", schedulePlace, { signal });
   window.visualViewport?.addEventListener("scroll", schedulePlace, { signal });

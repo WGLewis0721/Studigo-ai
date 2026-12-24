@@ -28,3 +28,8 @@ with tempfile.TemporaryDirectory() as temp:
     ):
         print("--", step[0], flush=True)
         subprocess.run([sys.executable, str(here / step[0]), *map(str, step[1:])], check=True)
+
+# What he wears is fitted to the finished skin, so it comes last.
+for piece in ("goggles.py",):
+    print("--", piece, flush=True)
+    subprocess.run([sys.executable, str(here / piece)], check=True)

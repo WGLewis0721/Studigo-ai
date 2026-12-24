@@ -8,8 +8,42 @@ export type PlanEvent = { plan_day: string; action_key: string; status: 'complet
 export type PlanDay = { date: string; label: string; actions: StudyAction[] };
 const DAY = 86_400_000;
 
+/** Sure of an answer that was wrong, and not one right answer on the topic since. */
+function openBlindSpots(topicId: string, evidence: PracticeEvidence[]): number {
+  const answers = evidence.filter(a=>a.topic_id===topicId && a.source==='quiz').sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  const right = answers.findIndex(a=>a.is_correct);
+  return (right<0?answers:answers.slice(0,right)).filter(a=>a.confidence===3).length;
+}
+
+/**
+ * What to do next on each topic, from the four facts in its profile. Something
+ * the student did alone today waits for its memory check, and something that
+ * stuck or moved to a new situation is left in peace until it is due.
+ */
+function rankByProfile(topics: Topic[], evidence: PracticeEvidence[], now: number): WeakArea[] {
+  const areas = orderCanonicalTopics(topics,'study',now).flatMap((topic):WeakArea[]=>{
+    const { profile, reviewDue } = topic.canonical!;
+    const { stage, needsCheck, independent } = profile!;
+    const blindSpots = openBlindSpots(topic.id,evidence);
+    if (independent.earned && !needsCheck && !reviewDue && !blindSpots) return [];
+    const [label, reason] = needsCheck ? ['Take another look','You had this one, then it slipped. Let\'s get it back.']
+      : reviewDue ? ['Memory check','You did this on your own before. Let\'s see if it stuck.']
+      : stage==='unseen' ? ['New','You haven\'t tried this one yet.']
+      : stage==='assisted' ? ['With help','You got this with help. Now try one on your own.']
+      : ['Started','You\'ve started this one. Try it on your own.'];
+    const recent = evidence.filter(a=>a.topic_id===topic.id && a.source==='quiz').sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,3);
+    return [{ topic, urgency: 0, label, recommendation: stage==='unseen'?'learn':'quiz', blindSpots,
+      reasons: blindSpots ? [`You felt sure about ${blindSpots===1?'an answer that was':`${blindSpots} answers that were`} wrong. Start here.`, reason] : [reason],
+      recentMisses: recent.filter(a=>!a.is_correct).length, recentQuizCount: recent.length,
+      daysSincePractice: topic.last_practiced_at?Math.max(0,Math.floor((now-Date.parse(topic.last_practiced_at))/DAY)):null }];
+  });
+  // Sure and wrong comes first: the student does not know to look there.
+  return [...areas.filter(a=>a.blindSpots), ...areas.filter(a=>!a.blindSpots)].map((area,index,all)=>({...area,urgency:all.length-index}));
+}
+
 /** Decision support, not a replacement for the existing earned mastery score. */
 export function rankWeakAreas(topics: Topic[], evidence: PracticeEvidence[], now = Date.now()): WeakArea[] {
+  if(topics.some(t=>t.canonical?.profile))return rankByProfile(topics,evidence,now);
   if(topics.some(t=>t.canonical))return orderCanonicalTopics(topics,'study',now).map((topic,index):WeakArea=>{
     const c=topic.canonical!,due=c.reviewDue||Boolean(c.rematchAt&&Date.parse(c.rematchAt)<=now);
     const days=topic.last_practiced_at?Math.max(0,Math.floor((now-Date.parse(topic.last_practiced_at))/DAY)):null;
@@ -96,7 +130,7 @@ export function buildStudyPlan(args: { topics: Topic[]; areas: WeakArea[]; testD
     else if(beforeTest && args.topics.length>=2) actions=[{key:'test:rehearsal',mode:'test',title:'Rehearse the whole test',topicId:null,minutes:25,reason:'Answer across the study-guide scope, then review your mistakes.'}];
     else actions=[
       {key:`learn:${topic.id}`,mode:'learn',title:topic.title,topicId:topic.id,minutes:10,reason:args.areas.find(a=>a.topic.id===topic.id)?.reasons[0]??'Keep this topic fresh.'},
-      {key:`quiz:${topic.id}`,mode:'quiz',title:'Check what stuck',topicId:topic.id,minutes:8,reason:'Use real answers to update mastery.'}
+      {key:`quiz:${topic.id}`,mode:'quiz',title:'Check what stuck',topicId:topic.id,minutes:8,reason:topic.canonical?.profile?'Answer a few on your own.':'Use real answers to update mastery.'}
     ];
     if(day===0 && args.cardsDue>0 && !testDay) actions.push({key:'cards:due',mode:'cards',title:`${args.cardsDue} cards due`,topicId:null,minutes:5,reason:'Recall these before their review interval grows.'});
     // Completion is plan bookkeeping only; it never creates mastery evidence.
