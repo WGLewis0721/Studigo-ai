@@ -26,15 +26,15 @@ const VISEMES: Record<Viseme, Pose> = {
   TH: { jaw: 0.2, lipUpC: 0.25, lipLowC: 0.2 },
   DD: { jaw: 0.2, lipUpC: 0.22, lipLowC: 0.28, cornerOutL: 0.12, cornerOutR: 0.12 },
   kk: { jaw: 0.28, lipUpC: 0.15, lipLowC: 0.2, cornerOutL: 0.1, cornerOutR: 0.1 },
-  CH: { jaw: 0.14, pucker: 0.45, lipUpC: 0.4, lipLowC: 0.4 },
+  CH: { jaw: 0.14, pucker: 0.45, lipUpC: 0.4, lipLowC: 0.4, cornerOutL: -0.35, cornerOutR: -0.35 },
   SS: { jaw: 0.08, lipUpL: 0.3, lipUpR: 0.3, lipLowC: 0.42, cornerOutL: 0.32, cornerOutR: 0.32 },
   nn: { jaw: 0.14, lipUpC: 0.15, lipLowC: 0.18 },
-  RR: { jaw: 0.2, pucker: 0.4, lipUpC: 0.25, lipLowC: 0.25 },
+  RR: { jaw: 0.2, pucker: 0.4, lipUpC: 0.25, lipLowC: 0.25, cornerOutL: -0.35, cornerOutR: -0.35 },
   aa: { jaw: 0.72, lipUpC: 0.25, cornerOutL: 0.1, cornerOutR: 0.1 },
   E: { jaw: 0.4, lipUpL: 0.3, lipUpR: 0.3, cornerOutL: 0.4, cornerOutR: 0.4 },
   I: { jaw: 0.26, lipUpL: 0.32, lipUpR: 0.32, lipLowC: 0.2, cornerOutL: 0.55, cornerOutR: 0.55 },
-  O: { jaw: 0.5, pucker: 0.62 },
-  U: { jaw: 0.22, pucker: 0.92 },
+  O: { jaw: 0.5, pucker: 0.58, cornerOutL: -0.45, cornerOutR: -0.45 },
+  U: { jaw: 0.25, pucker: 0.8, cornerOutL: -0.6, cornerOutR: -0.6 },
 };
 const SPOKEN = ["jaw", "press", "pucker", "lipUpC", "lipLowC", "lipUpL", "lipUpR", "cornerOutL", "cornerOutR"] as const satisfies readonly Channel[];
 
@@ -472,7 +472,7 @@ export class Character implements CharacterInterface {
     // speech rides on top of the emotion: the mouth talks, the rest of the face keeps feeling
     if (this.voiceOn > 0.01) {
       const on = this.voiceOn;
-      for (const [c, s] of this.voice) face[c as "jaw"] = face[c as "jaw"] * (1 - on * (c === "jaw" || c === "press" || c === "pucker" ? 0.85 : 0.35)) + s.x * on;
+      for (const [c, s] of this.voice) face[c as "jaw"] = face[c as "jaw"] * (1 - on * (c === "jaw" || c === "press" || c === "pucker" ? 0.85 : c.startsWith("corner") ? 0.5 : 0.35)) + s.x * on;
       const beat = this.voice.get("jaw")!;
       body.headX -= beat.x * 0.045 * on * life; face.browMidL += beat.x * 0.18 * on; face.browMidR += beat.x * 0.12 * on; body.chestX -= beat.x * 0.015 * on * life;
     }
