@@ -15,7 +15,7 @@ import { MATERIAL_NOTES } from "@/lib/fixture-materials";
 import { coachMaterialLabel, coachMaterialState } from "@/lib/coach-material-state";
 import { StudigoComposer } from "./studigo-composer";
 import { ModeFrame } from "./mode-header";
-import { useCompanion } from "@/components/companion/companion";
+import { useCompanion, useCompanionHint } from "@/components/companion/companion";
 import { LearnPanel, LessonMobileFrame, keepIndependentSurfaces, lessonPositionLabel, retainSuccessfulLesson } from "./learn-panel";
 import { LearnMission } from "./learn-mission";
 import { RichText } from "./rich-text";
@@ -554,6 +554,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     const messageMode: ChatMode = replying === "ask" ? "learn" : "coach";
     const text = input.trim();
     if (!text || pendingRef.current[messageMode] || (messageMode === "coach" ? coaching.applying : coaching.learnApplying)) return;
+    if (messageMode === "coach" && text === "Give me a hint") companionEvent("hintOpened");
     if (messageMode === "learn" && /\b(explain all topics|teach my selected topics)\b/i.test(text)) {
       void teachSelected(text);
       return;
@@ -843,6 +844,10 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     setSkillPickerOpen(false);
     onViewChange("chat");
   }
+
+  const hintWords = COACH_CONTROL_COMMANDS.find((command) => command.label === "Give me a hint")!.text;
+  // Coach can hint at whatever is on the table: the math problem, or what it last asked.
+  useCompanionHint(view === "chat" && chatMode === "coach" && (activeMath ? activeMath.chips.some((chip) => chip.send === hintWords) : messages.length > 0) ? "Need a hint?" : null, () => void coach(hintWords));
 
   if (readyCount === 0 && chatMode === "coach") return <div className="modeEmpty"><h3>Nothing to coach from yet.</h3><p>Upload a study guide, worksheet, notes, or slides first. The coach only teaches from this room&apos;s materials.</p><button className="buttonPrimary" type="button" onClick={onOpenMaterials}>Add materials <span aria-hidden="true">→</span></button><button className="ghostButton" type="button" onClick={() => { switchChatMode("learn"); onViewChange("chat"); }}>Open Learn</button></div>;
 

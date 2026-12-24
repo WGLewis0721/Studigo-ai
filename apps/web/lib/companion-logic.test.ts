@@ -4,8 +4,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  COMPANION_EVENTS, DEFAULT_PREFS, LEAN_AFTER_MS, LINES, MAX_SCALE, MIN_SCALE, SLEEP_AFTER_MS, WINDOW,
-  chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, parsePrefs, reactionFor, readingPose, roomFor, scaleFromDrag, sizeAt, spot,
+  CARD_FROM, CARD_GAP, COMPANION_EVENTS, DEFAULT_PREFS, LEAN_AFTER_MS, LINES, MAX_SCALE, MIN_SCALE, SLEEP_AFTER_MS, WINDOW,
+  cardSize, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, parsePrefs, reactionFor, readingPose, roomFor, scaleFromDrag, sizeAt, spot,
   type Area, type Rect
 } from "./companion-logic";
 
@@ -21,9 +21,40 @@ test("speech is off unless it was saved on", () => {
   assert.equal(parsePrefs('{"speech":true}').speech, true);
 });
 
+test("sound, calm and the small window are off unless they were saved on", () => {
+  for (const key of ["sound", "calm", "small"] as const) {
+    assert.equal(DEFAULT_PREFS[key], false);
+    assert.equal(parsePrefs(`{"${key}":"true"}`)[key], false);
+    assert.equal(parsePrefs(`{"${key}":true}`)[key], true);
+  }
+});
+
+test("on a wide screen he has a card beside the page, a fifth of the window wide", () => {
+  const room = { width: 1180, height: 760 };
+  const card = cardSize(1440, 1, room)!;
+  assert.equal(card.w, 288);
+  assert.ok(card.h > 330 && card.h < 380, `${card.h}px tall`);
+  assert.equal(cardSize(1440, 2, room)!.w, Math.round(288 * 1.3), "never wider than 1.3 times");
+  assert.equal(cardSize(2560, 1, { width: 2300, height: 1200 })!.w, 340);
+});
+
+test("he has no card where it would squeeze the page", () => {
+  assert.equal(cardSize(CARD_FROM - 1, 1, { width: 1200, height: 760 }), null);
+  assert.equal(cardSize(1300, 1.3, { width: 960, height: 760 }), null, "the page would drop under 640px");
+  assert.equal(cardSize(1440, 1, { width: 1180, height: 260 }), null, "no height left for his face");
+  const low = cardSize(1440, 1, { width: 1180, height: 320 })!;
+  assert.equal(low.h, 320, "a low window makes the picture shorter");
+});
+
+test("companion.css reserves the same column the card needs", () => {
+  const css = readFileSync(join(here, "../components/companion/companion.css"), "utf8");
+  assert.ok(css.includes(`@media (min-width: ${CARD_FROM}px)`));
+  assert.ok(css.includes(`--card-r: calc(clamp(240px, 20vw, 340px) + ${CARD_GAP}px)`));
+});
+
 test("saved preferences fall back field by field", () => {
-  assert.deepEqual(parsePrefs('{"dock":"zz","tuck":false,"seated":true}'), { speech: false, seated: true, tuck: false, dock: "br", scale: 1 });
-  assert.deepEqual(parsePrefs('{"dock":"tl"}'), { speech: false, seated: false, tuck: true, dock: "tl", scale: 1 });
+  assert.deepEqual(parsePrefs('{"dock":"zz","tuck":false,"seated":true}'), { ...DEFAULT_PREFS, seated: true, tuck: false });
+  assert.deepEqual(parsePrefs('{"dock":"tl"}'), { ...DEFAULT_PREFS, dock: "tl" });
 });
 
 test("his size is saved for the device, kept within bounds, and a bad value means the default", () => {

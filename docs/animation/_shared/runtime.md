@@ -199,4 +199,8 @@ Added to the contract by the stage that builds them, not before:
 - `working(on)`: the student is reading, typing or answering, so he keeps to breathing, blinking and looking. `setPlacement` also takes the side the work is on, so he knows where to peek. Stage 02.
 - `listening(on)`: he attends while the student speaks. It carries no sound and no words. Stage 05.
 
-The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md). Stage 06.
+- `state().line` is what he would say with this reaction, and `state().voice` is the latest thing he wants to be heard: one of his recorded lines, or a chirp worked out in code. `VoicePlayer` plays it and moves his mouth to it. `readAloud` moves his mouth to a voice that only reports which word it is on. Stage 05.
+
+What he says and how often lives in `packages/character/src/personality.ts`, so every platform gets the same Studigo.
+
+The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md), and `question` is a band above the work on every screen too narrow for the card. Stage 06.

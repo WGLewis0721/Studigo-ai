@@ -1,25 +1,40 @@
 import {
-  LINES, MAX_SCALE, MIN_SCALE, MIRRORED, WINDOW, WINDOW_POSES, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
+  CARD_FROM, CARD_GAP, LINES, MAX_SCALE, MIN_SCALE, MIRRORED, WINDOW, WINDOW_POSES, cardBase, cardScale, cardSize, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
   roomFor, scaleFromDrag, sizeAt, spot,
   type Area, type CompanionEvent, type CompanionPrefs, type Dock, type GazePose, type Rect, type WindowPose
 } from "@/lib/companion-logic";
 import { QUIET_FEEDBACK_EVENT, quietFeedback, type QuietFeedbackDetail } from "@/lib/quiet-feedback";
+import type { Live } from "./live";
+import { canSummon, summonLive } from "./summon";
 
 /* Studigo's window in a Study Room, drawn straight onto the page.
 
-   He is only ever in one of two places here: his window (waist-up, in a corner
-   of every page of the room) or his seat (the header avatar, when the learner
-   sends him there). The engine owns a few elements inside `host` and nothing
-   else: the room around it is React's. It reads the page to stay out of the
-   way and never writes to practice state. */
+   He is only ever in one place at a time: his window (waist-up, in a corner of
+   every page of the room), a band above the question on a narrow screen, or his
+   seat (the header avatar, when the learner sends him there). On a wide screen
+   his window is a card with a column of its own. The engine owns a few elements
+   inside `host` and nothing else: the room around it is React's. It reads the
+   page to stay out of the way and never writes to practice state.
+
+   With `live` on he is the 3D character (live.ts). His drawings show until it
+   has loaded, and stay for good on a device that cannot draw it. */
 
 export const SPRITES = "/mascot/companion";
+
+/** Something the page can offer from his card: today, the hint of the question on screen. */
+export type HintOffer = { label: string; run: () => void };
+/** Follows a voice that is reading aloud. The control that owns the voice reports where it is. */
+export type Reader = { reached(charIndex: number): void; pause(): void; resume(): void; stop(): void };
 
 export type CompanionHandle = {
   /** Something already happened in the room (an answer was graded, a card was rated). */
   event(name: CompanionEvent): void;
   /** True while Studigo is working on a reply. */
   thinking(on: boolean): void;
+  /** True while the learner is speaking an answer. He attends. No sound reaches him. */
+  listening(on: boolean): void;
+  read(text: string, rate: number): Reader | null;
+  hint(offer: HintOffer | null): void;
   setTone(tone: string): void;
   setPrefs(prefs: CompanionPrefs): void;
   destroy(): void;
@@ -31,13 +46,22 @@ type Options = {
   onPrefs(patch: Partial<CompanionPrefs>): void;
   /** He is arriving from the Home stage: the window shows empty, then he lands in it. */
   arriving?: boolean;
+  /** Draw him in 3D (STUDIGO_COMPANION_3D). */
+  live?: boolean;
+  /** Which room this is, so he says hello once in each. */
+  room?: string;
 };
 
-type Press = { sx: number; sy: number; ox: number; oy: number; mode: "press" | "pet" | "drag" | "long"; lastHeart: number };
+type Press = { sx: number; sy: number; ox: number; oy: number; mode: "press" | "pet" | "drag" | "long"; lastHeart: number; lastPet: number };
 
 const POP: Partial<Record<WindowPose, true>> = { celebrate: true, lean: true, poke: true };
 /** Clicking the size handle without dragging steps through these. */
 const SIZE_STEPS = [1, 1.5, 2];
+const CARD_STEPS = [0.8, 1, 1.3];
+/** Set for the browser session once he has said hello in a room. */
+const HELLO_KEY = "studigo.companion.hello";
+/** A student who has not touched an open question for this long gets company, then an offer of help. */
+const STALLS = [45_000, 100_000] as const;
 const SHAPES = {
   heart: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 14.2 2.6 8.9a3.5 3.5 0 0 1 5-4.9l.4.4.4-.4a3.5 3.5 0 0 1 5 4.9Z"/></svg>',
   spark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"/></svg>',
@@ -51,6 +75,10 @@ const FX_COLORS = {
 
 /** A question the student is answering. */
 const QUESTION = ".quizMode .quizPrompt, .testQuestion .testQuestionPrompt";
+/** While one of these is open the student is working, and he keeps still. */
+const WORK = `${QUESTION}, .learnTalk .learnChoices, .learnTalk .learnWords`;
+/** Where he sits above a question on a narrow screen. React owns the element, he owns what is in it. */
+const SPOT = "[data-companion-spot]";
 const now = () => performance.now();
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
@@ -59,7 +87,8 @@ const shown = (node: Element | null): node is HTMLElement => Boolean(node && nod
 const capture = (node: Element, pointerId: number) => { try { node.setPointerCapture(pointerId); } catch { /* the pointer was released first */ } };
 
 export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Options): CompanionHandle {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const quietMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = quietMotion.matches;
   const lifetime = new AbortController();
   const { signal } = lifetime;
   let dead = false;
@@ -78,7 +107,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     lastInput: now(), nextBlink: now() + 2200, nextGlance: now() + 5200, nextZ: 0, streak: 0, pokeAt: 0, pokeCombo: 0,
     press: null as Press | null, drag: null as { ox: number; oy: number } | null, steadyUntil: 0, loaded: false, pinchEndedAt: 0,
     // Auto-seating is transient. The edge tab must still allow an explicit summon.
-    autoSeated: false, userSummoned: false
+    autoSeated: false, userSummoned: false, stalls: 0, pulled: { x: 0, y: 0 }, heard: 0
   };
   /** His current size: k is the scale, W and H the window in CSS pixels. */
   let k = 1, W: number = WINDOW.w, H: number = WINDOW.h;
@@ -96,9 +125,12 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
           <div class="cmpHit" role="button" tabindex="0" aria-label="Studigo. Tap to play, stroke to pet. His name opens his menu."></div>
           <button class="cmpSill" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Studigo's menu"><span class="led"></span><span class="sillBrand">studigo</span><svg class="sillMore" width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
-        <button class="cmpCorner cmpGrip" type="button" tabindex="-1" aria-label="Drag to move Studigo"><svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="13" cy="3" r="1.4"/></g></svg></button>
+        <button class="cmpCorner cmpGrip" type="button" tabindex="-1" aria-label="Drag to move Studigo"><svg width="16" height="6" viewBox="0 0 16 6" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="13" cy="3" r="1.4"/></g></svg><svg class="cmpGripCard" width="12" height="17" viewBox="0 0 12 17" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="8.5" r="1.6"/><circle cx="9" cy="8.5" r="1.6"/><circle cx="3" cy="14" r="1.6"/><circle cx="9" cy="14" r="1.6"/></g></svg></button>
+        ${options.live ? `<button class="cmpCorner cmpSound" type="button" aria-pressed="false" aria-label="Studigo's voice"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6v4h2.4L8.5 13V3L4.9 6Z" fill="currentColor"/><path class="on" d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.7a6 6 0 0 1 0 8.6"/><path class="off" d="m11.2 6.3 3.3 3.4m0-3.4-3.3 3.4"/></svg></button>` : ""}
         <button class="cmpCorner cmpSize" type="button" aria-label="Resize Studigo. Drag, or press to step through sizes."><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5v-4h4M9.5 5.5v4h-4M2.8 2.8l6.4 6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="cmpCorner cmpMin" type="button" aria-label="Send Studigo back to his seat"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        ${options.live ? `<button class="cmpCorner cmpClose" type="button" aria-label="Send Studigo back to his seat"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.6 2.6 6.8 6.8m0-6.8-6.8 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="cmpHint" type="button" hidden><span class="cmpHintMark" aria-hidden="true">?</span><span class="cmpHintLabel"></span><svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path d="M2 1.5 6.5 6 2 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ""}
       </div>
       <div class="cmpFx"></div>
     </div>
@@ -111,13 +143,21 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const grip = host.querySelector<HTMLElement>(".cmpGrip")!;
   const sizer = host.querySelector<HTMLButtonElement>(".cmpSize")!;
   const sill = host.querySelector<HTMLButtonElement>(".cmpSill")!;
+  const minKey = host.querySelector<HTMLButtonElement>(".cmpMin")!;
+  const soundKey = host.querySelector<HTMLButtonElement>(".cmpSound");
+  const hintKey = host.querySelector<HTMLButtonElement>(".cmpHint");
+  const picture = host.querySelector<HTMLElement>(".cmpStage")!;
+  const frame = host.querySelector<HTMLElement>(".cmpScale")!;
   const poseEls = new Map<string, HTMLImageElement>();
   host.querySelectorAll<HTMLImageElement>(".cmpPose").forEach((img) => poseEls.set(img.dataset.pose ?? "", img));
   const spriteFor = (pose: string) => `${SPRITES}/${MIRRORED[pose as GazePose] ?? pose}.webp`;
   poseEls.get("center")!.src = spriteFor("center");
-  /** The other poses are only fetched once he is actually out in his window. */
+  let live: Live | null = null;
+  /** Off for good once the 3D character could not be loaded or drawn: his drawings take over. */
+  let wantsLive = options.live === true && canSummon();
+  /** The other poses are only fetched once he is actually out in his window, and never when he is about to be 3D. */
   const loadPoses = () => {
-    if (rt.loaded) return;
+    if (rt.loaded || wantsLive) return;
     rt.loaded = true;
     poseEls.forEach((img, pose) => { if (!img.getAttribute("src")) img.src = spriteFor(pose); });
   };
@@ -125,6 +165,18 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   /* ---------- geometry, in viewport pixels ---------- */
   const surface = () => ws.querySelector<HTMLElement>(".modeSurface");
   const viewBottom = () => { const vv = window.visualViewport; return vv ? vv.offsetTop + vv.height : window.innerHeight; };
+  /** The whole room under its headers, for his card: the page has already moved over. */
+  function cardArea(): Area | null {
+    const page = surface();
+    if (!page) return null;
+    const room = ws.getBoundingClientRect(), floor = viewBottom();
+    let top = Math.max(room.top, 0);
+    ws.querySelectorAll(".topbarWrap, .modeFrame, .mhChipBar").forEach((node) => {
+      const r = node.getBoundingClientRect();
+      if (r.height && r.bottom > top && r.bottom < floor * 0.6) top = r.bottom;
+    });
+    return { top: top + 14, bottom: Math.min(floor, Math.max(room.bottom, floor * 0.6)) - 14, left: Math.max(room.left, 0) + 12, right: Math.min(room.right, window.innerWidth) - 12, inRow: false };
+  }
   /** Where his window may sit: under the page header, above the lowest control cluster. */
   function area(): Area | null {
     const page = surface();
@@ -191,13 +243,71 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     const wide = window.innerWidth > 0 ? (window.innerWidth - 24) / WINDOW.w : MAX_SCALE;
     return clampScale(Math.max(MIN_SCALE, Math.min(scale, roomy, wide)));
   }
+  /** How wide his column is. Zero gives the page its full width back. */
+  const column = (side: string, width: number) => {
+    if (!options.live) return;
+    ws.style.setProperty("--card-r", `${side === "r" ? width : 0}px`);
+    ws.style.setProperty("--card-l", `${side === "l" ? width : 0}px`);
+  };
+  type Look = "card" | "small" | "band";
+  let look: Look = "small";
+  /** One Studigo, three frames. What draws him and what he is touched through move together. */
+  function setLook(next: Look, spot: HTMLElement | null = null) {
+    if (!options.live) return;
+    const home = spot ?? frame;
+    if (picture.parentElement !== home) {
+      if (spot) spot.append(picture, hit, fx, bubble);
+      else { frame.insertBefore(picture, sill); frame.insertBefore(hit, sill); el.append(fx); el.prepend(bubble); }
+    }
+    if (look === next && el.dataset.look === next) return;
+    look = next;
+    el.dataset.look = next;
+    minKey.setAttribute("aria-label", next === "card" ? "Make Studigo small" : "Send Studigo back to his seat");
+    sizer.setAttribute("aria-label", next === "card" || window.innerWidth < CARD_FROM ? "Resize Studigo. Drag, or press to step through sizes." : "Make Studigo big");
+    aim();
+  }
+  const aim = () => live?.frame(look, el.dataset.side === "l" ? "right" : "left", look === "small" ? k : 1);
+  /** His card, in a column the page has left for him. False where there is no room for one. */
+  function placeCard(): boolean {
+    if (!options.live || rt.mode !== "window" || prefs.small) return false;
+    const a = cardArea();
+    const size = a && cardSize(window.innerWidth, desired, { width: a.right - a.left + 24, height: a.bottom - a.top });
+    if (!a || !size) return false;
+    ({ w: W, h: H } = size); k = cardScale(desired);
+    el.style.setProperty("--w", `${W}px`); el.style.setProperty("--h", `${H}px`);
+    rt.autoSeated = false; tab.hidden = true;
+    el.hidden = false; el.inert = false;
+    ws.dataset.seat = "empty";
+    if (!rt.drag) { const at = spot(rt.dock, a, size); setXY(at.x, at.y); }
+    el.dataset.side = rt.dock[1]; el.dataset.dock = rt.dock;
+    setLook("card");
+    makeRoom(0, 0, 0, 0);
+    column(rt.dock[1], W + CARD_GAP);
+    return true;
+  }
+  /** The band above a question, on a screen with no room for the card. The page has already kept its height free. */
+  function placeBand(): boolean {
+    if (!options.live || rt.mode !== "window" || rt.drag) return false;
+    const spots = Array.from(ws.querySelectorAll<HTMLElement>(SPOT)).filter(shown);
+    const spot = spots.find((one) => one.dataset.companionSpot === "here") ?? spots[0];
+    if (!spot) return false;
+    rt.autoSeated = false; tab.hidden = true;
+    el.hidden = true; el.inert = true;
+    ws.dataset.seat = "empty";
+    setLook("band", spot);
+    makeRoom(0, 0, 0, 0); column("r", 0);
+    return true;
+  }
   let steppedAsideFor: string | null = null;
   function place() {
     if (dead) return;
+    if (placeCard() || placeBand()) return;
+    setLook("small");
+    column("r", 0);
     const a = area();
     // His size follows the room he has: he shrinks to fit a tight spot and returns to the chosen size after.
     const fitted = fit(desired, a);
-    if (fitted !== k) { k = fitted; ({ w: W, h: H } = sizeAt(k)); el.style.setProperty("--k", String(k)); }
+    if (fitted !== k || options.live) { k = fitted; ({ w: W, h: H } = sizeAt(k)); el.style.setProperty("--k", String(k)); aim(); }
     const positionSeatTab = () => {
       // A safety retreat on a dense Progress surface is still a seat: unlike
       // the saved seated preference, it must not strand Studigo offscreen.
@@ -272,7 +382,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   /* ---------- his size ---------- */
   /** The size the learner chose (or is choosing mid-gesture); what is shown may be smaller to fit. */
   function applyScale(scale: number, save: boolean) {
-    desired = clampScale(scale);
+    desired = clampScale(look === "card" ? cardScale(scale) : scale);
     place();
     if (save && prefs.scale !== k) { desired = k; changePrefs({ scale: k }); }
   }
@@ -281,6 +391,8 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
 
   /* ---------- poses ---------- */
   function setPose(name: WindowPose) {
+    // The other drawings are not fetched while the 3D character is on its way.
+    if (wantsLive) name = "center";
     if (rt.pose === name) return;
     rt.pose = name;
     poseEls.forEach((img, key) => img.classList.toggle("on", key === name));
@@ -298,8 +410,14 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls);
     later(() => node.classList.remove(cls), ms);
   }
-  const eyesX = () => rt.x + W / 2, eyesY = () => rt.y + 46 * k;
+  const eyesX = () => rt.x + W / 2, eyesY = () => rt.y + (look === "card" ? H * 0.4 : 46 * k);
   function lookAt(px: number, py: number, hold: number) {
+    if (live) {
+      if (rt.mode !== "window" || rt.drag || rt.press) return;
+      live.look({ x: px, y: py });
+      rt.gazing = true; rt.gazeUntil = now() + hold;
+      return;
+    }
     if (rt.mode !== "window" || rt.drag || rt.press || rt.asleep || rt.thinking || now() < rt.reactUntil) return;
     setPose(dirPose(px - eyesX(), py - eyesY(), 54 * k));
     rt.gazing = true; rt.gazeUntil = now() + hold;
@@ -309,10 +427,13 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   let sayTimer = 0;
   /** Only ever speaks when the learner has switched speech on for this room. */
   function say(lines: readonly string[]) {
-    if (!prefs.speech || rt.mode !== "window") return;
-    bubble.textContent = pick(lines);
+    if (live || !prefs.speech || rt.mode !== "window") return;
+    caption(pick(lines));
+  }
+  function caption(text: string) {
+    bubble.textContent = text;
     bubble.hidden = true; void bubble.offsetWidth; bubble.hidden = false;
-    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, 2900);
+    cancel(sayTimer); sayTimer = later(() => { bubble.hidden = true; }, Math.max(2900, 1200 + text.length * 70));
   }
   function burst(kind: keyof typeof FX_COLORS, count: number) {
     if (reduced && kind !== "zzz") count = Math.min(count, 2);
@@ -329,10 +450,22 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
 
   /* ---------- idle: a character waiting for input ---------- */
   function activity() {
-    rt.lastInput = now(); rt.leaned = false;
+    rt.lastInput = now(); rt.leaned = false; rt.stalls = 0;
+    // He wakes by himself in 3D: whatever woke him also reached him as a look or a touch.
+    if (live) return;
     if (rt.asleep) { rt.asleep = false; react("poke", 800); say(LINES.wake); }
   }
+  /** In 3D he idles on his own. He only needs telling what the student is doing. */
+  function attend(he: Live) {
+    const t = now(), question = surface()?.querySelector(WORK) != null;
+    if (rt.gazing && t > rt.gazeUntil && t > rt.typingUntil) { rt.gazing = false; he.look(null); }
+    he.working(question || t < rt.typingUntil + 5000);
+    if (rt.asleep && t > rt.nextZ) { burst("zzz", 1); rt.nextZ = t + 1500; }
+    const wait = STALLS[rt.stalls];
+    if (offer && !rt.thinking && wait && t - rt.lastInput > wait) { rt.stalls += 1; he.event({ name: "stall", level: rt.stalls as 1 | 2 }); }
+  }
   function tick() {
+    if (live) { if (rt.mode === "window") attend(live); return; }
     if (rt.mode !== "window" || rt.drag || rt.press || rt.thinking) return;
     const t = now();
     if (t < rt.reactUntil) return;
@@ -354,7 +487,12 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   }
 
   /* ---------- touch: tap to poke, stroke to pet, pull to pick up, pinch to resize ---------- */
-  function poke() {
+  function poke(x?: number, y?: number) {
+    if (live) {
+      if (x === undefined || y === undefined) live.nudge();
+      else if (!live.poke(x, y)) live.look({ x, y });
+      return;
+    }
     const t = now();
     rt.pokeCombo = t - rt.pokeAt < 1300 ? rt.pokeCombo + 1 : 1; rt.pokeAt = t;
     react("poke", 900); burst("spark", 3);
@@ -364,14 +502,18 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   function startDrag(x: number, y: number, press?: Press) {
     rt.drag = { ox: press ? press.ox : x - rt.x, oy: press ? press.oy : y - rt.y };
     el.classList.add("dragging"); bubble.hidden = true;
+    rt.pulled = { x, y };
     rt.pose = ""; setPose("poke");
   }
   function dragTo(x: number, y: number) {
     if (!rt.drag) return;
+    live?.drag(x - rt.pulled.x, y - rt.pulled.y);
+    rt.pulled = { x, y };
     setXY(clamp(x - rt.drag.ox, 4, window.innerWidth - W - 4), clamp(y - rt.drag.oy, 56, viewBottom() - H - 8));
   }
   function endDrag() {
-    const a = area();
+    const a = look === "card" ? cardArea() : area();
+    live?.release();
     if (a) { rt.dock = dockFromDrop(rt.x + W / 2, rt.y + H / 2, a); changePrefs({ dock: rt.dock }); }
     rt.drag = null; el.classList.remove("dragging");
     place(); pulse("land", 460); react("center", 300);
@@ -380,29 +522,32 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   hit.addEventListener("pointerdown", (event) => {
     event.preventDefault(); activity();
     if (pinch) return;
-    rt.press = { sx: event.clientX, sy: event.clientY, ox: event.clientX - rt.x, oy: event.clientY - rt.y, mode: "press", lastHeart: 0 };
+    rt.press = { sx: event.clientX, sy: event.clientY, ox: event.clientX - rt.x, oy: event.clientY - rt.y, mode: "press", lastHeart: 0, lastPet: 0 };
     capture(hit, event.pointerId);
     cancel(longTimer);
     longTimer = later(() => { if (rt.press?.mode === "press") { rt.press.mode = "long"; openCard(); } }, 620);
   }, { signal });
   hit.addEventListener("pointermove", (event) => {
     const press = rt.press;
+    if (!press && !pinch && live) lookAt(event.clientX, event.clientY, 1200);
     if (!press || pinch) return;
     const x = event.clientX, y = event.clientY;
     if (press.mode === "press" && Math.hypot(x - press.sx, y - press.sy) > 7) { press.mode = "pet"; cancel(longTimer); rt.pose = ""; setPose("pet"); }
     if (press.mode === "pet") {
-      const outside = x < rt.x - 18 || x > rt.x + W + 18 || y < rt.y - 18 || y > rt.y + H + 18;
+      if (live && now() - press.lastPet > 120) { press.lastPet = now(); live.pet(x, y); }
+      // Only his small window can be picked up by pulling him out of it. The card has a handle for that.
+      const outside = look === "small" && (x < rt.x - 18 || x > rt.x + W + 18 || y < rt.y - 18 || y > rt.y + H + 18);
       if (outside) { press.mode = "drag"; startDrag(x, y, press); }
       else if (now() - press.lastHeart > 300) { press.lastHeart = now(); burst("heart", 1); }
     }
     if (press.mode === "drag") dragTo(x, y);
   }, { signal });
-  const release = () => {
+  const release = (event: PointerEvent) => {
     const press = rt.press;
     if (!press) return;
     cancel(longTimer); rt.press = null;
-    if (press.mode === "press") { if (rt.pose === "celebrate") highFive(); else poke(); }
-    else if (press.mode === "pet") react("pet", 750);
+    if (press.mode === "press") { if (event.type === "pointercancel") return; if (rt.pose === "celebrate") highFive(); else poke(event.clientX, event.clientY); }
+    else if (press.mode === "pet") { live?.release(); react("pet", 750); }
     else if (press.mode === "drag") endDrag();
   };
   hit.addEventListener("pointerup", release, { signal });
@@ -426,7 +571,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   sizer.addEventListener("pointermove", (event) => {
     if (!resize) return;
     if (!resize.moved) { resize.moved = true; sizing(true); }
-    applyScale(scaleFromDrag(resize.ax, resize.ay, event.clientX, event.clientY), false);
+    applyScale(look === "card" ? Math.abs(event.clientX - resize.ax) / cardBase(window.innerWidth) : scaleFromDrag(resize.ax, resize.ay, event.clientX, event.clientY), false);
   }, { signal });
   const endResize = () => {
     if (!resize) return;
@@ -442,7 +587,9 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   sizer.addEventListener("click", () => {
     // The click that ends a drag is not a request to step the size.
     if (now() < sizeClickUntil) return;
-    const next = SIZE_STEPS.find((step) => step > k + 0.05) ?? SIZE_STEPS[0];
+    if (options.live && look === "small" && window.innerWidth >= CARD_FROM) { changePrefs({ small: false }); place(); return; }
+    const steps = look === "card" ? CARD_STEPS : SIZE_STEPS;
+    const next = steps.find((step) => step > k + 0.05) ?? steps[0];
     applyScale(next, true); pulse("land", 460);
   }, { signal });
 
@@ -483,15 +630,17 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   function changePrefs(patch: Partial<CompanionPrefs>) {
     prefs = { ...prefs, ...patch };
     options.onPrefs(patch);
+    applyPrefs();
   }
   const wanted = () => (!prefs.seated && surface() ? "window" : "seat");
   function sync() {
     const want = wanted();
+    if (options.live) ws.dataset.companion = want === "window" ? "live" : "seated";
     if (want === rt.mode) { ws.dataset.seat = want === "window" ? "empty" : "occupied"; place(); return; }
     rt.mode = want; rt.asleep = false; rt.drag = null; bubble.hidden = true; closeCard();
     cancel(seatTimer);
     if (want === "window") {
-      loadPoses();
+      loadPoses(); summon();
       ws.dataset.seat = "empty";
       // He was parked on his seat, so the move to his corner reads as stepping out of it.
       el.dataset.state = "window"; activity(); place(); pulse("land", 460);
@@ -503,17 +652,21 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   }
   /** The window appears empty; he lands in it a moment later (the end of his leap from Home). */
   function arrive() {
-    loadPoses();
+    loadPoses(); summon();
     rt.mode = "window"; rt.asleep = false;
     ws.dataset.seat = "empty";
     el.dataset.empty = ""; el.classList.add("noMove"); el.dataset.state = "window";
     place(); void el.offsetWidth; el.classList.remove("noMove");
     later(() => { delete el.dataset.empty; activity(); pulse("land", 460); react("celebrate", 1300); burst("spark", 10); }, reduced ? 0 : 520);
   }
-  host.querySelector<HTMLButtonElement>(".cmpMin")!.addEventListener("click", () => {
+  const sendToSeat = () => {
     rt.userSummoned = false;
     changePrefs({ seated: true }); sync(); tab.focus({ preventScroll: true });
+  };
+  minKey.addEventListener("click", () => {
+    if (look === "card") { changePrefs({ small: true }); place(); } else sendToSeat();
   }, { signal });
+  host.querySelector(".cmpClose")?.addEventListener("click", sendToSeat, { signal });
   tab.addEventListener("click", () => {
     // Only an explicit learner request may relax the no-overlap fallback when
     // every automatic corner is blocked. Drag/seat remain available afterward.
@@ -522,13 +675,71 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     changePrefs({ seated: false }); sync();
   }, { signal });
 
+  /* ---------- in 3D ---------- */
+  let speaking = false;
+  /** What the learner has switched on, passed on to him. Browsers only allow sound after a tap or a key. */
+  function applyPrefs() {
+    soundKey?.setAttribute("aria-pressed", String(prefs.sound));
+    live?.motion(quietMotion.matches || prefs.calm ? "calm" : "full");
+    if (!prefs.sound && speaking) { speaking = false; live?.sound(false); }
+    if (!prefs.speech && !prefs.sound) bubble.hidden = true;
+  }
+  const allowSound = () => { if (prefs.sound && live && !speaking) { speaking = true; live.sound(true); } };
+  document.addEventListener("pointerup", allowSound, { signal, capture: true });
+  document.addEventListener("keydown", allowSound, { signal, capture: true });
+  quietMotion.addEventListener("change", applyPrefs, { signal });
+  soundKey?.addEventListener("click", () => {
+    changePrefs({ sound: !prefs.sound });
+    if (prefs.sound) { allowSound(); live?.event({ name: "sessionReturn" }); }
+  }, { signal });
+
+  const seen = new IntersectionObserver((entries) => {
+    live?.show(entries[entries.length - 1].isIntersecting);
+  });
+  let summoned = false;
+  function summon() {
+    if (!wantsLive || summoned) return;
+    summoned = true;
+    summonLive(picture, signal, {
+      motion: () => quietMotion.matches || prefs.calm ? "calm" : "full",
+      onFrame(state) {
+        const asleep = state.activity === "sleep";
+        if (asleep && !rt.asleep) rt.nextZ = now() + 1200;
+        rt.asleep = asleep;
+        if (state.voice.n === rt.heard) return;
+        rt.heard = state.voice.n;
+        if (state.voice.line && state.line && (prefs.speech || prefs.sound)) caption(state.line.text);
+      },
+      onReady(he) {
+        live = he;
+        aim(); applyPrefs(); seen.observe(picture);
+        he.thinking(rt.thinking);
+        greet();
+      },
+      onFail() {
+        live = null; wantsLive = false;
+        loadPoses(); rt.pose = ""; setPose("center");
+      }
+    });
+  }
+  /** Once per room and browser session, so it stays a welcome. */
+  function greet() {
+    const key = `${HELLO_KEY}.${options.room ?? ""}`;
+    try { if (window.sessionStorage.getItem(key)) return; window.sessionStorage.setItem(key, "1"); } catch { /* storage is optional */ }
+    later(() => { if (rt.mode === "window" && !rt.thinking) live?.event({ name: "sessionReturn" }); }, 700);
+  }
+
+  /** The page's own hint, one press away from him. The page decides what it costs. */
+  let offer: HintOffer | null = null;
+  hintKey?.addEventListener("click", () => { activity(); offer?.run(); }, { signal });
+
   /* ---------- his menu ---------- */
   let card: HTMLElement | null = null;
   function closeCard() {
     if (!card) return;
     card.remove(); card = null;
     sill.setAttribute("aria-expanded", "false");
-    if (rt.mode === "window") sill.focus({ preventScroll: true });
+    if (rt.mode === "window") (look === "band" ? hit : sill).focus({ preventScroll: true });
   }
   function openCard() {
     closeCard();
@@ -540,13 +751,15 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
         <div class="cmpSheetHead"><div><span class="tinyLabel">STUDIGO</span><strong id="cmpSheetTitle">Your study companion</strong></div><button type="button" data-card="close">Done</button></div>
         <div class="cmpCardTop">
           <button class="cmpPlay" type="button" data-card="play" aria-label="Studigo. Tap to play."><img src="${SPRITES}/full/center.webp" alt=""></button>
-          <div class="cmpAbout"><strong>He studies with you.</strong><p>He looks where you tap, reads along while you type, and turns see-through when you scroll. He never changes your mastery. Only your answers do.</p></div>
+          <div class="cmpAbout"><strong>He studies with you.</strong><p>He looks where you tap${look === "small" ? ", reads along while you type, and turns see-through when you scroll" : " and reads along while you type"}. He never changes your mastery. Only your answers do.</p></div>
         </div>
-        <label class="cmpRange"><b>Size</b><small>Drag his corner handle, or pinch him on a phone.</small><input type="range" min="${MIN_SCALE * 100}" max="${MAX_SCALE * 100}" step="5" value="${Math.round(k * 100)}" data-set="scale" aria-label="Studigo's size"><output>${Math.round(k * 100)}%</output></label>
-        <label class="cmpToggle"><b>Speech</b><small>A short line now and then. Off until you turn it on.</small><input type="checkbox" data-set="speech" ${prefs.speech ? "checked" : ""}></label>
-        <label class="cmpToggle"><b>Fade while I scroll</b><small>He turns see-through so nothing under him is hidden.</small><input type="checkbox" data-set="tuck" ${prefs.tuck ? "checked" : ""}></label>
+        <label class="cmpRange"><b>Size</b><small>Drag his corner handle, or pinch him on a phone.</small><input type="range" min="${look === "card" ? 80 : MIN_SCALE * 100}" max="${look === "card" ? 130 : MAX_SCALE * 100}" step="5" value="${Math.round(k * 100)}" data-set="scale" aria-label="Studigo's size"><output>${Math.round(k * 100)}%</output></label>
+        <label class="cmpToggle"><b>Speech</b><small>${options.live ? "His words on screen" : "A short line now and then"}. Off until you turn it on.</small><input type="checkbox" data-set="speech" ${prefs.speech ? "checked" : ""}></label>
+        ${options.live ? `<label class="cmpToggle"><b>Voice</b><small>Hear him, with his words on screen. Off until you turn it on.</small><input type="checkbox" data-set="sound" ${prefs.sound ? "checked" : ""}></label>
+        <label class="cmpToggle"><b>Calm</b><small>He stays with you and moves less.</small><input type="checkbox" data-set="calm" ${prefs.calm ? "checked" : ""}></label>` : ""}
+        ${look === "small" ? `<label class="cmpToggle"><b>Fade while I scroll</b><small>He turns see-through so nothing under him is hidden.</small><input type="checkbox" data-set="tuck" ${prefs.tuck ? "checked" : ""}></label>` : ""}
         <div class="cmpCardActions">
-          <button class="ghostButton" type="button" data-card="move">Move to the other side</button>
+          ${look === "band" ? "" : `<button class="ghostButton" type="button" data-card="move">Move to the other side</button>`}
           <button class="ghostButton" type="button" data-card="seat">Send him back to his seat</button>
         </div>
       </section>`;
@@ -572,7 +785,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     });
     wrap.addEventListener("change", (event) => {
       const input = event.target as HTMLInputElement, key = input.dataset.set;
-      if (key === "speech" || key === "tuck") changePrefs({ [key]: input.checked });
+      if (key === "speech" || key === "tuck" || key === "sound" || key === "calm") { changePrefs({ [key]: input.checked }); allowSound(); }
     });
     wrap.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); closeCard(); } });
     host.appendChild(wrap);
@@ -584,7 +797,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   bubble.addEventListener("click", () => { bubble.hidden = true; }, { signal });
 
   /* ---------- watching the room ---------- */
-  const inHost = (target: EventTarget | null) => target instanceof Node && host.contains(target);
+  const inHost = (target: EventTarget | null) => target instanceof Node && (host.contains(target) || picture.contains(target) || hit.contains(target) || bubble.contains(target) || fx.contains(target));
   ws.addEventListener("pointermove", (event) => { if (!inHost(event.target)) lookAt(event.clientX, event.clientY, 1800); }, { signal, passive: true });
   ws.addEventListener("pointerdown", (event) => { if (!inHost(event.target)) { activity(); lookAt(event.clientX, event.clientY, 1500); } }, { signal, capture: true, passive: true });
   document.addEventListener("keydown", activity, { signal });
@@ -596,6 +809,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     activity();
     if (rt.mode !== "window" || now() < rt.reactUntil || rt.thinking) return;
     const r = input.getBoundingClientRect(), chars = Math.min(input.value.length, 26);
+    if (live) { rt.typingUntil = now() + 1500; lookAt(r.left + Math.min(r.width, 16 + chars * 8.4), r.top + r.height / 2, 1500); return; }
     setPose(readingPose(r.left + 16 + chars * 8.4 - eyesX(), r.top + r.height / 2 - eyesY()));
     rt.gazing = true; rt.typingUntil = now() + 1500;
     if (!reduced) pulse("bob", 170);
@@ -609,7 +823,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const sideways = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest(".chatChips, .coachTabs, .chatModes, .studyGroups"));
   const fadeForScroll = () => {
     rt.lastInput = now();
-    if (!prefs.tuck || rt.mode !== "window" || rt.drag || pinch || resize || now() < rt.steadyUntil) return;
+    if (!prefs.tuck || rt.mode !== "window" || look !== "small" || rt.drag || pinch || resize || now() < rt.steadyUntil) return;
     el.classList.add("ghost"); bubble.hidden = true;
     cancel(fadeTimer); fadeTimer = later(() => el.classList.remove("ghost"), 520);
   };
@@ -643,7 +857,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
   const sizes = new ResizeObserver(schedulePlace);
   sizes.observe(ws);
   const changes = new MutationObserver((records) => {
-    if (!records.some((record) => !host.contains(record.target))) return;
+    if (!records.some((record) => !inHost(record.target))) return;
     // The page changed under him: hold still for a moment, and catch up.
     rt.steadyUntil = now() + 700;
     schedulePlace();
@@ -669,6 +883,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     });
     for (const key of decision.acknowledged) quietSeen.add(key);
     if (decision.animate) pulse("quietAck", 700);
+    if (decision.animate) live?.smile();
     return decision;
   }
   document.addEventListener(QUIET_FEEDBACK_EVENT, (event) => {
@@ -689,6 +904,11 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
         return;
       }
       const reaction = reactionFor(name, rt.streak);
+      if (live) {
+        live.event({ name });
+        if (reaction.sparks) burst("spark", reaction.sparks);
+        return;
+      }
       react(reaction.pose, reaction.ms);
       if (reaction.sparks) burst("spark", reaction.sparks);
       if (reaction.lines && (reaction.always || Math.random() < 0.35)) say(reaction.lines);
@@ -697,9 +917,19 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       if (dead || rt.thinking === on) return;
       rt.thinking = on;
       el.classList.toggle("thinking", on);
+      live?.thinking(on);
       if (rt.mode !== "window") return;
       activity();
       rt.pose = ""; setPose(on ? "up" : "center");
+    },
+    listening(on) { if (!dead) live?.listening(on); },
+    read(text, rate) { return dead || !live || rt.mode !== "window" ? null : live.read(text, rate); },
+    hint(next) {
+      if (dead || !hintKey) return;
+      offer = next; rt.stalls = 0;
+      hintKey.hidden = !next;
+      if (next) hintKey.querySelector(".cmpHintLabel")!.textContent = next.label;
+      el.toggleAttribute("data-hint", Boolean(next));
     },
     setTone(tone) {
       if (el.dataset.tone !== tone) {
@@ -714,7 +944,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       prefs = next;
       if (next.seated) rt.userSummoned = false;
       if (!rt.drag) rt.dock = next.dock;
-      if (!next.speech) bubble.hidden = true;
+      if (options.live) applyPrefs(); else if (!next.speech) bubble.hidden = true;
       if (!pinch && !resize) desired = next.scale;
       sync();
     },
@@ -724,9 +954,12 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
       window.clearInterval(heartbeat);
       window.cancelAnimationFrame(placeFrame);
       timers.forEach((id) => window.clearTimeout(id));
-      sizes.disconnect(); changes.disconnect();
+      sizes.disconnect(); changes.disconnect(); seen.disconnect();
+      live = null;
+      // In the band these stand in an element of the page's.
+      for (const node of [picture, hit, fx, bubble]) node.remove();
       host.innerHTML = "";
-      ["--dock-r", "--dock-l", "--dock-thread", "--dock-page"].forEach((name) => ws.style.removeProperty(name));
+      ["--dock-r", "--dock-l", "--dock-thread", "--dock-page", "--card-r", "--card-l"].forEach((name) => ws.style.removeProperty(name));
       delete ws.dataset.seat;
       ws.classList.remove("seatLand");
     }

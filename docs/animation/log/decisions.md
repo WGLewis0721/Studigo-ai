@@ -4,6 +4,17 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | On a wide screen the page makes a column for his card, instead of the card floating over the page | In the film the card covers the student's message. Nothing of theirs may ever be under him, and a column cannot cover anything | Students wanting the full width back more often than they want him |
+| 2026-12-24 | The card keeps one size. Without a hint, his picture fills the row where the hint would be | It changed height on every question, which pulled the eye away from the work | |
+| 2026-12-24 | "–" makes him small, "×" sends him to his seat in the header | Two buttons that did the same thing would be a puzzle. Neither ever sends him away for good | |
+| 2026-12-24 | His sound is off until the student turns it on, with a button on the card | Classrooms, libraries, bedtime | |
+| 2026-12-24 | Below 1240 px he is a band above lessons and practice, always in the same place on the page | He is there at the question, where he matters most, and takes part in the layout so he covers nothing | |
+| 2026-12-24 | On a phone he moves down to the feedback the moment a quiz answer is marked | The feedback opens a whole screen below his band. He missed the one moment he matters most | |
+| 2026-12-24 | "Need a hint?" only shows while the page has a hint to give, and using it counts as help like the page's own button | A row that does nothing teaches a child to ignore it | |
+| 2026-12-24 | He keeps still only while a question is open, not on the pages around it | He was asked to be alive. Only answering needs quiet | Students saying he distracts them while reading |
+| 2026-12-24 | His study room is a picture made in Blender, soft and still | It matches the film, costs nothing, and he stays the only thing that moves | |
+| 2026-12-24 | On Home he waves once, when he is really there, and stands bigger than the drawing did | A drawing that waves and then a character that waves again looks like a glitch | |
+| 2026-12-24 | A device that draws slowly first loses sharpness, then the 3D. His drawings take over without a word | A child should never see a stuttering friend, or an error about one | Real devices |
 | 2026-12-24 | He flops by landing on his bottom, heels down and soles showing | His belly hangs 5 cm off the floor and his tail base is thick, so he cannot squat or tip back | A longer-legged model |
 | 2026-12-24 | The floor is part of the rig. The tail rests on it, tiptoes lift the ankle, and a crouch or landing that would go through it squashes him instead | 20 of 68 performances sank into the floor, and fixing each pose by hand would not cover interruptions | |
 | 2026-12-24 | A blink that has started always finishes | A poke started a blink and its reaction cancelled it, so the lids snapped open in one frame | |

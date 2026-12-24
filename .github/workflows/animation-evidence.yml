@@ -8,6 +8,10 @@ on:
       - "packages/character/**"
       - "scripts/character/**"
       - "apps/web/public/mascot/character/**"
+      - "apps/web/components/companion/**"
+      - "apps/web/lib/companion-*"
+      - "scripts/program/companion-evidence.mjs"
+      - "scripts/program/student-run.mjs"
       - ".github/workflows/animation-evidence.yml"
 
 permissions:
@@ -59,14 +63,64 @@ jobs:
         with:
           path: ~/Documents/MFA/pretrained_models
           key: speech-aligner-mfa-english-us-arpa
-      - run: $CONDA/bin/conda create --yes --quiet --name mfa --override-channels --channel conda-forge montreal-forced-aligner ffmpeg
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: mfa
+          condarc: |
+            channels: [conda-forge]
+          create-args: montreal-forced-aligner ffmpeg
+          cache-environment: true
       - name: His mouth against an aligner that did not time it
+        shell: bash -el {0}
         run: |
-          export PATH="$CONDA/envs/mfa/bin:$PATH"
           mfa version
           mfa model download acoustic english_us_arpa
           mfa model download dictionary english_us_arpa
           python scripts/character/voice_check.py
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The stand-in's word-count vectors score lower than real ones, so its search needs a lower bar.
+      STUDIGO_MIN_SIMILARITY: "0.2"
+      EVIDENCE_DIR: artifacts/companion
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-stack
+      - name: Start the model stand-in with written answers and no language model
+        env:
+          STANDIN_SCRIPT: fixtures/learn/scripted-answers.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build and start the app with the 3D companion off (3000) and on (3001)
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+          NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT: "1"
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web
+          STUDIGO_COMPANION_3D=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_COMPANION_3D=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
+          for port in 3000 3001; do
+            for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
+          done
+      - name: A signed-in student with the 3D companion
+        env:
+          BEFORE_URL: http://127.0.0.1:3000
+          AFTER_URL: http://127.0.0.1:3001
+        run: node scripts/program/companion-evidence.mjs
+      - name: App and stand-in logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: animation-in-the-app
+          path: artifacts/companion
+          if-no-files-found: warn
+          retention-days: 30
 
   film:
     runs-on: ubuntu-latest

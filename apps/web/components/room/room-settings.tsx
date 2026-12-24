@@ -18,7 +18,7 @@ function SaveButton() {
   );
 }
 
-export function RoomSettings({ room, onClose, closing = false }: { room: StudyRoom; onClose: () => void; closing?: boolean }) {
+export function RoomSettings({ room, onClose, closing = false, companion3d = false }: { room: StudyRoom; onClose: () => void; closing?: boolean; companion3d?: boolean }) {
   const [state, formAction] = useActionState<RoomFormState, FormData>(renameRoomAction, {});
   const [gauge, setGauge] = useState(50);
   const dialogRef = useRef<HTMLElement>(null);
@@ -118,7 +118,7 @@ export function RoomSettings({ room, onClose, closing = false }: { room: StudyRo
         </div>
 
         <RoomColorPicker roomId={room.id} />
-        <RoomCompanionSettings roomId={room.id} />
+        <RoomCompanionSettings roomId={room.id} live={companion3d} />
 
         {state.error && (
           <p className="formError" role="alert">

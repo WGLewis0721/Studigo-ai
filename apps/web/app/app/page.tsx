@@ -5,6 +5,7 @@ import { rankWeakAreas } from "@/lib/study-planning";
 import { buildHomeNext, pickFocusRoom, type HomeNext } from "@/lib/home-next";
 import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
+import { programFlag } from "@/lib/program-flags";
 import { RoomCardLink } from "@/components/room-card-link";
 
 export const metadata: Metadata = { title: "Study rooms · Studigo" };
@@ -40,7 +41,7 @@ export default async function RoomsPage() {
   if (rooms.length === 0) {
     return (
       <div className="pageWrap">
-        <FirstRoomSetup />
+        <FirstRoomSetup companion3d={programFlag("STUDIGO_COMPANION_3D")} />
       </div>
     );
   }
@@ -49,7 +50,7 @@ export default async function RoomsPage() {
 
   return (
     <div className="pageWrap">
-      {next && <HomeHero next={next} />}
+      {next && <HomeHero next={next} companion3d={programFlag("STUDIGO_COMPANION_3D")} />}
 
       <div className="roomsHeading">
         <div>

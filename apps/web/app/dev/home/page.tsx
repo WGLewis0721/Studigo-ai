@@ -3,6 +3,7 @@ import { AppShell } from "@/components/app-shell";
 import { CreateRoomForm } from "@/components/create-room-form";
 import { FirstRoomSetup, HomeHero } from "@/components/app-home";
 import { RoomCardLink } from "@/components/room-card-link";
+import { programFlag } from "@/lib/program-flags";
 import { buildHomeNext, pickFocusRoom } from "@/lib/home-next";
 import { rankWeakAreas } from "@/lib/study-planning";
 import type { Topic } from "@/lib/rooms";
@@ -13,7 +14,7 @@ export default async function HomeFixture({ searchParams }: { searchParams: Prom
   const flaggedPreview = process.env.VERCEL_ENV === "preview" && process.env.NEXT_PUBLIC_STUDIGO_PHASE3_FOUNDATION_UI === "1";
   if (process.env.NODE_ENV !== "development" && !flaggedPreview) notFound();
   const { first } = await searchParams;
-  const now = Date.now();
+  const now = Date.now(), companion3d = programFlag("STUDIGO_COMPANION_3D");
   const inDays = (days: number) => new Date(now + days * 86_400_000).toISOString();
   const rooms = [
     { id: "fixture", title: "Fifth Grade Science", subject: "Science", course_name: "Period 3", test_date: inDays(6), updated_at: inDays(-1), document_count: 2 },
@@ -32,9 +33,9 @@ export default async function HomeFixture({ searchParams }: { searchParams: Prom
     <AppShell initialCollapsed={false} rooms={rooms.map(({ id, title }) => ({ id, title }))} profile={{ initials: "WL", label: "fixture@example.com" }}>
       <div className="pageWrap">
         <p className="hintText">LOCAL VISUAL FIXTURE · Synthetic rooms · Nothing here is saved</p>
-        {first ? <FirstRoomSetup fixture /> : (
+        {first ? <FirstRoomSetup fixture companion3d={companion3d} /> : (
           <>
-            <HomeHero next={next} />
+            <HomeHero next={next} companion3d={companion3d} />
             <div className="roomsHeading"><div><span className="tinyLabel">YOUR STUDY ROOMS</span><h2>Each room holds one test.</h2></div></div>
             <div className="roomsLayout">
               <section className="roomsGrid" aria-label="Study rooms">

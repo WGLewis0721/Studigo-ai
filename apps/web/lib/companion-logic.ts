@@ -8,6 +8,8 @@
  * network or to practice state: he only reacts to what already happened.
  */
 
+import { LINES as HIS } from "@studigo/character/personality";
+
 export type Dock = "br" | "bl" | "tr" | "tl";
 export type Rect = { left: number; top: number; right: number; bottom: number };
 /** Where his window may sit. `inRow` means its bottom edge lines up with the message field. */
@@ -27,6 +29,33 @@ export function clampScale(value: unknown): number {
 }
 export function sizeAt(scale: number): Size {
   return { w: WINDOW.w * scale, h: WINDOW.h * scale };
+}
+
+/**
+ * The card he has on a wide screen. From this window width he gets a column of
+ * his own beside the page, so nothing is ever under him. companion.css reserves
+ * the same column before he loads: change both together.
+ */
+export const CARD_FROM = 1240;
+export const CARD_GAP = 24;
+/** The page keeps at least this much width beside him. */
+const PAGE_MIN = 640;
+const CARD_BAR = 40, CARD_HINT = 52, CARD_EDGE = 10, PICTURE_MIN = 190;
+export const cardBase = (viewport: number) => Math.max(240, Math.min(340, viewport * 0.2));
+export const cardScale = (scale: number) => Math.max(0.8, Math.min(1.3, scale));
+
+/**
+ * His card's size, or null where the screen has no room for one. A low window
+ * makes the picture shorter, never the page narrower. The hint row is always
+ * counted: without a hint the picture fills it, so the card never changes size.
+ */
+export function cardSize(viewport: number, scale: number, room: { width: number; height: number }): Size | null {
+  if (viewport < CARD_FROM) return null;
+  const w = Math.round(cardBase(viewport) * cardScale(scale));
+  const frame = CARD_BAR + CARD_EDGE + CARD_HINT;
+  const picture = Math.min(Math.round((w - CARD_EDGE * 2) * 0.9), room.height - frame);
+  if (picture < PICTURE_MIN || room.width - w - CARD_GAP < PAGE_MIN) return null;
+  return { w, h: picture + frame };
 }
 
 export type GazePose = "center" | "left" | "right" | "up" | "down" | "up-right" | "up-left" | "down-right" | "down-left";
@@ -125,20 +154,22 @@ export function scaleFromDrag(anchorX: number, anchorY: number, pointerX: number
 
 /* ---------- what the room tells him ---------- */
 
-export type CompanionEvent = "correct" | "comeback" | "wrong" | "blindspot" | "setDone" | "cardGood" | "cardMiss";
-export const COMPANION_EVENTS: readonly CompanionEvent[] = ["correct", "comeback", "wrong", "blindspot", "setDone", "cardGood", "cardMiss"];
+export type CompanionEvent = "correct" | "comeback" | "wrong" | "blindspot" | "setDone" | "missionComplete" | "cardGood" | "cardMiss" | "hintOpened" | "sessionReturn";
+export const COMPANION_EVENTS: readonly CompanionEvent[] = ["correct", "comeback", "wrong", "blindspot", "setDone", "missionComplete", "cardGood", "cardMiss", "hintOpened", "sessionReturn"];
 
-/** Short, rare, and only when the learner has switched speech on. No em dashes (PLAIN_PUNCTUATION_RULE). */
+/** His words, from the character package, for when he is a drawing. Rare, and only when the learner has switched them on. */
 export const LINES = {
-  wrong: ["That's okay. Try the next one.", "Close. We'll get it.", "Good try. Keep going."],
-  blindspot: ["Worth a second look."],
-  correct: ["Yes!", "Nice."],
-  streak: ["Three in a row!"],
-  comeback: ["Rematch won!", "Told you you'd get it.", "That one's yours now."],
-  setDone: ["Set done. Nice work."],
-  lean: ["Ready when you are.", "Take your time."],
-  wake: ["I'm up."],
-  tickle: ["Hey, that tickles."]
+  wrong: [HIS.wrong1, HIS.wrong2, HIS.wrong3],
+  blindspot: [HIS.blindspot1, HIS.blindspot2],
+  correct: [HIS.correct1, HIS.correct2, HIS.correct3],
+  streak: [HIS.streak3],
+  comeback: [HIS.comeback1, HIS.comeback2, HIS.comeback3],
+  setDone: [HIS.done1, HIS.done2],
+  hint: [HIS.hint],
+  hello: [HIS.hello1, HIS.hello2, HIS.hello3],
+  lean: [HIS.lean1, HIS.lean2, HIS.lean3],
+  wake: [HIS.wake1, HIS.wake2],
+  tickle: [HIS.tickle1, HIS.tickle2]
 } as const;
 
 export type Reaction = { pose: WindowPose; ms: number; sparks: number; lines?: readonly string[]; always?: boolean };
@@ -153,9 +184,11 @@ export function reactionFor(event: CompanionEvent, streak: number): Reaction {
     case "comeback": return { pose: "celebrate", ms: 3000, sparks: 16, lines: LINES.comeback, always: true };
     case "wrong": return { pose: "support", ms: 2800, sparks: 0, lines: LINES.wrong, always: true };
     case "blindspot": return { pose: "support", ms: 2800, sparks: 0, lines: LINES.blindspot, always: true };
-    case "setDone": return { pose: "celebrate", ms: 3000, sparks: 16, lines: LINES.setDone, always: true };
+    case "setDone": case "missionComplete": return { pose: "celebrate", ms: 3000, sparks: 16, lines: LINES.setDone, always: true };
     case "cardGood": return { pose: "celebrate", ms: 1300, sparks: 5 };
     case "cardMiss": return { pose: "support", ms: 1500, sparks: 0 };
+    case "hintOpened": return { pose: "support", ms: 1800, sparks: 0, lines: LINES.hint };
+    case "sessionReturn": return { pose: "celebrate", ms: 1300, sparks: 0, lines: LINES.hello };
   }
 }
 
@@ -169,8 +202,14 @@ export function idleStage(idleMs: number): "awake" | "lean" | "sleep" {
 /* ---------- what the learner has switched on ---------- */
 
 export type CompanionPrefs = {
-  /** Speech bubbles. Off unless the learner turns them on in Room Settings. */
+  /** His words on screen. Off unless the learner turns them on. */
   speech: boolean;
+  /** His voice. Off unless the learner turns it on. His words show with it. */
+  sound: boolean;
+  /** He keeps his face and drops the jumps and big moves. */
+  calm: boolean;
+  /** On a wide screen: his small window instead of his card. */
+  small: boolean;
   /** True when the learner sent him back to his seat; he stays there until called. */
   seated: boolean;
   /** He turns see-through while the page scrolls, so nothing under him is hidden. */
@@ -180,10 +219,10 @@ export type CompanionPrefs = {
   scale: number;
 };
 
-export const DEFAULT_PREFS: CompanionPrefs = { speech: false, seated: false, tuck: true, dock: "br", scale: 1 };
+export const DEFAULT_PREFS: CompanionPrefs = { speech: false, sound: false, calm: false, small: false, seated: false, tuck: true, dock: "br", scale: 1 };
 const DOCKS: readonly string[] = ["br", "bl", "tr", "tl"];
 
-/** Reads saved preferences. Anything missing or malformed falls back to the default, so speech can only be on if it was saved on. */
+/** Reads saved preferences. Anything missing or malformed falls back to the default, so speech and sound can only be on if they were saved on. */
 export function parsePrefs(raw: string | null | undefined, savedScale?: string | null): CompanionPrefs {
   const scale = savedScale ? clampScale(savedScale) : DEFAULT_PREFS.scale;
   const base = scale === DEFAULT_PREFS.scale ? DEFAULT_PREFS : { ...DEFAULT_PREFS, scale };
@@ -193,6 +232,9 @@ export function parsePrefs(raw: string | null | undefined, savedScale?: string |
     if (!value || typeof value !== "object") return base;
     return {
       speech: value.speech === true,
+      sound: value.sound === true,
+      calm: value.calm === true,
+      small: value.small === true,
       seated: value.seated === true,
       tuck: value.tuck !== false,
       dock: typeof value.dock === "string" && DOCKS.includes(value.dock) ? (value.dock as Dock) : DEFAULT_PREFS.dock,

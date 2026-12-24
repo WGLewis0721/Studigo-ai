@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { getRoom, getRoomReadiness, listDocuments, listTopics } from "@/lib/rooms";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
+import { programFlag } from "@/lib/program-flags";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,7 @@ export default async function RoomPage({
       initialMode={mode}
       phase3Learn={phase3Learn}
       phase3FoundationUi={phase3FoundationUi}
+      companion3d={programFlag("STUDIGO_COMPANION_3D")}
       {...studyEvidence}
     />
   );

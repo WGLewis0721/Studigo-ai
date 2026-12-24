@@ -320,6 +320,145 @@
 .studigoFigure { display: block; max-width: none; -webkit-user-drag: none; }
 .quizScoreCard .studigoFigure { float: right; margin: -10px -6px 4px 10px; }
 
+/* ---------- Studigo in 3D (STUDIGO_COMPANION_3D) ----------
+   The picture is always the same: him, in front of his study room. It is drawn in
+   one of three frames. On a wide screen a card with a column of its own beside the
+   page, on a narrow one his small window or a band above the question. */
+
+/* The page leaves his column free before he has loaded, so nothing moves when he
+   does. The engine takes over with the exact width (lib/companion-logic.ts, cardSize). */
+@media (min-width: 1240px) {
+  .roomWorkspace[data-companion="live"] { --card-r: calc(clamp(240px, 20vw, 340px) + 24px); }
+  /* Room inside the page's own padding, so its toolbar and scrollbar still reach the edge. --pad repeats each page's padding. */
+  .roomDevice .roomWorkspace[data-companion] .modeSurface.modeSurface {
+    --pad: clamp(20px, 2.2vw, 36px);
+    padding-right: calc(var(--pad) + var(--card-r, 0px)); padding-left: calc(var(--pad) + var(--card-l, 0px));
+  }
+  .roomDevice[data-ui="phase3"] .roomWorkspace[data-companion] .modeSurface.modeSurface { --pad: clamp(18px, 4vw, 56px); }
+  .roomDevice .roomWorkspace[data-companion] .modeSurface.modeSurfaceFramed.modeSurfaceFramed { --pad: 0px; }
+  .roomWorkspace[data-companion] .modeSurface > .modeFrame { width: auto; margin-right: calc(-1 * var(--card-r, 0px)); margin-left: calc(-1 * var(--card-l, 0px)); }
+}
+
+.cmpLive { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .25s linear; }
+[data-live] > .cmpLive { opacity: 1; }
+[data-live] > .cmpBody { visibility: hidden; animation: none; }
+/* On his stage the canvas is wider and taller than he is, so a raised arm or a hop is never cut off. */
+.stgBody > .cmpLive { inset: -20% -20% auto; width: 140%; height: 120%; }
+.stgBody[data-live] { animation: none; }
+.stgBody[data-live] > .stgPose, .stg:has(> .stgBody[data-live]) > .stgShadow { visibility: hidden; }
+
+/* His room, behind him. */
+.cmp[data-look] .cmpScreen, .cmpSpot { background: #ecd9b8 url("/mascot/character/room.webp") 50% 42% / cover no-repeat; }
+.cmp[data-look="small"] .cmpStage, .cmp[data-look="small"][data-pop] .cmpStage { clip-path: inset(0 round 24px 24px 6px 6px); }
+.cmp[data-look="small"].dragging .cmpWin { transform: none; }
+.cmp[data-look][data-pose="celebrate"] .cmpWin { transform: none; }
+
+/* The card. */
+.cmp[data-look="card"] {
+  --bar: 40px; --edge: 10px; --foot: var(--edge);
+  width: var(--w); height: var(--h);
+}
+.cmp[data-look="card"][data-hint] { --foot: 62px; }
+.cmp[data-look="card"] .cmpWin {
+  border-radius: 20px; background: #fffaf2;
+  box-shadow: 0 0 0 1px #ecdcc4, 0 18px 36px -20px rgba(94, 58, 22, .45), 0 2px 6px rgba(94, 58, 22, .08);
+}
+.cmp[data-look="card"].dragging .cmpWin { transform: none; box-shadow: 0 0 0 1px #ecdcc4, 0 34px 48px -22px rgba(94, 58, 22, .55); }
+.cmp[data-look="card"] .cmpScale { width: 100%; height: 100%; transform: none; }
+.cmp[data-look="card"] .cmpScreen, .cmp[data-look="card"] .cmpStage, .cmp[data-look="card"] .cmpHit {
+  left: var(--edge); right: var(--edge); top: var(--bar); bottom: var(--foot); height: auto; border-radius: 13px;
+}
+.cmp[data-look="card"] .cmpScreen { box-shadow: inset 0 0 0 1px rgba(94, 58, 22, .12); }
+.cmp[data-look="card"] .cmpStage, .cmp[data-look="card"][data-pop] .cmpStage { clip-path: inset(0 round 13px); }
+/* His drawing, until the 3D character is ready or where it cannot be drawn. */
+.cmp[data-look="card"] .cmpBody { left: 4%; top: auto; bottom: -8%; width: 92%; height: auto; aspect-ratio: 1; margin: 0; scale: 1; }
+.cmp[data-look="card"] .cmpLid { display: none; }
+
+/* Along the top: a grip, his name (his menu), then sound, smaller, away. */
+.cmp[data-look="card"] .cmpCorner {
+  top: 6px; width: 28px; height: 28px; border-radius: 9px; background: none; box-shadow: none; color: #6b4a2a; opacity: 1;
+}
+.cmp[data-look="card"] .cmpCorner::after { inset: -6px -2px; }
+.cmp[data-look="card"] .cmpCorner:hover { background: #f6e6cd; color: var(--ink); }
+.cmp[data-look="card"] .cmpGrip { left: 0; right: 108px; width: auto; height: 34px; margin: 0; padding-left: 13px; border-radius: 20px 12px 12px 12px; top: 3px; justify-items: start; }
+.cmp[data-look="card"] .cmpGrip:hover { background: none; }
+/* The two meet at a corner, and moving him wins. */
+.cmp[data-look="card"] .cmpGrip { z-index: 9; }
+.cmp[data-look="card"] .cmpSize::after { inset: -5px; }
+.cmpGripCard, .cmp[data-look="card"] .cmpGrip svg { display: none; }
+.cmp[data-look="card"] .cmpGrip .cmpGripCard { display: block; }
+.cmp[data-look="card"] .cmpSound { left: auto; right: 72px; }
+.cmp[data-look="card"] .cmpMin { left: auto; right: 41px; }
+.cmp[data-look="card"] .cmpClose { left: auto; right: 10px; }
+.cmpSound .on { display: none; }
+.cmpSound[aria-pressed="true"] .on { display: inline; }
+.cmpSound[aria-pressed="true"] .off { display: none; }
+.cmp[data-look="card"] .cmpSound[aria-pressed="true"] { color: var(--tangerine-ink); }
+.cmp[data-look="small"] .cmpSound, .cmp[data-look="small"] .cmpClose, .cmp[data-look="small"] .cmpHint { display: none; }
+.cmp[data-look="card"] .cmpSill {
+  left: 31px; right: auto; top: 6px; bottom: auto; height: 28px; padding: 0 8px; border-radius: 9px; z-index: 9;
+  background: none; box-shadow: none; color: #5a3a1c;
+}
+.cmp[data-look="card"] .cmpSill::after { inset: -6px 0; }
+.cmp[data-look="card"] .cmpSill:hover, .cmp[data-look="card"] .cmpSill[aria-expanded="true"] { background: #f6e6cd; color: var(--ink); filter: none; box-shadow: none; }
+.cmp[data-look="card"] .cmpSill .led { display: none; }
+.cmp[data-look="card"] .sillBrand { font-size: .92rem; }
+.cmp[data-look="card"] .sillMore { transform: rotate(180deg); }
+.cmp[data-look="card"] .cmpSill[aria-expanded="true"] .sillMore { transform: none; }
+
+/* The corner he grows toward. It shows when you reach for him. */
+.cmp[data-look="card"] .cmpSize { top: 100%; bottom: auto; left: -8px; right: auto; margin-top: -20px; background: var(--white); box-shadow: 0 0 0 1px #ecdcc4, 0 2px 6px rgba(94, 58, 22, .16); border-radius: 50%; opacity: 0; cursor: nesw-resize; }
+.cmp[data-look="card"] .cmpSize svg { transform: scaleX(-1); }
+.cmp[data-look="card"][data-side="l"] .cmpSize { left: auto; right: -8px; cursor: nwse-resize; }
+.cmp[data-look="card"][data-side="l"] .cmpSize svg { transform: none; }
+.cmp[data-look="card"][data-dock^="b"] .cmpSize { top: -8px; margin-top: 0; cursor: nwse-resize; }
+.cmp[data-look="card"][data-dock^="b"] .cmpSize svg { transform: none; }
+.cmp[data-look="card"][data-dock="bl"] .cmpSize { cursor: nesw-resize; }
+.cmp[data-look="card"][data-dock="bl"] .cmpSize svg { transform: scaleX(-1); }
+.cmp[data-look="card"]:hover .cmpSize, .cmp[data-look="card"] .cmpSize:focus-visible, .cmp[data-look="card"].sizing .cmpSize { opacity: 1; }
+
+/* Under his picture, only while the page has a hint to give. */
+.cmpHint {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 7; height: 44px; padding: 0 14px 0 7px;
+  display: flex; align-items: center; gap: 10px; border: 0; border-radius: 13px; cursor: pointer;
+  background: #fff; color: #4a2c12; box-shadow: inset 0 0 0 1px #ecdcc4;
+  font-family: var(--sans); font-size: .98rem; font-weight: 700; text-align: left;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.cmpHint[hidden] { display: none; }
+.cmpHint svg { flex: none; margin-left: auto; opacity: .7; }
+.cmpHintMark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tangerine); color: #3a1c04; font-family: var(--display); font-size: 1.1rem; font-weight: 800; }
+.cmpHint:hover { background: #fff3e0; box-shadow: inset 0 0 0 1.5px var(--tangerine); }
+.cmpHint:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* His words, along the bottom of the picture. */
+.cmp[data-look="card"] .cmpBubble {
+  top: auto; bottom: calc(var(--foot) + 8px); left: calc(var(--edge) + 8px); right: auto; z-index: 6; max-width: calc(100% - var(--edge) * 2 - 16px);
+  border-radius: 14px; background: rgba(255, 255, 255, .95); font-size: .95rem; transform-origin: 50% 100%;
+}
+
+/* Above a question, on a screen with no room beside the page. */
+.cmpSpot { display: none; }
+@media (max-width: 1239px) {
+  .roomWorkspace[data-companion="live"] .cmpSpot {
+    display: block; position: relative; flex: none; width: 100%; height: clamp(64px, 28svh - 124px, 112px); margin: 0 0 12px; border-radius: 18px;
+    background-position: 50% 38%; box-shadow: inset 0 0 0 1px rgba(94, 58, 22, .14);
+  }
+}
+.cmpSpot .cmpStage, .cmpSpot .cmpHit { left: 0; right: 0; top: 0; bottom: 0; height: auto; border-radius: 18px; }
+.cmpSpot .cmpStage { clip-path: inset(0 round 18px); }
+.cmpSpot .cmpLive { width: 56%; }
+.cmpSpot .cmpBody { left: 28%; top: -6%; width: auto; height: 190%; aspect-ratio: 1; margin: 0; translate: -50% 0; scale: 1; }
+.cmpSpot .cmpLid { display: none; }
+.cmpSpot .cmpBubble { top: 50%; right: 12px; left: 48%; width: auto; max-width: none; translate: 0 -50%; border-radius: 14px 14px 14px 4px; transform-origin: 0 100%; }
+
+/* One Studigo on the page: while he is there himself, the still figure in the feedback stays out. */
+.roomWorkspace[data-companion="live"] :is(.quizFeedback, .learnAnswerFeedback) .studigoFigure { display: none; }
+
+@media (forced-colors: active) {
+  .cmp[data-look="card"] .cmpWin, .cmpHint { border: 1px solid; }
+}
+
 @media (min-width: 701px) {
   /* Wide screens: the topbar menu sits above him, and his menu is a panel sized for the screen. */
   .cmp, .cmpTab { z-index: 15; }
@@ -336,6 +475,7 @@
   .cmpToggle small, .cmpRange small { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .cmpLive { transition: none; }
   .cmp, .cmpWin, .cmpScale, .cmpTab, .cmpSill { transition: none; animation: none; }
   .cmpBody, .stgBody, .cmp .cmpWin, .cmpSheet, .cmpBubble, .cmp.quietAck .cmpBody, .lessonProgressRow .quietStatus { animation: none !important; }
 }

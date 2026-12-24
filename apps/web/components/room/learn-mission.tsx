@@ -13,7 +13,7 @@ import { CitationChips, type Citation } from "./citations";
 import { RichText } from "./rich-text";
 import { TopicTrail } from "./topic-trail";
 import { missionBeats, supplementalMissionBeats, tapCheck, type ExplainDelivery, type MissionBeat } from "@/lib/learn-tap";
-import { useCompanion } from "@/components/companion/companion";
+import { CompanionSpot, useCompanion, useCompanionHint } from "@/components/companion/companion";
 import { StudigoFigure } from "@/components/companion/figure";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { ReadAloudControl } from "./read-aloud-control";
@@ -122,7 +122,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   const mission = snapshot?.mission ?? null;
   const journey = fixture ? null : snapshot?.journey ?? null;
   const trip = journey ? journeyProgress(topics, journey.done, mission?.topic_id ?? null) : null;
-  const { thinking: companionThinking } = useCompanion();
+  const { thinking: companionThinking, event: companionEvent } = useCompanion();
   useEffect(() => { companionThinking(busy); return () => companionThinking(false); }, [busy, companionThinking]);
   const currentTopic = topics.find((topic) => topic.id === mission?.topic_id);
   const selectedTopic = topics.find((topic) => topic.id === selectedTopicId);
@@ -294,6 +294,14 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   }, [integratedJourney, mission?.topic_id, mission?.phase]);
   const hit = Boolean(beat && beat.kind !== "read" && shown && beatHit(beat, picked));
   const revealed = journey ? shown && picked.length === 0 : helpUsed;
+  // The page has just told the student the same thing. Nothing here is graded.
+  useEffect(() => { if (shown && beat && beat.kind !== "read" && !revealed) companionEvent(hit ? "correct" : "wrong"); }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each answer shown
+  const finished = useRef<string | null>(null);
+  useEffect(() => {
+    if (!mission) return;
+    if (mission.phase !== "done") finished.current = mission.topic_id;
+    else if (finished.current === mission.topic_id) { finished.current = null; companionEvent("missionComplete"); }
+  }, [mission, companionEvent]);
 
   useEffect(() => {
     setQuestionIndex(savedPlace.current);
@@ -326,6 +334,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   /** The first hint takes one wrong answer away. Asking again shows the answer. */
   function hint() {
     setHelpUsed(true);
+    companionEvent("hintOpened");
     if (!journey || !beat || beat.kind === "read") { setShown(true); return; }
     const wrong = beat.options.map((_, index) => index).filter((index) => !isAnswer(beat, index));
     if (crossed === null && wrong.length > 1) {
@@ -337,6 +346,9 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
     setPicked([]);
     setShown(true);
   }
+
+  useCompanionHint(mission && !mission.paused && snapshot?.sourceCurrent !== false && beat && beat.kind !== "read" && !shown
+    ? crossed === null ? "Need a hint?" : "Show me the answer" : null, hint);
 
   function hearAnswer(text: string) {
     setSpokenDraft(text);
@@ -408,6 +420,7 @@ export function LearnMission({ roomId, topics, selectedTopicId, explainLevel = "
   />;
 
   return <section ref={sectionRef} className="learnReading" aria-label="Guided Learn mission">
+    <CompanionSpot />
     {!loading && !mission && <div className="learnInvitation">
       <p className="tinyLabel">YOUR LEARNING MISSION</p>
       <h2>{invitationTitle ? "Learn " + invitationTitle : "Start with your material"}</h2>
