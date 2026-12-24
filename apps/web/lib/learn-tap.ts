@@ -29,7 +29,7 @@ export type MissionBeat =
   | { kind: "blank"; prompt: string; before: string; after: string; answer: string; options: string[] }
   | { kind: "boxes"; prompt: string; options: string[]; answers: number[] };
 
-const STOP = new Set(["that", "this", "with", "from", "your", "have", "been", "they", "their", "them", "what", "when", "where", "which", "about", "into", "than", "then", "some", "other", "does", "make", "made"]);
+const STOP = new Set(["that", "this", "with", "from", "your", "have", "been", "they", "their", "them", "what", "when", "where", "which", "about", "into", "than", "then", "some", "other", "does", "make", "made", "same", "such", "both", "each", "every", "whole", "very", "many", "much", "inside", "outside", "around", "before", "after", "between", "through", "under", "over", "onto"]);
 
 function contentWords(text: string): string[] {
   return text.split(/[^A-Za-z0-9]+/).filter((word) => word.length > 3 && !STOP.has(word.toLowerCase()));
@@ -86,6 +86,14 @@ function plainSubject(sentence: string): { name: string; verb: string; when: "be
   return null;
 }
 
+/** A gap here teaches nothing, and as a wrong answer it gives itself away. */
+const FILL = listed("always never often sometimes usually until enough together called through while still very much more back down away along around high");
+function carriesMeaning(word: string): boolean {
+  const lower = word.toLowerCase(), base = lower.endsWith("ies") ? lower.slice(0, -3) + "y" : lower.replace(/(?<=ch|sh|ss)es$|s$/, "");
+  const root = lower.replace(/(?:ing|ed)$/, "");
+  return ![lower, base, root, `${root}e`].some((form) => FILL.has(form) || PAST.has(form) || PRESENT.has(form));
+}
+
 const definedTerm = (sentence: string) => sentence.match(/^([A-Za-z][A-Za-z\s-]{2,55})\s*[—–:]\s+.{12,}$/)?.[1]?.trim();
 const condition = (sentence: string) => sentence.match(/^(?:When|If)\s+([^,]{5,70}),/i)?.[1]?.trim();
 
@@ -104,9 +112,15 @@ function insideSentence(name: string, plural: boolean, passage: string[]): strin
   return plain ? lower + name.slice(first.length) : name;
 }
 
+/** Words that sort a page, not words to learn. "What does Example mean?" asks nothing. */
+const AIM = /^(?:goal|objective|aim)$/i;
+const NOT_A_TERM = /^(?:examples?|notes?|tips?|remember|reminder|hint|key ideas?|important|warning|question|answer|directions|instructions)$/i;
+
 /** A question whose answer is this one sentence, or null when none can be asked in plain words. */
 function questionFor(sentence: string, passage: string[]): string | null {
   const term = definedTerm(sentence);
+  if (term && AIM.test(term)) return "What is the goal according to your guide?";
+  if (term && NOT_A_TERM.test(term)) return null;
   if (term) return `What does "${term}" mean according to your guide?`;
   const when = condition(sentence);
   if (when) return `What happens when ${when} according to your guide?`;
@@ -149,20 +163,39 @@ function choiceBeat(sentences: string[], index: number, level: ExplainDelivery, 
     : { kind: "choice", prompt: ask, options, answer: slot };
 }
 
+/** The sentence without a label that only sorts the page. "Goal" is no wrong answer to anything. */
+function withoutLabel(sentence: string): string {
+  const term = definedTerm(sentence);
+  return term && (AIM.test(term) || NOT_A_TERM.test(term)) ? sentence.replace(/^[^—–:]*[—–:]\s+/, "") : sentence;
+}
+
+const NAMES_NEXT = /\b(?:the|an?|one|both|each|every|same|its|their|our|your|his|her|of|in|on|into|onto|from|through|with|by|for|at|between|around|over|under)\s+(?=([A-Za-z0-9]+))/gi;
+
+/** How well a wrong word fits the gap: the same form, and the same place in a sentence. Otherwise the grammar gives the answer away. */
+function fits(hole: string, passage: string[]): (word: string) => number {
+  const named = new Set(passage.flatMap((line) => [...line.matchAll(NAMES_NEXT)].map((match) => match[1]!.toLowerCase())));
+  const many = (word: string) => /[^s]s$/.test(word), capital = (word: string) => /^[A-Z]/.test(word);
+  return (word) => Number(many(word) === many(hole) && capital(word) === capital(hole)) + Number(named.has(word.toLowerCase()) === named.has(hole.toLowerCase()));
+}
+
 function blankBeat(sentences: string[], index: number, level: ExplainDelivery): MissionBeat | null {
   const answer = sentences[index];
   const subject = about(answer) ?? "";
   const candidateWords = contentWords(answer).filter((word) => !subject.includes(word.toLowerCase()));
-  const words = candidateWords.length ? candidateWords : contentWords(answer);
+  const telling = candidateWords.filter(carriesMeaning);
+  const words = telling.length ? telling : candidateWords.length ? candidateWords : contentWords(answer);
   const hole = (level === "deeper"
     ? [...words].sort((a, b) => b.length - a.length)[0]
     : level === "simpler" ? [...words].sort((a, b) => a.length - b.length)[0]
       : words[Math.floor(words.length / 2)]) ?? "";
   const at = hole ? answer.search(new RegExp(`\\b${hole}\\b`)) : -1;
   const inAnswer = new Set(contentWords(answer).map((word) => word.toLowerCase()));
-  const others = uniqueWords(sentences.filter((_, position) => position !== index).flatMap(contentWords))
+  const others = uniqueWords(sentences.filter((_, position) => position !== index).flatMap((sentence) => contentWords(withoutLabel(sentence))))
     .filter((word) => word.toLowerCase() !== hole.toLowerCase());
-  const extras = [...others.filter((word) => !inAnswer.has(word.toLowerCase())), ...others.filter((word) => inAnswer.has(word.toLowerCase()))]
+  const fresh = others.filter((word) => !inAnswer.has(word.toLowerCase()));
+  const meant = fresh.filter(carriesMeaning);
+  const fit = fits(hole, sentences);
+  const extras = [...meant.sort((a, b) => fit(b) - fit(a)), ...fresh.filter((word) => !carriesMeaning(word)), ...others.filter((word) => inAnswer.has(word.toLowerCase()))]
     .slice(0, level === "simpler" ? 1 : 2);
   if (at < 0 || !extras.length) return null;
   const options = [...extras];
@@ -200,7 +233,9 @@ export function supplementalMissionBeats(_objective: string, sentences: string[]
 }
 
 /** "The Three Branches of Government" names a page. It does not say anything about it. */
-function isHeading(line: string): boolean {
+const SECTION = /^(?:study guide|topic|chapter|unit|lesson|section|part|module|week|review)\b[^:.!?]{0,14}:\s*\S/i;
+export function isHeading(line: string): boolean {
+  if (SECTION.test(line) && !/[.!?]$/.test(line)) return true;
   return !/[.!?]$/.test(line) && !/[?—–:]/.test(line)
     && line.split(/\s+/).every((word) => word.length < 4 || /^(?:from|with|into|over)$/.test(word) || !/^[a-z]/.test(word));
 }

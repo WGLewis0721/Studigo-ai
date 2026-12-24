@@ -5,6 +5,8 @@ import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
 import { stampsFor } from "@/lib/progress-view";
 import { listRooms, listTopics } from "@/lib/rooms";
 import { Memory, type RememberedRoom } from "@/components/memory/memory";
+import { AboutMeScreen } from "@/components/play/me";
+import { playFirst } from "@/lib/program-flags";
 
 export const metadata: Metadata = { title: "What Studigo remembers · Studigo" };
 export const dynamic = "force-dynamic";
@@ -26,5 +28,6 @@ export default async function MemoryPage() {
       return { id, title, stamps: 0, recall: null, unread: true };
     }
   }));
+  if (playFirst()) return <AboutMeScreen about={aboutMe(user)} rooms={rooms} />;
   return <div className="pageWrap"><Memory about={aboutMe(user)} rooms={rooms} more={all.length - rooms.length} /></div>;
 }

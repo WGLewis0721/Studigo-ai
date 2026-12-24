@@ -6,3 +6,6 @@ export * from './session';
 export * from './profile';
 export * from './preferences';
 export * from './companion-memory';
+export * from './graph';
+export * from './recall';
+export * from './next';

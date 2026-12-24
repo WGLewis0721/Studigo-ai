@@ -10,13 +10,19 @@ Slice A: Coach teaches math from uploaded material. The engine is merged (#274).
 
 Slice B: reading math out of a student's own files. It is on `feat/math-from-documents` (#285), stacked on #275, behind `STUDIGO_DOCUMENT_MATH`. What Studigo can and cannot read is listed in [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
 
-Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
+Track D (animation) runs in its own branches under `animation/`. Its workspace, stages and record are in `docs/animation/`. Start at `docs/animation/AGENTS.md`.
 
 Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey` (#286), stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs that came out of it were live faults, so they went to `main` first (#287).
 
 Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296), stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
 
 Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
+
+Slice E, part 3: the grown-up area. It is on `feat/grown-ups`, behind `STUDIGO_GROWN_UPS`. No migration.
+
+Slice E, part 4: the child's side as a game. Home is Studigo's island, a class is a trail of topics, and a lesson or a quiz fills the screen. It is on `feat/play-first`, behind `STUDIGO_PLAY_FIRST`. No migration. The closet, finds and outfits wait on `feat/play-closet` for the rewards ledger (#300) and for gear that sits on his body in 3D.
+
+Slice E, the learning loop: a map of which topics build on which, a small recall network, and one rule for what comes next. It is on `feat/learning-loop`, behind `STUDIGO_LEARNING_LOOP`. No migration. The network is trained on simulated students until there are real records.
 
 ## Next slice
 

@@ -3,6 +3,10 @@ description: Installs the app and Chromium, then starts a throwaway local Supaba
 runs:
   using: composite
   steps:
+    # Supabase's local ports sit in the range Linux gives to outgoing connections, so a download could take one first.
+    - name: Keep the local Supabase ports free
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
     - uses: pnpm/action-setup@v6
     - uses: actions/setup-node@v6
       with:

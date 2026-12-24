@@ -10,7 +10,8 @@ import { buildSmartQuiz, comebacksReady, loadPracticeHistory, loadQuestionRows, 
 import type { ComebackNote } from "@/lib/practice-comeback";
 import { programFlag } from "@/lib/program-flags";
 import { selectPracticeTopics } from "@/lib/practice-topic-selection";
-import { allocateTestQuestions } from "@/lib/study-planning";
+import { loadStudyEvidence } from "@/lib/study-evidence";
+import { allocateTestQuestions, rankWeakAreas } from "@/lib/study-planning";
 import { TOPIC_COLUMNS, type Topic } from "@/lib/rooms";
 
 export const runtime = "nodejs";
@@ -71,9 +72,11 @@ async function guardedPost(request: Request) {
   if (topicError) return Response.json({ error: "Could not load the current study scope." }, { status: 500 });
   const service = createServiceSupabaseClient();
   let available = (rows ?? []) as Topic[];
+  let nextTopic: Topic | undefined;
   if (programFlag("STUDIGO_LEARNER_PROFILE")) {
     try {
       available = await loadTopicProfiles({ supabase, service, userId: user.id, roomId, topics: available, now: new Date().toISOString() });
+      if (programFlag("STUDIGO_LEARNING_LOOP") && !body?.topicId && body?.topicIds === undefined) nextTopic = rankWeakAreas(available, (await loadStudyEvidence(roomId)).evidence)[0]?.topic;
     } catch (error) {
       return Response.json({ error: error instanceof Error ? error.message : "Could not read your saved practice." }, { status: 503 });
     }
@@ -83,7 +86,7 @@ async function guardedPost(request: Request) {
   // Existing clients still target one topic or the weakest one.
   const legacy = body?.topicId
     ? available.find((topic) => topic.id === body.topicId)
-    : [...available].sort((a, b) => a.mastery_score - b.mastery_score || b.priority - a.priority)[0];
+    : nextTopic ?? [...available].sort((a, b) => a.mastery_score - b.mastery_score || b.priority - a.priority)[0];
   if (body?.topicId && !legacy) return Response.json({ error: "That topic is no longer in this room." }, { status: 400 });
   const scope = selected ?? (legacy ? [legacy] : []);
   const allocation = allocateTestQuestions(scope, count);

@@ -8,7 +8,7 @@ import { test } from "node:test";
  * require a real browser/Supabase verification.
  */
 test("50 MB study materials use signed direct Storage upload, never Vercel multipart body", () => {
-  const ui = readFileSync(new URL("../components/room/materials-panel.tsx", import.meta.url), "utf8");
+  const ui = ["./material-upload.ts", "../components/room/materials-panel.tsx", "./use-bag.ts"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
   assert.match(ui, /uploadToSignedUrl\(/);
   assert.match(ui, /\/api\/documents\/upload\/prepare/);
   assert.match(ui, /\/api\/documents\/upload\/complete/);

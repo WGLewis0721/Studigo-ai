@@ -12,7 +12,7 @@ The student may be a child. So the rule is: he remembers little, the student can
 | What they did last in each room | Nowhere new. Worked out from saved answers and the open lesson each time | The student |
 | How they like to be coached | The room, as before. A new room copies the last one | The student |
 
-Everything is on one page, `/app/memory`, linked from Home and from every room's settings.
+Everything is on one page, `/app/memory`, linked from Home and from every room's settings. In the game view the same page is "About me", from the smile on his island, and a parent has a link to it in the grown-up area.
 
 ## What he does not keep
 
@@ -26,6 +26,8 @@ Everything is on one page, `/app/memory`, linked from Home and from every room's
 - He says what happened, including "got a bit slippery", and what to do next. He does not say he missed them, was waiting or was lonely.
 - "What do you remember about me?" in a chat is answered with those same fixed lines. The question and the answer are not saved and do not go to a model.
 - Coach's model is told that Studigo is a cartoon study buddy and not a person, that it remembers nothing outside this chat, and to send a student who is hurt or in danger to a trusted grown-up. That last part is an instruction to a model, not a safeguard. A check that runs before the model is still to be built.
+
+- On his island he says the name and any good news from an earlier day once a day, and only when nothing is more pressing. A slip is never what he opens with.
 
 ## Forgetting
 
