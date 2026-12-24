@@ -37,11 +37,12 @@ http.createServer((req, res) => {
         const clip = clips.get(name);
         clips.delete(name);
         if (!clip) return done(404);
-        clip.on("close", (code) => {
+        clip.on("close", async (code) => {
           const sound = sounds.get(name), film = path.join(out, `${name}.mp4`), silent = path.join(out, `${name}.silent.mp4`);
           sounds.delete(name);
           if (code || !sound) return done(code ? 500 : 200);
-          fs.renameSync(film, silent);
+          // Windows can hold a new file for a moment while it is scanned
+          for (let tries = 0; ; tries++) try { fs.renameSync(film, silent); break; } catch (e) { if (tries > 20) return done(500); await new Promise((r) => setTimeout(r, 100)); }
           const mix = spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-f", "f32le", "-ar", String(sound.rate), "-ac", "1", "-i", "-", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", film], { stdio: ["pipe", "inherit", "inherit"] });
           mix.on("close", (bad) => { fs.rmSync(silent, { force: true }); done(bad ? 500 : 200); });
           mix.stdin.end(sound.data);

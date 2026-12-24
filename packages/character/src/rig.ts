@@ -78,12 +78,13 @@ export const REST_OFFSET: readonly Vec[] = BONES.map((b, i) => {
  * curl bends his fingers: 0 is a loose hand, 1 a fist, -1 flat and open. curl2 and
  * curl3 are his middle and outer finger, which copy curl a moment later unless a
  * pose names them. thumb is the same for the thumb, and fan spreads his fingers.
+ * shrug lifts a shoulder towards his ear. The shoulder also follows its hand by itself.
  */
 export const BODY = [
   "rootX", "rootY", "rootZ", "rootTurn", "rootLean", "stretch",
   "hipsX", "hipsY", "hipsZ", "hipsTurn", "hipsRoll", "hipsPitch",
   "bellyX", "bellyY", "bellyZ", "chestX", "chestY", "chestZ", "breath", "neckX", "neckY", "neckZ", "headX", "headY", "headZ",
-  "handLx", "handLy", "handLz", "handRx", "handRy", "handRz", "elbowL", "elbowR", "wristLx", "wristLy", "wristLz", "wristRx", "wristRy", "wristRz",
+  "handLx", "handLy", "handLz", "handRx", "handRy", "handRz", "elbowL", "elbowR", "shrugL", "shrugR", "wristLx", "wristLy", "wristLz", "wristRx", "wristRy", "wristRz",
   "curlL", "curl2L", "curl3L", "thumbL", "fanL", "curlR", "curl2R", "curl3R", "thumbR", "fanR",
   "footLy", "footLz", "footRy", "footRz", "toeL", "toeR",
   "tailCurl", "tailLift", "tail1", "tail2", "tail3", "tail4", "tail5", "flame", "blaze",
@@ -134,6 +135,8 @@ const ELBOW_POLE: Vec = [0.55, -0.35, -0.75];
 /** Added as a hand crosses in front of him. The elbow comes forward and out, instead of back through his vest. */
 const FOLDED: Vec = [0.5, -0.35, 1.05];
 const KNEE_POLE: Vec = [0.75, 0.1, 0.65];
+/** How far the shoulder joint travels on his chest: out, up, down and forward after its hand, and up for a shrug. */
+const SHOULDER = { out: 0.05, up: 0.085, down: 0.03, forward: 0.055, shrug: 0.07 } as const;
 
 /**
  * How far his body reaches from its axis, so a hand can rest on him and never
@@ -223,7 +226,12 @@ export class RigPose {
       const thumb = Math.min(1.1, Math.max(-1, c[`thumb${S}`]));
       bendFinger("thumb", turnBy(THUMB_HINGE, thumb * (thumb > 0 ? 0.95 : 0.5)), turnBy(THUMB_HINGE, thumb * (thumb > 0 ? 0.7 : 0.25)));
 
-      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, target, pole);
+      // an arm starts in the body. The shoulder rises under a high hand, comes forward with a reach and drops with a low one
+      const hx = c[`hand${S}x`], hy = c[`hand${S}y`], hz = c[`hand${S}z`], shrug = c[`shrug${S}`];
+      const shoulder = flip([SHOULDER.out * Math.tanh(hx / 0.2) - shrug * 0.012, (hy > 0 ? SHOULDER.up * Math.tanh(hy / 0.3) : SHOULDER.down * Math.tanh(hy / 0.2)) + SHOULDER.shrug * shrug, SHOULDER.forward * Math.tanh(hz / 0.25) + fold * 0.03]);
+      const joint = boneIndex(`arm${S}`) * 3;
+      t[joint]! += shoulder[0]; t[joint + 1]! += shoulder[1]; t[joint + 2]! += shoulder[2];
+      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole);
       // palm and every finger ask for room, and the one in deepest counts most. One after another, they would fight and jerk the hand
       for (let k = 0; k < 6; k++) {
         const held = mul(mul(upper, lower), wrist);
@@ -236,7 +244,7 @@ export class RigPose {
         }
         if (weight > 1e-9) for (let i = 0; i < 3; i++) target[i]! += sum[i]! / weight;
         if (moved < 1e-4) break;
-        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, target, pole);
+        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole);
       }
       set(`arm${S}`, upper); set(`fore${S}`, lower);
       set(`hand${S}`, wrist);

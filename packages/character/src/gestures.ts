@@ -112,7 +112,7 @@ export const GESTURES: Record<Gesture, { hold: number; beats: Omit<Beat, "over">
     hold: 3.4,
     beats: [
       { at: 0, pose: both({ curl: 1, thumb: 0.8, hipsY: -0.09, stretch: -0.055, chestX: 0.14, handLy: 0.02, handRy: 0.02, handLz: -0.08, handRz: -0.08 }) },
-      { at: 0.22, pose: both({ curl: -0.95, thumb: -0.9, fan: 1, rootY: 0.34, hipsY: 0.01, stretch: 0.08, chestX: -0.1, handLx: 0.1, handRx: 0.1, handLy: 0.5, handRy: 0.5, handLz: 0, handRz: 0, toe: 0.55, footLy: 0.02, footRy: 0.04, rootTurn: 0.12 }) },
+      { at: 0.22, pose: both({ curl: -0.95, thumb: -0.9, fan: 1, rootY: 0.34, hipsY: 0.01, stretch: 0.08, chestX: -0.1, handLx: 0.22, handRx: 0.2, handLy: 0.5, handRy: 0.54, handLz: 0, handRz: 0, toe: 0.55, footLy: 0.02, footRy: 0.04, rootTurn: 0.12 }) },
       { at: 0.48, pose: both({ rootY: 0, stretch: 0.02, toe: 0, footLy: 0, footRy: 0 }) },
       { at: 0.65, pose: both({ curl: 0.9, thumb: 0.8, fan: 0, hipsY: -0.08, stretch: -0.05, chestX: 0.08, handLy: 0.32, handRy: 0.34 }) },
       { at: 0.95, pose: both({ hipsY: -0.005, stretch: 0.015, chestX: -0.07, handLy: 0.48, handRy: 0.3, hipsRoll: 0.06, chestZ: -0.07, rootTurn: -0.08 }) },

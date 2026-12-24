@@ -5,6 +5,7 @@ export * from "./rig.ts";
 export * from "./motion.ts";
 export * from "./emotions.ts";
 export * from "./gestures.ts";
+export * from "./hands.ts";
 export * from "./idle.ts";
 export * from "./personality.ts";
 export * from "./chirps.ts";

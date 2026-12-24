@@ -14,7 +14,7 @@ export type Emotion = "neutral" | "happiness" | "curiosity" | "excitement" | "co
 export interface Beat { at: number; pose: Pose; over?: boolean }
 export interface Performance { beats: Beat[]; /** seconds until he settles by himself */ hold: number; /** Over 1 answers faster than usual. */ pace?: number; /** Written towards his left. The Character turns all of it, or just where he looks, towards the student's work. */ toWork?: true | "look"; }
 
-const PAIRS = /^(lidUp|lidLow|lidTilt|browIn|browMid|browOut|cheek|puff|cornerUp|cornerOut|lipUp|lipLow|elbow|finTop|finMid|finLow|finSweep|toe|curl|curl2|curl3|thumb|fan)$/;
+const PAIRS = /^(lidUp|lidLow|lidTilt|browIn|browMid|browOut|cheek|puff|cornerUp|cornerOut|lipUp|lipLow|elbow|shrug|finTop|finMid|finLow|finSweep|toe|curl|curl2|curl3|thumb|fan)$/;
 type Side<K extends string> = K extends `${infer B}L` ? (`${B}R` extends Channel ? B : never) : never;
 type Shorthand = Pose & Partial<Record<Side<Channel>, number>>;
 
@@ -202,6 +202,108 @@ export const EMOTIONS: Record<Emotion, Performance> = {
   },
 };
 
+const HIP = { x: -0.06, y: 0.03, z: 0 } as const;
+/** A fist on his hip, for the arm that is not acting. */
+const onHipL: Pose = { handLx: HIP.x, handLy: HIP.y, handLz: HIP.z, wristLz: -0.9, elbowL: 0.9, curlL: 0.95, thumbL: 0.5 }, onHipR: Pose = { handRx: HIP.x, handRy: HIP.y, handRz: HIP.z, wristRz: -0.9, elbowR: 0.9, curlR: 0.95, thumbR: 0.5 };
+
+/**
+ * What his body does in each feeling, written apart from the face so each can be read on its own.
+ * One line through the body, weight on one foot, hips against shoulders, and arms that say it
+ * without the face. No twins: one arm acts and the other does something smaller.
+ * Weight on his left is hipsX and hipsRoll up and chestZ down. A positive toe lifts that heel.
+ */
+const BODIES: Partial<Record<Emotion, { at: number; pose: Pose }[]>> = {
+  // weight on one leg, a fist on that hip, and the other arm thrown out wide. The laugh is in his shoulders
+  happiness: [
+    { at: 0, pose: { handLx: -0.06, handLy: 0.08, handLz: 0.06, handRx: -0.04, handRy: 0.04, shrugL: -0.2, shrugR: -0.2, hipsX: -0.01 } },
+    { at: 0.17, pose: { ...onHipR, handLx: 0.25, handLy: 0.27, handLz: 0.03, elbowL: -0.15, wristLx: -0.3, curlL: -0.7, fanL: 0.7, thumbL: -0.6, shrugL: 0.3, hipsX: 0.034, hipsRoll: 0.09, chestZ: -0.08, chestY: 0.08, toeR: 0.3 } },
+    { at: 0.7, pose: { handLx: 0.2, handLy: 0.2, shrugL: 0.6, shrugR: 0.5, curlL: -0.3, curlR: 0.95 } },
+    { at: 0.88, pose: { handLx: 0.26, handLy: 0.3, shrugL: 0.1, shrugR: 0, curlL: -0.8, curlR: 0.95 } },
+    { at: 1.06, pose: { handLy: 0.21, shrugL: 0.6, shrugR: 0.5, curlL: -0.3, curlR: 0.95 } },
+    { at: 1.24, pose: { handLy: 0.3, shrugL: 0.1, shrugR: 0, curlL: -0.8, curlR: 0.95 } },
+    { at: 1.5, pose: { handLx: 0.14, handLy: 0.13, handLz: 0.08, shrugL: 0, curlL: -0.2, fanL: 0.2, curlR: 0.95, toeR: 0 } },
+  ],
+  // leaning at it with his whole back, a heel off the floor, one finger half way to pointing
+  curiosity: [
+    { at: 0, pose: { hipsX: -0.01, chestX: -0.03 } },
+    { at: 0.15, pose: { ...onHipR, chestX: 0.15, bellyX: 0.06, hipsZ: 0.03, hipsX: 0.03, hipsRoll: 0.07, chestZ: -0.06, handLx: 0.12, handLy: 0.27, handLz: 0.2, wristLx: -0.5, wristLy: 0.4, curlL: -0.4, curl2L: 0.8, curl3L: 0.95, thumbL: 0.3, shrugL: 0.3, toeR: 0.35 } },
+    { at: 0.92, pose: { handLx: 0.03, handLy: 0.2, handLz: 0.18, wristLy: -0.6, curlL: -0.2, curl2L: -0.1, curl3L: 0, curlR: 0.95, chestZ: 0.04, hipsX: 0.01, hipsRoll: 0.02 } },
+    { at: 1.72, pose: { handLx: 0.15, handLy: 0.31, handLz: 0.2, wristLy: 0.4, curlL: -0.5, curl2L: 0.8, curl3L: 0.95, curlR: 0.95, chestZ: -0.06, hipsX: 0.03, hipsRoll: 0.07 } },
+  ],
+  // a win: both arms flung up and out, then one fist punches high while the other drops, and they swap
+  excitement: [
+    { at: 0, pose: { handLx: -0.06, handLy: 0.08, handLz: 0.08, handRx: -0.06, handRy: 0.12, handRz: 0.08, hipsX: -0.015, hipsRoll: -0.03 } },
+    { at: 0.24, pose: { handLx: 0.22, handLy: 0.56, handLz: 0, handRx: 0.1, handRy: 0.66, handRz: 0.06, elbowL: -0.4, elbowR: -0.7, wristLx: -0.45, wristRx: -0.45, shrugL: 0.4, shrugR: 0.6, hipsX: 0.03, hipsRoll: 0.07, chestZ: -0.06, toeR: 0.45 } },
+    { at: 0.72, pose: { handLx: 0.06, handLy: 0.36, handLz: 0.14, handRy: 0.6, curlL: 1, thumbL: 0.9, fanL: 0, wristLx: -0.2, wristRx: -0.3, hipsX: -0.03, hipsRoll: -0.07, chestZ: 0.06, toeR: 0, toeL: 0.45 } },
+    { at: 0.98, pose: { handLx: 0.08, handLy: 0.7, handLz: 0.02, handRx: 0.2, handRy: 0.4, handRz: 0.1, curlL: 1, fanL: 0, wristLx: -0.55, wristRx: -0.45, hipsX: 0.03, hipsRoll: 0.07, chestZ: -0.06, toeL: 0, toeR: 0.45 } },
+    { at: 1.36, pose: { handLx: 0.2, handLy: 0.46, handLz: 0.02, handRx: 0.12, handRy: 0.54, handRz: 0.06, curlL: -0.1, fanL: 0.4, hipsX: 0, hipsRoll: 0, chestZ: 0, toeR: 0 } },
+  ],
+  // he steps in and leans in, one hand held out to them and the other on his hip
+  concern: [
+    { at: 0, pose: { footLy: 0.03 } },
+    { at: 0.17, pose: { handLx: 0.1, handLy: 0.22, handLz: 0.25, wristLx: -0.35, wristLy: -0.9, shrugL: 0.3, handRx: HIP.x, handRy: HIP.y, wristRz: -0.9, elbowR: 0.9, chestX: 0.15, bellyX: 0.07, hipsZ: 0.04, footLy: 0, footLz: 0.06, hipsX: 0.02, hipsRoll: 0.04 } },
+    { at: 0.9, pose: { handLx: 0.06, handLy: 0.18, wristLx: -0.2 } },
+    { at: 1.55, pose: { handLx: 0.12, handLy: 0.25, handLz: 0.26, wristLx: -0.45 } },
+  ],
+  // weight back on one leg, chin on a knuckle, the other arm folded under that elbow
+  thoughtfulness: [
+    { at: 0.19, pose: { handLx: -0.24, handLy: 0.31, handLz: 0.2, elbowL: -0.09, wristLx: -0.75, wristLy: 0.5, wristLz: 0.25, shrugL: 0.4, handRx: -0.24, handRy: 0.1, handRz: 0.14, wristRx: -0.3, curlR: 0.3, hipsX: -0.034, hipsRoll: -0.09, chestZ: 0.07, toeL: 0.35 } },
+    { at: 0.42, pose: { handLy: 0.385, handLz: 0.21, wristLx: -0.9, wristLz: 0.12 } },
+    { at: 1.0, pose: { hipsX: -0.02, hipsRoll: -0.05, chestZ: 0.03, handRy: 0.12 } },
+    { at: 1.78, pose: { hipsX: -0.034, hipsRoll: -0.09, chestZ: 0.07 } },
+  ],
+  // a thumb at his own chest, a fist on his hip, and then the arm is thrown out to present the student
+  proud: [
+    { at: 0.2, pose: { handRx: HIP.x, handRy: HIP.y, handRz: HIP.z, wristRz: -0.9, elbowR: 0.9, handLx: -0.17, handLy: 0.24, handLz: 0.12, elbowL: 0.4, wristLx: -0.5, curlL: 1, thumbL: -0.9, shrugL: 0.3, hipsX: -0.03, hipsRoll: -0.08, chestZ: 0.06, toeL: 0.3 } },
+    { at: 0.75, pose: { handLy: 0.27, shrugL: 0.5, shrugR: 0.3 } },
+    { at: 1.68, pose: { handLx: 0.27, handLy: 0.24, handLz: 0.06, elbowL: -0.1, wristLx: -0.3, wristLy: -0.6, curlL: -0.7, fanL: 0.6, thumbL: -0.6, shrugL: 0.2, shrugR: 0, chestY: -0.08, toeL: 0 } },
+    { at: 2.0, pose: { handLx: 0.22, handLy: 0.2 } },
+  ],
+  // arms fly up and out with his shoulders, then come in to his chest as he looks again
+  surprised: [
+    { at: 0, pose: { handLx: 0.22, handLy: 0.38, handLz: 0.06, handRx: 0.15, handRy: 0.46, handRz: 0.02, wristLx: -0.7, wristRx: -0.7, elbowL: -0.3, elbowR: -0.5, shrugL: 0.8, shrugR: 0.8, toeL: 0.4, hipsX: -0.02, hipsRoll: -0.04 } },
+    { at: 0.38, pose: { handLx: -0.06, handLy: 0.26, handLz: 0.18, handRx: -0.08, handRy: 0.2, handRz: 0.16, shrugL: 0.2, shrugR: 0.2, toeL: 0, chestX: 0.1, hipsX: 0.02, hipsRoll: 0.04 } },
+    { at: 0.82, pose: { handLx: 0.1, handLy: 0.2, handLz: 0.1, handRx: -0.02, handRy: 0.12, handRz: 0.08, shrugL: 0, shrugR: 0 } },
+    { at: 1.02, pose: { handLx: 0.16, handLy: 0.3, handLz: 0.06, handRy: 0.18 } },
+    { at: 1.34, pose: { handLx: 0.08, handLy: 0.17, handRy: 0.12 } },
+    { at: 1.7, pose: { handLx: 0.03, handLy: 0.09, handLz: 0.03, handRy: 0.06, handRz: 0.03 } },
+  ],
+  // leaning over the work with his whole back, a finger on it, the other fist on his hip
+  attentive: [
+    { at: 0.13, pose: { hipsX: 0.02, hipsRoll: 0.04 } },
+    { at: 0.75, pose: { ...onHipR, chestX: 0.17, bellyX: 0.08, hipsZ: 0.035, handLx: 0.12, handLy: 0.16, handLz: 0.22, wristLx: -0.3, curlL: -0.5, curl2L: 0.9, curl3L: 1, thumbL: 0.5, hipsX: 0.03, hipsRoll: 0.06, chestZ: -0.05, toeR: 0.3 } },
+    { at: 1.75, pose: { handLx: 0.14, handLy: 0.26, shrugL: 0.3 } },
+    { at: 2.0, pose: { handLy: 0.18, shrugL: 0 } },
+    { at: 2.3, pose: { handLx: 0.15, handLy: 0.13, handLz: 0.12, wristLy: -0.8, curlL: -0.4, curl2L: -0.4, curl3L: -0.4, thumbL: -0.4, fanL: 0.3, chestX: 0.06, toeR: 0 } },
+  ],
+  // a fist pulled down from his shoulder, twice, with his weight behind it and the other fist on his hip
+  encouraging: [
+    { at: 0, pose: { handLy: 0.1, hipsX: -0.01 } },
+    { at: 0.18, pose: { ...onHipR, handLx: 0.03, handLy: 0.4, handLz: 0.2, elbowL: 0.1, wristLx: -1.1, wristLy: 1.3, shrugL: 0.4, hipsX: 0.03, hipsRoll: 0.07, chestZ: -0.05, toeR: 0.3 } },
+    { at: 0.56, pose: { handLx: 0, handLy: 0.13, handLz: 0.18, shrugL: 0 } },
+    { at: 0.8, pose: { handLx: 0.03, handLy: 0.42, handLz: 0.2, shrugL: 0.4 } },
+    { at: 1.06, pose: { handLx: 0, handLy: 0.13, handLz: 0.18, shrugL: 0 } },
+    { at: 1.72, pose: { handLx: 0.02, handLy: 0.14, handLz: 0.1, wristLx: -0.4, wristLy: 0.3, toeR: 0 } },
+  ],
+  // both fists on his hips and a hip stuck out. When the smile gets out, one hand flips up: oh, all right
+  annoyed: [
+    { at: 0.24, pose: { handLx: HIP.x, handLy: HIP.y, handLz: HIP.z, handRx: HIP.x, handRy: HIP.y, handRz: HIP.z, wristLz: -0.9, wristRz: -0.9, elbowL: 0.9, elbowR: 0.9, shrugR: 0.3, hipsX: -0.036, hipsRoll: -0.09, chestZ: 0.08 } },
+    { at: 1.3, pose: { handLx: 0.2, handLy: 0.17, handLz: 0.1, elbowL: -0.1, wristLz: 0, wristLx: -0.3, wristLy: -0.9, curlL: -0.6, fanL: 0.4, thumbL: -0.4, shrugL: 0.7, shrugR: 0.4 } },
+    { at: 1.75, pose: { handLx: 0.08, handLy: 0.08, handLz: 0.04, wristLx: 0, wristLy: 0, shrugL: 0, shrugR: 0, curlL: 0.3, fanL: 0, thumbL: 0.2, hipsX: -0.015, hipsRoll: -0.04, chestZ: 0.03 } },
+  ],
+};
+const ARMS = /^(hand|elbow|wrist|shrug)/;
+for (const [name, body] of Object.entries(BODIES) as [Emotion, { at: number; pose: Pose }[]][]) {
+  // the face beats keep their fingers and spine. Their old arms go, and the body above takes their place
+  const beats: Beat[] = EMOTIONS[name].beats.map((b) => ({ ...b, pose: Object.fromEntries(Object.entries(b.pose).filter(([k]) => !ARMS.test(k))) as Pose }));
+  for (const act of body) {
+    const same = beats.find((b) => b.at === act.at);
+    if (same) same.pose = { ...same.pose, ...act.pose };
+    else beats.push({ at: act.at, over: true, pose: act.pose });
+  }
+  EMOTIONS[name] = { ...EMOTIONS[name], beats: beats.sort((a, b) => a.at - b.at) };
+}
+
 /** How each region answers: seconds after the beat, natural speed, and damping. Under 1 overshoots and settles. */
 type Response = readonly [delay: number, hz: number, damping: number];
 const RESPONSE: readonly (readonly [RegExp, Response])[] = [
@@ -226,7 +328,11 @@ const RESPONSE: readonly (readonly [RegExp, Response])[] = [
   [/^chest/, [0, 2.4, 0.58]],
   [/^belly|^hips|^root/, [0, 2.4, 0.56]],
   [/^stretch|^breath/, [0.02, 3, 0.42]],
-  [/^hand/, [0.06, 2.7, 0.6]],
+  // up, out and forward each answer in their own time, so a hand goes round a corner and never down a ruler
+  [/^hand.y/, [0.05, 2.9, 0.56]],
+  [/^hand.x/, [0.1, 2.35, 0.62]],
+  [/^hand.z/, [0.075, 2.6, 0.5]],
+  [/^shrug/, [0, 3.2, 0.5]],
   [/^elbow/, [0.04, 2.4, 0.62]],
   [/^wrist/, [0.13, 2.6, 0.46]],
   // fingers arrive after the wrist, one behind another

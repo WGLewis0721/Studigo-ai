@@ -2,17 +2,18 @@ import type { AchievementEvent, BodyPart, CharacterInterface, CharacterPose, Cha
 import { CONTROLS, neutral } from "./controls.ts";
 import { EMOTIONS, MOOD, both, fromLevel, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
+import { HAND_CHANNELS, HAND_LAG, armOf, cues, handSpring, handsAt, lagOf, type Cue } from "./hands.ts";
 import { HABITS, HabitPicker, IDLE, STANCES, mirrored, type Habit } from "./idle.ts";
 import type { ChirpId } from "./chirps.ts";
 import { CHIRP, LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
-import { BODY, bodyNeutral } from "./rig.ts";
+import { BODY, bodyNeutral, type BodyControl } from "./rig.ts";
 import { ACCENTED, SPOKEN, accent, mouthAt, stressed } from "./talking.ts";
 
 const CHANNELS: readonly Channel[] = [...CONTROLS, ...BODY, "wag", "shiver"];
 const FACE = new Set<string>(CONTROLS);
 /** Channels that carry him through space. Calm motion shrinks these and leaves the face alone. */
-const LARGE = /^(root|hips|stretch|foot|toe|hand|elbow|wrist|chest|belly|shiver|wag|tail)/;
+const LARGE = /^(root|hips|stretch|foot|toe|hand|elbow|shrug|wrist|chest|belly|shiver|wag|tail)/;
 
 /** The film uses both: a quick one, and a slow one when nothing is happening. */
 const BLINK = { quick: { close: 0.075, hold: 0.045, open: 0.16 }, slow: { close: 0.12, hold: 0.06, open: 0.22 } };
@@ -96,6 +97,12 @@ export class Character implements CharacterInterface {
   private accentCount = 0;
   private spokenAt = -1;
   private voiceOn = 0;
+  /** The words of the line he is saying that get a gesture, his hands on their way to them, and how much of each arm they have taken over. */
+  private cues: Cue[] = [];
+  private readonly talk = new Map<BodyControl, Spring>(HAND_CHANNELS.map((c) => [c, spring(...handSpring(c))]));
+  private readonly talkSide = { L: spring(2.4, 1), R: spring(2.4, 1) };
+  /** A gesture he was asked for is playing until then, and his talking hands wait for it. */
+  private actingUntil = 0;
   private pets = 0;
   private gone = false;
 
@@ -214,6 +221,7 @@ export class Character implements CharacterInterface {
   say(track: SpeechTrack) {
     if (this.isListening) return () => {};
     this.speech = track; this.spokenAt = -1;
+    this.cues = cues(track, this.emotion, this.workSide === "right" ? "L" : "R");
     this.active();
     if (this.habit || this.activity === "sleep") this.settle();
     return () => { if (this.speech === track) this.speech = null; };
@@ -351,6 +359,7 @@ export class Character implements CharacterInterface {
     this.pending = [];
     const moves = gesture && this.motion !== "still" ? GESTURES[gesture] : null;
     this.endsAt = this.t + (lasts ?? Math.max(hold, moves?.hold ?? 0));
+    this.actingUntil = moves ? this.t + (lasts ?? moves.hold) : 0;
     let pose: Pose = { ...this.aim };
     const all = [...beats.map((b) => ({ ...b, gesture: false })), ...(moves?.beats ?? []).map((b) => ({ ...b, pose: flip ? mirrored(b.pose) : b.pose, gesture: true }))].sort((a, b) => a.at - b.at);
     let feeling: Pose = pose, acting: Pose = {};
@@ -435,6 +444,12 @@ export class Character implements CharacterInterface {
     for (const [c, s] of this.accents) { s.target = marking ? this.accentNow[c] ?? 0 : 0; advance(s, dt); }
     this.voiceOn += ((this.speech ? 1 : 0) - this.voiceOn) * (1 - Math.exp(-dt * 11));
     for (const [c, s] of this.voice) { s.target = target[c] ?? 0; if (this.motion === "still") { s.x = s.target; s.v = 0; } else advance(s, dt); }
+    // his hands know the words ahead of time, so each part of a gesture sets off early enough to arrive with its word
+    const list = this.speech && this.motion !== "still" && this.t >= this.actingUntil ? this.cues : [], at = this.speech?.clock() ?? 0, seen = new Map<number, ReturnType<typeof handsAt>>();
+    const look = (lag: number) => { let h = seen.get(lag); if (!h) seen.set(lag, h = handsAt(list, at - lag)); return h; };
+    const leads = look(HAND_LAG.arm).side, late = (S: "L" | "R" | null) => (S && leads && S !== leads ? HAND_LAG.other : 0);
+    for (const [c, s] of this.talk) { s.target = look(lagOf(c) + late(armOf(c))).pose[c] ?? 0; advance(s, dt); }
+    for (const S of ["L", "R"] as const) { const s = this.talkSide[S]; s.target = look(HAND_LAG.arm + late(S)).arms[S]; advance(s, dt); }
   }
 
   private compose(dt: number): CharacterPose {
@@ -442,6 +457,10 @@ export class Character implements CharacterInterface {
     for (const c of CONTROLS) face[c] = x(c);
     for (const c of BODY) body[c] = x(c);
     const still = this.motion === "still", life = still ? 0 : this.motion === "calm" ? 0.5 : 1, awake = this.activity === "sleep" ? 0 : 1;
+
+    // his hands talk. The arm that gestures leaves what the feeling had it doing, and the rest of him goes along
+    const say = still ? 0 : this.motion === "calm" ? 0.25 : 1, taken = { L: clamp(this.talkSide.L.x, 0, 1) * say, R: clamp(this.talkSide.R.x, 0, 1) * say };
+    if (say) for (const [c, s] of this.talk) { const S = armOf(c); body[c] = body[c] * (S ? 1 - taken[S] : 1) + s.x * say; }
 
     // eyes: hold, then dart. Eyes lead and the head follows.
     if (this.lookAt) { this.lookX.target = this.lookAt.x; this.lookY.target = this.lookAt.y; }
@@ -491,6 +510,20 @@ export class Character implements CharacterInterface {
       this.pull("finLowL", -turn * 0.05 - lift * 0.7); this.pull("finLowR", turn * 0.05 - lift * 0.7); this.pull("finSweepL", -nod * 0.09); this.pull("finSweepR", -nod * 0.09); this.pull("crest", nod * 0.025);
       // his fingers trail behind a hand that moves, and catch up when it stops
       for (const S of ["L", "R"] as const) { const swing = v(`hand${S}y`) * 0.09 - v(`wrist${S}x`) * 0.02; for (const c of [`curl${S}`, `curl2${S}`, `curl3${S}`] as const) this.pull(c, swing); }
+      // his arms are loose. A hand bows out on its way, the elbow sets off first, and all of it swings after the body that carries it
+      const turned = v("chestY") + v("bellyY") + v("hipsTurn") + v("rootTurn"), rolled = v("chestZ") + v("bellyZ") + v("hipsRoll"), rose = v("hipsY") + v("rootY") + v("stretch") * 0.6, tipped = v("chestX") + v("bellyX");
+      for (const [S, side] of [["L", 1], ["R", -1]] as const) {
+        const [hx, hy, hz] = (["x", "y", "z"] as const).map((k) => { const c = `hand${S}${k}` as const, own = this.s.get(c)!, said = this.talk.get(c)!, keep = 1 - taken[S]; return { x: body[c], v: own.v * keep + said.v * say, left: (own.target - own.x) * keep + (said.target - said.x) * say }; }) as [Going, Going, Going];
+        // a hand that is doing something is held firmer than one that hangs
+        const firm = 1 - 0.55 * smooth(0.1, 0.4, Math.hypot(hx.x, hy.x, hz.x));
+        const to = (k: string, target: number) => { this.arm.get(k + S)!.target = target; }, a = (k: string) => this.arm.get(k + S)!.x * life;
+        to("bowX", 0.095 * Math.tanh(Math.abs(hy.v) / 1.1)); to("bowY", 0.045 * Math.tanh(Math.abs(hz.v) / 0.8)); to("bowZ", 0.075 * Math.tanh(Math.abs(hx.v) / 0.8));
+        to("swingX", soft(side * rolled * 0.09, 0.08) * firm); to("swingY", soft(-rose * 0.2, 0.07) * firm); to("swingZ", soft(side * turned * 0.08 - tipped * 0.05, 0.08) * firm);
+        to("lead", clamp(1.8 * hy.left + 1.2 * hx.left, -0.5, 0.5));
+        body[`hand${S}x`] += a("bowX") + a("swingX"); body[`hand${S}y`] += a("bowY") + a("swingY"); body[`hand${S}z`] += a("bowZ") + a("swingZ");
+        body[`elbow${S}`] += a("lead");
+      }
+      for (const s of this.arm.values()) advance(s, dt);
       for (const c of DRAGGED) body[c] += this.drag.get(c)!.x;
       for (const s of this.drag.values()) advance(s, dt);
     }
@@ -530,7 +563,15 @@ export class Character implements CharacterInterface {
 
   private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, c.startsWith("curl") ? spring(c.startsWith("curl2") ? 3.4 : c.startsWith("curl3") ? 2.9 : 4, 0.5, TOP_SPEED.trail) : spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3, TOP_SPEED.drag)]));
   private pull(c: (typeof DRAGGED)[number], to: number) { this.drag.get(c)!.target = 0.2 * Math.tanh(to / 0.2); }
+  private readonly arm = new Map<string, Spring>((["L", "R"] as const).flatMap((S) => Object.entries(ARM).map(([k, [hz, damping, top]]) => [k + S, spring(hz, damping, top)] as [string, Spring])));
 }
+
+/** What an arm adds by itself, with the speed and damping of each: the bow of a path, the swing after his body, and the elbow going first. */
+const ARM: Record<string, readonly [hz: number, damping: number, top?: number]> = { bowX: [6, 1], bowY: [6, 1], bowZ: [6, 1], swingX: [1.7, 0.3], swingY: [2.1, 0.35], swingZ: [1.6, 0.3], lead: [6.5, 0.75, 1.5] };
+/** Where a hand is, how fast it is going and how far it has left to go, whether the feeling or the talking moves it. */
+type Going = { x: number; v: number; left: number };
+/** Grows with what is asked and levels off at `most`. */
+const soft = (x: number, most: number) => most * Math.tanh(x / most);
 
 const DRAGGED = ["finTopL", "finTopR", "finMidL", "finMidR", "finLowL", "finLowR", "finSweepL", "finSweepR", "crest", "curlL", "curl2L", "curl3L", "curlR", "curl2R", "curl3R"] as const;
 
