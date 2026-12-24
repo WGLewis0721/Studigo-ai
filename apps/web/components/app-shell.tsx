@@ -16,12 +16,15 @@ export function AppShell({
   initialCollapsed,
   rooms,
   profile,
+  grownUps = false,
   signOut,
   children
 }: {
   initialCollapsed: boolean;
   rooms: Array<{ id: string; title: string }>;
   profile: { initials: string; label: string };
+  /** Shows the way into the grown-up area. */
+  grownUps?: boolean;
   /** The sign-out form (a server action), rendered by the layout. */
   signOut?: ReactNode;
   children: ReactNode;
@@ -64,6 +67,7 @@ export function AppShell({
             <span>{profile.initials}</span>
             <small>{profile.label}</small>
           </div>
+          {grownUps && <Link className="railGrownUps" href="/app/grown-ups">Grown-ups</Link>}
           {signOut}
         </div>
       </aside>

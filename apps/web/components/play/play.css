@@ -1,0 +1,145 @@
+/* Play: the game side of Studigo. Everything a child sees when STUDIGO_PLAY_FIRST is on.
+   Spec: docs/DESIGN_SYSTEM.md, "The Sky Isles". Class names start with "p". */
+
+.play {
+  --night: #1f1147;
+  --dusk: #4a2c80;
+  --plum: #34195c;
+  --plum-ink: #2a1348;
+  --plum-soft: #6b4f94;
+  --cream: #fff6e3;
+  --cream-2: #fbe8c6;
+  --stone: #eccfa0;
+  --stone-lip: #a8713f;
+  --ember: #ff8b3a;
+  --ember-lip: #b84a12;
+  --gold: #ffc83d;
+  --gold-lip: #b87708;
+  --gem: #19cdb6;
+  --gem-lip: #07796d;
+  --clay: #c8512a;
+  --p-shadow: 0 16px 26px -10px rgba(24, 8, 54, .6);
+  --zig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='20'%3E%3Cpath d='M0 0h28v6L14 14 0 6z' fill='%23c8512a'/%3E%3Cpath d='m0 6 14 8 14-8v5l-14 8L0 11z' fill='%23fbe8c6'/%3E%3C/svg%3E");
+
+  position: relative;
+  color: var(--plum-ink);
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+}
+.play :is(h1, h2, h3, p) { margin: 0; }
+.play :focus-visible { outline: 4px solid var(--gem); outline-offset: 4px; box-shadow: 0 0 0 4px var(--night); }
+
+/* ---- Keys. Chunky, with a lip that goes down when pressed. ---- */
+.pKey {
+  --c: var(--ember); --lip: var(--ember-lip); --on: var(--plum-ink); --deep: 7px;
+  position: relative; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-height: 60px; padding: 6px 30px; margin-bottom: var(--deep);
+  border: 0; background: none; color: var(--on);
+  font: 800 1.25rem/1.1 var(--display); letter-spacing: -.01em; text-align: center; text-decoration: none;
+  cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: transform .09s var(--ease-out);
+}
+.pKey::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 46%, rgba(255, 255, 255, 0) 47%),
+    var(--c);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .7), inset 0 -4px 0 rgba(60, 14, 60, .1), 0 var(--deep) 0 var(--lip), 0 calc(var(--deep) + 9px) 18px -4px rgba(24, 8, 54, .55);
+  transition: box-shadow .09s var(--ease-out);
+}
+.pKey[data-slant]::before { transform: skewX(-9deg); }
+.pKey[data-tone="gem"] { --c: var(--gem); --lip: var(--gem-lip); }
+.pKey[data-tone="gold"] { --c: var(--gold); --lip: var(--gold-lip); }
+.pKey[data-tone="stone"] { --c: var(--stone); --lip: var(--stone-lip); }
+.pKey[data-size="big"] { --deep: 10px; min-height: 84px; padding: 8px 44px; font-size: 2rem; }
+.pKey[data-size="small"] { --deep: 5px; min-height: 48px; padding: 4px 20px; font-size: 1rem; }
+.pKey[data-wide] { width: 100%; }
+@media (hover: hover) { .pKey:hover:not(:disabled) { transform: translateY(-2px); } }
+.pKey:active:not(:disabled), .pKey[aria-pressed="true"] { transform: translateY(calc(var(--deep) - 2px)); }
+.pKey:active:not(:disabled)::before, .pKey[aria-pressed="true"]::before { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--lip); }
+.pKey:disabled { cursor: default; --c: #cdbfd6; --lip: #9685a6; --on: #57456d; }
+.pKey small { display: block; font: 600 .86rem/1.25 var(--sans); letter-spacing: 0; }
+
+/* Round keys for the corners: pause, sound, grown-ups. */
+.pRound {
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--cream); background: rgba(31, 17, 71, .62); box-shadow: inset 0 0 0 2px rgba(255, 246, 227, .3);
+  text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.pRound svg { width: 24px; height: 24px; }
+@media (hover: hover) { .pRound:hover { background: rgba(31, 17, 71, .85); } }
+.pRound:active { transform: scale(.93); }
+
+/* ---- Tablet: the one surface for reading. Cream, plum outline, banded hem. ---- */
+.pTablet {
+  position: relative; padding: 24px 24px 38px; border-radius: 26px;
+  background: var(--cream); box-shadow: inset 0 0 0 3px var(--plum), var(--p-shadow);
+}
+.pTablet::after {
+  content: ""; position: absolute; left: 3px; right: 3px; bottom: 3px; height: 20px; border-radius: 0 0 23px 23px;
+  background: var(--zig) repeat-x left bottom / 28px 20px, var(--plum); transform: scaleY(-1); transform-origin: center; border-radius: 23px 23px 0 0;
+  opacity: .96; overflow: hidden;
+}
+.pTitle { font: 800 clamp(1.5rem, 5.4vw, 2.1rem)/1.08 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+.pText { font-size: 1.06rem; line-height: 1.5; color: var(--plum-ink); text-wrap: pretty; }
+
+/* ---- What Studigo says. ---- */
+.pSays {
+  position: relative; display: inline-block; max-width: 300px; padding: 12px 18px 13px; border-radius: 20px;
+  background: var(--cream); color: var(--plum-ink); box-shadow: inset 0 0 0 3px var(--plum), var(--p-shadow);
+  font: 700 1.05rem/1.3 var(--display); text-wrap: balance;
+}
+.pSays::after {
+  content: ""; position: absolute; bottom: -13px; left: 50%; width: 22px; height: 16px; margin-left: -11px;
+  background: var(--cream); clip-path: polygon(0 0, 100% 0, 42% 100%); 
+}
+.pSays::before {
+  content: ""; position: absolute; bottom: -19px; left: 50%; width: 32px; height: 22px; margin-left: -16px;
+  background: var(--plum); clip-path: polygon(0 0, 100% 0, 42% 100%); z-index: -1;
+}
+.pSays[data-tail="none"]::before, .pSays[data-tail="none"]::after { content: none; }
+
+/* A name on a plate, under an island or beside a pad. */
+.pName {
+  display: inline-block; max-width: 100%; padding: 5px 12px 6px; border-radius: 10px;
+  color: var(--cream); background: var(--plum); box-shadow: inset 0 0 0 2px rgba(255, 246, 227, .22), 0 4px 10px -3px rgba(24, 8, 54, .6);
+  font: 700 .95rem/1.2 var(--display); overflow-wrap: anywhere;
+}
+.pName small { display: block; font: 600 .78rem/1.25 var(--sans); color: #e3d3f5; }
+
+/* ---- The band: progress as a strip of zigzag, one tooth for each question. ---- */
+.pBand { display: flex; align-items: center; height: 30px; }
+.pBand i { position: relative; flex: 1; height: 100%; margin-left: -5px; background: rgba(255, 246, 227, .28); clip-path: polygon(0 38%, 50% 100%, 100% 38%, 100% 0, 50% 62%, 0 0); transition: background .25s; }
+.pBand i:first-child { margin-left: 0; }
+.pBand i[data-is="done"] { background: var(--gem); }
+.pBand i[data-is="missed"] { background: var(--gold); }
+.pBand i[data-is="now"] { background: var(--cream); animation: pBandNow 1.6s ease-in-out infinite; }
+@keyframes pBandNow { 50% { background: var(--stone); } }
+
+/* ---- Scenes. Art is cropped to the window and things on it are placed in percent of the art. ---- */
+.pWorld { position: relative; min-height: 100dvh; overflow: hidden; background: var(--night); }
+.pSky { position: absolute; inset: 0; background: var(--night) url("/play/sky.webp") center / cover no-repeat; }
+.pScene {
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  aspect-ratio: 2 / 3; width: max(118%, 46dvh);
+  mask-image: linear-gradient(180deg, #000 82%, transparent 100%);
+}
+.pScene > img, .pScene > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+@media (min-aspect-ratio: 1 / 1) {
+  .pScene { top: 50%; transform: translate(-50%, -50%); aspect-ratio: 3 / 2; width: max(100%, 150dvh); mask-image: none; }
+}
+
+.pItemArt { display: block; filter: drop-shadow(0 8px 8px rgba(24, 8, 54, .4)); }
+.pItemArt[data-glow] { filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 22px var(--glow)); }
+.pItemArt[data-shadow] { filter: brightness(0) opacity(.42); }
+
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .play *, .play *::before, .play *::after { animation: none !important; transition: none !important; }
+}
+
+/* Between screens. He is always there, so nothing flashes white. */
+.pWait { display: grid; place-items: center; }
+.pWait > .studigoFigure { position: relative; }
