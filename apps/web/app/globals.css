@@ -458,6 +458,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   background: var(--white); font-size: .82rem; font-weight: 700; cursor: pointer;
 }
 .railSignOut:hover { background: var(--snow-2); }
+.railGrownUps { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; color: var(--muted); font-size: .86rem; font-weight: 700; white-space: nowrap; }
+.railGrownUps:hover { color: var(--ink); }
+@media (max-width: 360px) { .railFooter:has(.railGrownUps) .profileChip { display: none; } }
 .appMain { min-width: 0; }
 
 /* ---------------------------------------------------------------------------
@@ -3736,6 +3739,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .appShell[data-rail="collapsed"] .railText,
   .appShell[data-rail="collapsed"] .roomLinkTitle,
   .appShell[data-rail="collapsed"] .profileChip small,
+  .appShell[data-rail="collapsed"] .railGrownUps,
   .appShell[data-rail="collapsed"] .railSignOut { display: none; }
   .appShell[data-rail="collapsed"] .railScroll { width: 100%; margin: 0; padding: 0; justify-items: center; }
   .appShell[data-rail="collapsed"] .railItem,

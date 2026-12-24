@@ -18,6 +18,8 @@ Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296)
 
 Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
 
+Slice E, part 3: the grown-up area. It is on `feat/grown-ups`, behind `STUDIGO_GROWN_UPS`. No migration.
+
 ## Next slice
 
 The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.
