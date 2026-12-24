@@ -1,8 +1,12 @@
 import type { CharacterState, MotionLevel } from "@studigo/character";
 import type { Live } from "./live";
 
-/** A student who asked their browser to save data keeps his drawings. */
-export const canSummon = () => !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+const TOO_SLOW = "studigo.companion.flat";
+/** A student who asked their browser to save data keeps his drawings. So does a device that could not keep up a moment ago. */
+export const canSummon = () => {
+  try { if (sessionStorage.getItem(TOO_SLOW)) return false; } catch { /* no storage: try him again */ }
+  return !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+};
 
 /**
  * Fetches the 3D character once the page has nothing better to do and draws him
@@ -24,6 +28,7 @@ export function summonLive(host: HTMLElement, signal: AbortSignal, options: {
     const giveUp = (reason: unknown) => {
       console.info("Studigo is a drawing on this device.", reason);
       canvas.remove(); delete host.dataset.live;
+      if (reason === "too slow") try { sessionStorage.setItem(TOO_SLOW, "1"); } catch { /* he is tried again on the next page */ }
       if (!signal.aborted) options.onFail();
     };
     try {

@@ -15,7 +15,7 @@ TAKES = ROOT / "assets/voice/studigo-benji"
 OUT = ROOT / "apps/web/public/mascot/character/voice"
 DATA = ROOT / "packages/character/src/voice-data.ts"
 
-# line: (the pieces of recording, its sounds by word). "/" is a pause you can hear, DX the quick t in "at a", N: a held n.
+# line: (the pieces of recording, its sounds by word). "/" is a pause you can hear, DX the quick t in "at a", N: a held n, D: the hum before a d.
 B, C = "take-B/B_%s.mp3", "take-C/C_all.mp3"
 STEP = "W AH N|S T EH P|AE DX|AH|T AY M"
 LINES = {
@@ -25,7 +25,7 @@ LINES = {
     "wrong1": ([(C, 0, 2.30)], "UW /|L EH T S|L UH|K L OW S ER"),
     "wrong3": ([(B % "05b", 0, 9)], STEP),
     "stuck": ([(B % "05a", 0, 9), (B % "05b", 0, 9)], "S T AH K /|OW K EY /|" + STEP),
-    "done1": ([(C, 5.25, 7.72)], "W IY|D IH D|IH T /|M OW S T L IY|Y UW"),
+    "done1": ([(C, 5.25, 7.72)], "W IY|D: D IH D|IH T /|M OW S T L IY|Y UW"),
     "hello3": ([(B % "11", 0, 9)], "K AH M|AA N"),
     "lean3": ([(B % "04a", 0, 9)], "AE S K|M IY|S AH M TH IH NG"),
     "wake1": ([(C, 3.90, 5.25)], "AY|W AH Z|AH W EY K"),
@@ -42,7 +42,7 @@ SOUNDS = {
     "M": ("nasal", .07, [(1, "PP", 1)]), "N": ("nasal", .07, [(1, "nn", 1)]), "N:": ("nasal", .2, [(1, "nn", 1)]), "NG": ("nasal", .08, [(1, "kk", .8)]),
     "S": ("hiss", .11, [(1, "SS", 1)]), "Z": ("buzz", .09, [(1, "SS", .9)]),
     "F": ("breath", .09, [(1, "FF", 1)]), "TH": ("breath", .08, [(1, "TH", 1)]), "DH": ("breath", .05, [(1, "TH", .9)]), "HH": ("breath", .06, [(1, "E", .5)]),
-    "P": ("stop", .08, [(1, "PP", 1)]), "B": ("stop", .07, [(1, "PP", 1)]), "T": ("stop", .07, [(1, "DD", 1)]), "D": ("stop", .06, [(1, "DD", 1)]),
+    "P": ("stop", .08, [(1, "PP", 1)]), "B": ("stop", .07, [(1, "PP", 1)]), "T": ("stop", .07, [(1, "DD", 1)]), "D": ("stop", .06, [(1, "DD", 1)]), "D:": ("nasal", .08, [(1, "DD", 1)]),
     "DX": ("glide", .03, [(1, "DD", .8)]),
     "K": ("stop", .08, [(1, "kk", 1)]), "G": ("stop", .07, [(1, "kk", 1)]),
 }

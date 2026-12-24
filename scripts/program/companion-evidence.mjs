@@ -35,7 +35,7 @@ await studentRun({
       return x > 0 && y > 0 && x < innerWidth && y < innerHeight && his?.contains(document.elementFromPoint(x, y));
     });
     return {
-      place: band ? 'band' : window_?.dataset.look ?? null, live: Boolean(live?.width),
+      place: band ? 'band' : window_?.dataset.look ?? (shown(document.querySelector('.cmpTab')) ? 'tab' : null), live: Boolean(live?.width),
       box: box && [box.x, box.y, box.width, box.height].map(Math.round), covers: under.map((node) => node.innerText?.trim().slice(0, 40) || node.className),
       hint: [...document.querySelectorAll('.cmpHint:not([hidden])')].map((node) => node.innerText.replace(/\s+/g, ' ').trim())[0] ?? null
     };
@@ -44,10 +44,14 @@ await studentRun({
   async function everywhere(name, wide = 'card', narrow = 'band') {
     for (const [width, height] of ALL) {
       await page.setViewportSize({ width, height });
+      // a student who has just been told how they did is reading that
+      await page.evaluate(() => document.querySelector('.quizFeedback')?.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(1500);
       const now = await look();
       report.companion[`${name}-${width}`] = now;
-      check(`${name}: he is alive in his ${width >= 1240 ? wide : narrow} at ${width}px`, () => { assert.equal(now.place, width >= 1240 ? wide : narrow); assert.ok(now.live, 'still a drawing'); });
+      // the smallest phones have no room for a band, so he waits in his small window or behind his tab
+      if (width < 360 && narrow === 'band') check(`${name}: he keeps out of the way at ${width}px`, () => assert.ok(['small', 'tab'].includes(now.place), String(now.place)));
+      else check(`${name}: he is alive in his ${width >= 1240 ? wide : narrow} at ${width}px`, () => { assert.equal(now.place, width >= 1240 ? wide : narrow); assert.ok(now.live, 'still a drawing'); });
       check(`${name}: he covers no control and no question at ${width}px`, () => assert.deepEqual(now.covers, []));
     }
     await shots(name, ALL, { here: true });

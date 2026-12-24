@@ -9,6 +9,23 @@ import { both, type Beat, type Pose } from "./emotions.ts";
 /** Seconds without input. The app's companion uses the same two numbers for leaning and sleeping. */
 export const IDLE = { habitsFrom: 8, gap: [10, 14], leanAt: 60, sleepAt: 180 } as const;
 
+/**
+ * The ways he stands with nothing to do. He changes every few seconds, so he
+ * never holds one pose from habit to habit.
+ */
+export const STANCES: Pose[] = [
+  // a hand on his hip, weight on that leg
+  { handLx: -0.06, handLy: 0.03, wristLz: -0.9, elbowL: 0.9, hipsX: 0.034, hipsRoll: 0.09, chestZ: -0.09, chestY: 0.1, headY: -0.08, headZ: 0.13, handRy: -0.01, cornerUpL: 0.45, cornerUpR: 0.2, browMidL: 0.3, tailCurl: 0.2 },
+  // paws together in front of him, looking up at whoever is there
+  both({ handLx: -0.13, handLy: 0.1, handLz: 0.07, handRx: -0.13, handRy: 0.09, handRz: 0.07, chestX: 0.06, bellyX: 0.02, headX: -0.09, headZ: -0.1, hipsX: -0.02, hipsRoll: -0.05, chestZ: 0.04, cornerUp: 0.35, cheek: 0.25, browMid: 0.35, browIn: 0.25, wag: 0.4 }),
+  // tall, with his ears up, interested in something past the student
+  both({ stretch: 0.025, chestX: -0.07, neckX: 0.05, chestY: -0.14, headY: -0.16, gazeX: -0.3, gazeY: 0.15, headZ: 0.05, finTop: 0.24, finMid: 0.16, browMid: 0.45, lidUp: -0.16, cornerUp: 0.12, tailLift: 0.25 }),
+  // slouched on one leg, arms loose
+  { hipsX: -0.04, hipsRoll: -0.11, hipsY: -0.02, bellyX: 0.04, chestZ: 0.11, chestX: 0.09, chestY: 0.08, headZ: -0.14, headX: 0, handLx: 0.09, handLy: 0.03, handLz: 0.05, handRx: 0.03, handRy: 0.04, handRz: 0.04, finTopL: -0.16, finTopR: -0.1, mouthX: -0.25, cornerUpR: 0.4, lidUpL: 0.1, lidUpR: 0.14, tailLift: -0.2 },
+  // paws behind his back, rocking forward a little
+  both({ handLx: 0, handLz: -0.2, handLy: 0.03, handRx: 0, handRz: -0.2, handRy: 0.03, elbow: 0.5, chestX: 0.09, neckX: 0.09, headX: -0.06, chestY: 0.06, headY: 0.12, headZ: 0.09, cornerUp: 0.45, cheek: 0.35, lidLow: 0.2, browMid: 0.2, hipsZ: 0.015 }),
+];
+
 export type Habit = "flame" | "vest" | "peek" | "stretch" | "ear" | "wiggle" | "draw" | "heels" | "paw" | "sniff";
 /** `pace` scales how fast every part answers. Under 1 is lazier than a reaction, which suits a character with nothing to do. */
 type HabitSpec = { size: "small" | "medium" | "big"; hold: number; pace: number; beats: Omit<Beat, "over">[] };

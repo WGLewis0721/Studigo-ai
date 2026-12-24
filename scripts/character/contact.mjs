@@ -1,7 +1,7 @@
 // Finds hands that sink into him, which a clip from one side can hide.
 //   node scripts/character/contact.mjs [part/parts]
 import { readFileSync } from "node:fs";
-import { BONES, Character, EMOTIONS, FaceSolver, HABITS, REACTIONS, RigPose, boneIndex, decodeFace, readGlb } from "../../packages/character/src/index.ts";
+import { BONES, Character, EMOTIONS, FaceSolver, HABITS, REACTIONS, RigPose, STANCES, boneIndex, decodeFace, readGlb } from "../../packages/character/src/index.ts";
 
 const load = (name) => { const f = readFileSync(new URL(`../../apps/web/public/mascot/character/${name}`, import.meta.url)); return f.buffer.slice(f.byteOffset, f.byteOffset + f.length); };
 const file = load("studigo.glb"), glb = readGlb(file), solver = new FaceSolver(decodeFace(load("studigo-face.bin"))), rig = new RigPose();
@@ -67,6 +67,7 @@ if (process.argv[1]?.endsWith("contact.mjs")) {
     ...Object.keys(EMOTIONS).map((e) => [e, 2.6, (c) => c.feel(e)]),
     ...Object.entries(REACTIONS).flatMap(([name, all]) => all.map((v, i) => [`${name} ${i + 1}`, v.steps.some((s) => s.gesture === "flop") ? 4.6 : 1 + v.steps.reduce((t, s) => t + (s.for ?? 1.6), 0), (c) => { c.versions = { pick: () => ({ ...v, spoken: true }) }; c.react(name); }])),
     ...Object.keys(HABITS).map((h) => [`habit ${h}`, HABITS[h].hold, (c) => { c.picker = { next: () => h }; c.nextHabit = c.t; }]),
+    ...STANCES.map((_, i) => [`stance ${i + 1}`, 5, (c) => { c.stood = i; const pick = c.stand; c.stand = () => { c.stand = pick; c.rand = () => 0.99; c.stood = -1; const before = c.rand; let n = 0; c.rand = () => (n++ === 1 ? (i + 0.5) / STANCES.length : 0.99); c.stand(); c.rand = before; c.nextStanding = c.t + 99; }; c.stand(); }]),
   ].filter((_, i) => i % parts === part - 1);
   let failed = 0;
   for (const [name, seconds, act] of list) {

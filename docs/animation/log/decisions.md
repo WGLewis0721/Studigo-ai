@@ -4,6 +4,11 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | Between habits he changes how he stands, every 4 to 8 seconds, from five stances | He held one pose for 10 seconds at a time, which reads as a statue | The idle test |
+| 2026-12-24 | When his mouth rounds, the lips are slid onto a true oval after the handles have moved | Handles alone gave a gasp and a yawn with six corners | A new face model |
+| 2026-12-24 | A wrong answer shows concern first and a hint shows curiosity | The blind reviewer could not tell the two apart | The next blind test |
+| 2026-12-24 | On phones under 360 px wide, or screens under 640 px high, he keeps his small window and there is no band | The band pushed the next step and the test question off the screen at 320 px | |
+| 2026-12-24 | A device that draws him at under 30 frames a second gets his drawing within about two seconds, for the rest of the visit | On a computer with no graphics card he slowed the whole page to 5 frames a second for ten seconds | Real school laptops |
 | 2026-12-24 | On a wide screen the page makes a column for his card, instead of the card floating over the page | In the film the card covers the student's message. Nothing of theirs may ever be under him, and a column cannot cover anything | Students wanting the full width back more often than they want him |
 | 2026-12-24 | The card keeps one size. Without a hint, his picture fills the row where the hint would be | It changed height on every question, which pulled the eye away from the work | |
 | 2026-12-24 | "–" makes him small, "×" sends him to his seat in the header | Two buttons that did the same thing would be a puzzle. Neither ever sends him away for good | |

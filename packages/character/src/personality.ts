@@ -60,9 +60,9 @@ export const REACTIONS = {
   achievement: [v("achievement", { emotion: "proud", intensity: 0.95 })],
   // a flicker of care, then he looks at the question with the student
   wrong: [
-    v("wrong1", { emotion: "concern", intensity: 0.45, gesture: "lean", for: 0.75 }, { emotion: "curiosity", intensity: 0.8 }),
-    v("wrong2", { emotion: "concern", intensity: 0.35, for: 0.7 }, { emotion: "attentive", intensity: 1 }),
-    v("wrong3", { emotion: "concern", intensity: 0.4, for: 0.75 }, { emotion: "encouraging", intensity: 0.9 }),
+    v("wrong1", { emotion: "concern", intensity: 0.55, gesture: "lean", for: 0.8 }, { emotion: "curiosity", intensity: 0.8 }),
+    v("wrong2", { emotion: "concern", intensity: 0.5, for: 0.8 }, { emotion: "attentive", intensity: 1 }),
+    v("wrong3", { emotion: "concern", intensity: 0.55, for: 0.8 }, { emotion: "encouraging", intensity: 0.8 }),
   ],
   // three misses in a row, and he stays close instead of trying something new
   stay: [v("stay", { emotion: "concern", intensity: 0.3, for: 0.6 }, { emotion: "encouraging", intensity: 1, gesture: "lean", for: 3 }, { emotion: "attentive", intensity: 0.9 })],
@@ -75,7 +75,7 @@ export const REACTIONS = {
     v(undefined, { emotion: "attentive", intensity: 0.8 }),
     v(undefined, { emotion: "encouraging", intensity: 0.65 }),
   ],
-  hint: [v("hint", { emotion: "attentive", intensity: 0.9 }), v(undefined, { emotion: "encouraging", intensity: 0.75 })],
+  hint: [v("hint", { emotion: "attentive", intensity: 0.9 }), v(undefined, { emotion: "curiosity", intensity: 0.7, gesture: "lean" })],
   stall1: [v(undefined, { emotion: "attentive", intensity: 0.9 }), v(undefined, { emotion: "thoughtfulness", intensity: 0.8 })],
   stall2: [v("stuck", { emotion: "encouraging", intensity: 0.95 })],
   hello: [

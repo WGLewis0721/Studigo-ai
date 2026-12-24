@@ -2,7 +2,7 @@ import type { AchievementEvent, BodyPart, CharacterInterface, CharacterPose, Cha
 import { CONTROLS, neutral } from "./controls.ts";
 import { EMOTIONS, MOOD, both, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
-import { HABITS, HabitPicker, IDLE, mirrored, type Habit } from "./idle.ts";
+import { HABITS, HabitPicker, IDLE, STANCES, mirrored, type Habit } from "./idle.ts";
 import type { ChirpId } from "./chirps.ts";
 import { CHIRP, LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
@@ -102,6 +102,9 @@ export class Character implements CharacterInterface {
   private workSide: "left" | "right" = "left";
   private readonly stance = spring(0.5, 0.9);
   private nextStance = 3;
+  private standing: Pose = {};
+  private nextStanding = 4;
+  private stood = -1;
   private wagPhase = 0;
   private speech: SpeechTrack | null = null;
   private readonly voice = new Map<Channel, Spring>(SPOKEN.map((c) => [c, spring(9, 0.85)]));
@@ -277,25 +280,38 @@ export class Character implements CharacterInterface {
 
   private pass() {
     const quiet = this.t - this.lastActive;
-    if (this.habit) { if (this.t >= this.habitEnds) this.settle(); return; }
+    if (this.habit) { if (this.t >= this.habitEnds) { this.settle(); this.nextStanding = this.t; } return; }
     if (quiet > IDLE.sleepAt) return this.play("sleepy", 1);
     if (quiet > IDLE.leanAt && !this.leaned) { this.leaned = true; this.nextHabit = this.t + IDLE.gap[0]; return this.react("lean"); }
-    if (this.t < this.nextHabit || this.isWorking || this.motion === "still") return;
+    if (this.isWorking || this.motion === "still") return;
+    if (this.t < this.nextHabit) { if (this.motion === "full" && this.t >= this.nextStanding && this.nextHabit - this.t > 1.5) this.stand(); return; }
     const habit = this.picker.next(this.motion === "calm"), { beats, hold, pace } = HABITS[habit];
     const flip = habit === "peek" ? this.workSide === "left" : EITHER_SIDE.has(habit) && this.rand() < 0.5;
     this.habit = habit; this.habitEnds = this.t + hold;
     this.nextHabit = this.habitEnds + IDLE.gap[0] + this.rand() * (IDLE.gap[1] - IDLE.gap[0]) - hold / 2;
     this.dart.next = this.habitEnds; this.lookX.target = 0; this.lookY.target = 0;
+    // a habit that needs no hands leaves them where they are
+    const base = { ...MOOD[this.mood()], ...(beats.some((b) => Object.keys(b.pose).some((k) => k.startsWith("hand"))) ? {} : this.standing) };
     let pose: Pose = {}, turn = 0;
     this.pending = [];
     for (const beat of beats) {
       pose = { ...pose, ...(flip ? mirrored(beat.pose) : beat.pose) };
       turn = Math.max(turn, Math.abs(pose.headY ?? 0));
-      this.schedule({ ...MOOD[this.mood()], ...pose }, beat.at, pace);
+      this.schedule({ ...base, ...pose }, beat.at, pace);
     }
-    this.aim = { ...MOOD[this.mood()], ...pose };
+    this.aim = { ...base, ...pose };
     // a big look round gets a blink on the way
     if (turn > 0.25) this.blinkAt = this.t + 0.12;
+  }
+
+  /** Shifts to another way of standing, never the one he is in, facing either side. */
+  private stand() {
+    this.nextStanding = this.t + 4 + this.rand() * 3.5;
+    const open = STANCES.map((_, i) => i).filter((i) => i !== this.stood);
+    this.stood = open[Math.floor(this.rand() * open.length)]!;
+    this.standing = this.rand() < 0.5 ? mirrored(STANCES[this.stood]!) : STANCES[this.stood]!;
+    this.aim = { ...MOOD[this.mood()], ...this.standing };
+    this.schedule(this.aim, 0, 0.55, 1.7);
   }
 
   // --- choosing a performance -------------------------------------------------------
@@ -340,8 +356,8 @@ export class Character implements CharacterInterface {
   }
 
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, lasts?: number, flip = false) {
-    const { beats: written, hold, pace = 1, toWork, clearTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
-    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: clearTail }) } })) : written;
+    const { beats: written, hold, pace = 1, toWork, dropTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
+    const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(dropTail && { tailLift: dropTail }) } })) : written;
     this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null; this.due = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
@@ -363,7 +379,7 @@ export class Character implements CharacterInterface {
 
   private settle(now = false) {
     this.emotion = "neutral"; this.intensity = 0; this.activity = this.isListening ? "listening" : "idle"; this.queue = []; this.reaction = null; this.line = null; this.due = null; this.habit = null;
-    this.pending = [];
+    this.pending = []; this.standing = {}; this.nextStanding = this.t + 1.5 + this.rand() * 2;
     this.aimAt(this.isListening ? LISTENING : MOOD[this.mood()], now);
   }
 

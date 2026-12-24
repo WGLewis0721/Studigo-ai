@@ -67,7 +67,11 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
     for (const [width, height] of widths) {
       // The student works at 390. Every other width opens the same saved chat fresh, scrolled by the app itself.
       const view = width === 390 || here ? page : await context.newPage();
-      if (here) await page.setViewportSize({ width, height });
+      if (here) {
+        await page.setViewportSize({ width, height });
+        // turning the page sends it back to the top, and a student who has just answered is reading the feedback
+        await page.evaluate(() => document.querySelector('.quizFeedback')?.scrollIntoView({ block: 'center' }));
+      }
       if (view !== page) {
         await view.setViewportSize({ width, height });
         await view.goto(page.url(), { waitUntil: 'networkidle' });

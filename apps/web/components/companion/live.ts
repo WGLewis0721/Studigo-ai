@@ -87,7 +87,8 @@ const SLOW_FRAME = 1 / 30;
 const PATIENT = process.env.NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT === "1";
 
 export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions): Promise<Live> {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
+  // Without a graphics card the browser would draw him on the processor and every tap in the app would wait for him.
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: !PATIENT });
   if (!gl) throw new Error("no WebGL 2");
   const view = new CharacterView(gl, await loadAssets());
   const he = new Character({ seed: Math.floor(Math.random() * 1e6), motion: options.motion });
@@ -110,9 +111,11 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
 
   /** Half a second of his life is worth more than a sharp edge, so sharpness goes first and then the 3D itself. */
   function keepUp(gap: number) {
-    // the first frames after a pause are never typical
-    if (PATIENT || ++seen < 20) return;
-    slow = slow * 0.97 + (gap > SLOW_FRAME ? 0.03 : 0);
+    // the first moments after a pause are never typical
+    if (PATIENT || (seen += gap) < 0.4) return;
+    // counted in seconds, so the slower it goes the fewer frames it takes to notice. One long pause is not enough
+    const share = 1 - Math.exp(-Math.min(gap, 0.25) / 0.9);
+    slow += ((gap > SLOW_FRAME ? 1 : 0) - slow) * share;
     if (slow < 0.6) return;
     slow = 0; seen = 0;
     if (sharpness > 1) sharpness = 1; else stop("too slow");
