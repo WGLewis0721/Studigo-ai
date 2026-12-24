@@ -1,9 +1,12 @@
 "use client";
 
 import "./companion.css";
+import type { LearningEvent } from "@studigo/character";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { MIRRORED, STAGE_POSES, dirPose, type GazePose, type StagePose } from "@/lib/companion-logic";
+import { onSoundChange, soundOn } from "@/lib/play-sound";
 import { SPRITES } from "./engine";
+import { useLiveStudigo } from "./live-studigo";
 import type { Live } from "./live";
 import { canSummon, summonLive } from "./summon";
 
@@ -22,11 +25,19 @@ export type StageHandle = {
   celebrate(): void;
   /** One leap from where he stands to a box on the page (viewport pixels). Resolves when he has landed. */
   leapTo(target: { left: number; top: number; width: number; height: number }): Promise<void>;
+  /** Something the app has just saved about their learning. Only the live character reacts. */
+  tell(event: LearningEvent): void;
+  /** What is going on. While they work he keeps to breathing, blinking and looking. */
+  mind(now: { thinking: boolean; working: boolean }): void;
 };
 
 const SPARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"/></svg>';
 const HEART = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 14.2 2.6 8.9a3.5 3.5 0 0 1 5-4.9l.4.4.4-.4a3.5 3.5 0 0 1 5 4.9Z"/></svg>';
 const now = () => performance.now();
+/** His words stay up this long. */
+const SAID_MS = 2600;
+/** News that is older than this when he arrives is no longer news. */
+const NEWS_MS = 4000;
 
 export const StudigoStage = forwardRef<StageHandle, {
   /** Width and height in CSS pixels. */
@@ -34,17 +45,26 @@ export const StudigoStage = forwardRef<StageHandle, {
   rest?: StagePose;
   onTouch?: (kind: "poke" | "pet") => void;
   label?: string;
-  /** The 3D character, behind STUDIGO_COMPANION_3D. */
+  /** The 3D character, behind STUDIGO_COMPANION_3D. In the game he is always live when that is on. */
   live?: boolean;
-}>(function StudigoStage({ size = 200, rest = "center", onTouch, live = false, label = "Studigo. Tap to play, stroke to pet." }, ref) {
+  className?: string;
+  /** He stands behind a panel that covers his feet, so on a small screen he can come closer. */
+  behind?: boolean;
+  /** Seen and never touched. The page hides him from screen readers as well. */
+  forShow?: boolean;
+  /** Where his words go when the page has its own bubble for him. Null when he is done. He stays silent there until the first tap, so a greeting is never said over the page's own line. */
+  onSays?: (words: string | null) => void;
+}>(function StudigoStage({ size = 200, rest = "center", onTouch, live: asked = false, className = "", forShow = false, behind = false, onSays, label = "Studigo. Tap to play, stroke to pet." }, ref) {
+  const game = useLiveStudigo(), live = asked || game;
   const nodeRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLSpanElement>(null);
   const fxRef = useRef<HTMLSpanElement>(null);
-  const touchRef = useRef(onTouch);
+  const saysRef = useRef<HTMLSpanElement>(null);
+  const touchRef = useRef(onTouch), wordsRef = useRef(onSays);
   const api = useRef<StageHandle | null>(null);
   const restRef = useRef(rest);
 
-  useEffect(() => { touchRef.current = onTouch; });
+  useEffect(() => { touchRef.current = onTouch; wordsRef.current = onSays; });
   useEffect(() => { restRef.current = rest; api.current?.hold(rest); }, [rest]);
 
   useEffect(() => {
@@ -59,6 +79,24 @@ export const StudigoStage = forwardRef<StageHandle, {
     const later = (fn: () => void, ms: number) => { const id = window.setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); };
 
     let he: Live | null = null, wantsLive = live && canSummon(), welcome = false;
+    let news: { event: LearningEvent; at: number } | null = null, mood = { thinking: false, working: false }, heard = -1, hush = 0;
+
+    /** In the game his words show beside him, or in the page's own bubble, whether or not sound is on. */
+    const say = (words: string | null) => {
+      window.clearTimeout(hush);
+      const bubble = saysRef.current;
+      if (wordsRef.current) wordsRef.current(words);
+      else if (bubble) { if (words) bubble.textContent = words; bubble.hidden = !words; }
+      if (words) hush = window.setTimeout(() => { if (!dead) say(null); }, SAID_MS);
+    };
+    /** Browsers keep sound off until the first tap. */
+    let voice = Boolean(!wordsRef.current && navigator.userActivation?.hasBeenActive);
+    const setVoice = () => { if (game && voice) he?.sound(soundOn()); };
+    if (game) {
+      const unlock = () => { if (!voice) { voice = true; setVoice(); } };
+      window.addEventListener("pointerup", unlock, { signal }); window.addEventListener("keydown", unlock, { signal });
+      signal.addEventListener("abort", onSoundChange(setVoice));
+    }
 
     const imgs = new Map<string, HTMLImageElement>();
     body.innerHTML = STAGE_POSES.map((pose) => `<img class="stgPose" data-pose="${pose}" ${MIRRORED[pose as GazePose] ? "data-flip" : ""} alt="" draggable="false" decoding="async">`).join("");
@@ -163,9 +201,19 @@ export const StudigoStage = forwardRef<StageHandle, {
     set(restRef.current);
     if (wantsLive) summonLive(body, signal, {
       motion: () => reduced ? "calm" : "full",
+      onFrame(state) {
+        if (!game || state.voice.n === heard) return;
+        const old = heard < 0;
+        heard = state.voice.n;
+        // a hello is a wave: the page has its own words for it
+        if (!old && state.voice.line && state.line && !state.voice.line.startsWith("hello")) say(state.line.text);
+      },
       onReady(ready) {
         he = ready;
-        he.frame("stage", "right", 1);
+        he.frame(behind ? "behind" : "stage", "right", 1);
+        he.thinking(mood.thinking); he.working(mood.working); setVoice();
+        if (news && now() - news.at < NEWS_MS) he.event(news.event);
+        news = null;
         if (welcome) later(() => he?.event({ name: "sessionReturn" }), 500);
       },
       onFail() { he = null; wantsLive = false; loadPoses(); pose = ""; set(holding); if (welcome) react("wave", 1700); }
@@ -173,6 +221,8 @@ export const StudigoStage = forwardRef<StageHandle, {
     api.current = {
       hold(name) { holding = name; if (!he && now() >= busyUntil && !flying) { pose = ""; set(name); } },
       react,
+      tell(event) { if (he) he.event(event); else if (wantsLive) news = { event, at: now() }; },
+      mind(next) { mood = next; he?.thinking(next.thinking); he?.working(next.working); },
       celebrate() { if (he) he.event({ name: "setDone" }); else react("celebrate", 1300); sparks(10); },
       leapTo(target) {
         if (reduced || flying) return Promise.resolve();
@@ -209,25 +259,28 @@ export const StudigoStage = forwardRef<StageHandle, {
     return () => {
       dead = true;
       lifetime.abort();
-      window.clearInterval(heartbeat);
+      window.clearInterval(heartbeat); window.clearTimeout(hush);
       timers.forEach((id) => window.clearTimeout(id));
       api.current = null;
       body.innerHTML = ""; fx.innerHTML = "";
     };
-  }, [live]);
+  }, [live, game, behind]);
 
   useImperativeHandle(ref, () => ({
     hold: (pose) => api.current?.hold(pose),
     react: (pose, ms) => api.current?.react(pose, ms),
     celebrate: () => api.current?.celebrate(),
-    leapTo: (target) => api.current?.leapTo(target) ?? Promise.resolve()
+    leapTo: (target) => api.current?.leapTo(target) ?? Promise.resolve(),
+    tell: (event) => api.current?.tell(event),
+    mind: (next) => api.current?.mind(next)
   }), []);
 
   return (
-    <button ref={nodeRef} type="button" className="stg" data-3d={live || undefined} data-pose={rest} aria-label={label} style={{ ["--stage-size" as string]: `${size}px` }}>
+    <button ref={nodeRef} type="button" tabIndex={forShow ? -1 : undefined} className={`stg ${className}`.trim()} data-3d={live || undefined} data-pose={rest} aria-label={label} style={{ ["--stage-size" as string]: `${size}px` }}>
       <span className="stgShadow" aria-hidden="true" />
       <span className="stgBody" ref={bodyRef} aria-hidden="true" />
       <span className="cmpFx" ref={fxRef} aria-hidden="true" />
+      {game && <span className="stgSays" ref={saysRef} aria-hidden="true" hidden />}
     </button>
   );
 });

@@ -6,13 +6,14 @@ import { listRooms } from "@/lib/rooms";
 import { signOutAction } from "@/lib/actions/auth";
 import { RAIL_COLLAPSED, RAIL_COOKIE } from "@/lib/rail";
 import { AppShell } from "@/components/app-shell";
+import { LiveStudigo } from "@/components/companion/live-studigo";
 import { SignOutButton } from "@/components/sign-out-button";
 import { playFirst, programFlag } from "@/lib/program-flags";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   // The game fills the window. Account things live in the grown-ups area.
-  if (playFirst()) return children;
+  if (playFirst()) return programFlag("STUDIGO_COMPANION_3D") ? <LiveStudigo>{children}</LiveStudigo> : children;
   const rooms = await listRooms();
   const collapsed = (await cookies()).get(RAIL_COOKIE)?.value === RAIL_COLLAPSED;
   const retention = await betaDeletionLabel(user.id);

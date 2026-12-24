@@ -1,9 +1,11 @@
 // Runs the 3D companion through the real app with a signed-in student: first setup, a lesson with a hint,
-// a quiz, touch, his menu and calm mode, at four widths. Then compares page loading with him off and on.
+// a quiz, touch, his menu and calm mode, at four widths. Then the game view, where one Studigo walks from screen
+// to screen. Then compares page loading with him off and on.
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/learn/scripted-answers.json, and two servers built with
-// NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT=1: BEFORE_URL with STUDIGO_COMPANION_3D=0 and AFTER_URL with it on.
+// NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT=1 on one database: BEFORE_URL with STUDIGO_COMPANION_3D=0, AFTER_URL with
+// it on, both with STUDIGO_PLAY_FIRST=0, and PLAY_URL with both on.
 //
 //   node scripts/program/companion-evidence.mjs
 import assert from 'node:assert/strict';
@@ -11,6 +13,7 @@ import { studentRun } from './student-run.mjs';
 
 const beforeUrl = process.env.BEFORE_URL ?? 'http://127.0.0.1:3000';
 const afterUrl = process.env.AFTER_URL ?? 'http://127.0.0.1:3001';
+const playUrl = process.env.PLAY_URL ?? 'http://127.0.0.1:3002';
 const GUIDE = 'synthetic-government-study-guide.pdf';
 const ALL = [[320, 700], [820, 1180], [1440, 900], [390, 844]];
 
@@ -20,7 +23,7 @@ await studentRun({
   // There is no graphics card here, so he is drawn in software and slowly. Speed is measured on a real computer.
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   provenance: 'Real app, local Supabase, a synthetic study guide, seeded test student, no language model. Studigo is drawn by the renderer that ships, in software because the test computer has no graphics card.'
-}, async ({ page, seen, report, check, shots, upload, signIn, pageErrors }) => {
+}, async ({ page, seen, report, check, service, shots, upload, signIn, pageErrors }) => {
   report.companion = {};
   /** Where he is, and every control or question he covers. */
   const look = (on = page) => on.evaluate(() => {
@@ -130,6 +133,89 @@ await studentRun({
   await awake();
   const kept = await page.evaluate((id) => JSON.parse(localStorage.getItem(`studigo.companion.${id}`)), room);
   check('His settings are still there after a reload', () => assert.deepEqual([kept.speech, kept.sound, kept.calm, kept.small], [true, true, true, true]));
+
+  // --- The game ------------------------------------------------------------------------------------------------
+  report.game = {};
+  const alive = () => page.waitForFunction(() => document.querySelector('.stgBody[data-live] > .cmpLive')?.width, null, { timeout: 60_000 });
+  /** Every size: he is alive and whole on the screen, nothing spills, and he is on top of no control but himself. */
+  async function inGame(name) {
+    for (const [width, height] of [[320, 640], [820, 1180], [1440, 900], [844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(700);
+      await shots(`game-${name}`, [[width, height]], { here: true });
+      const now = await page.evaluate(() => {
+        const him = document.querySelector('.stg'), at = him.getBoundingClientRect();
+        const covered = [...document.querySelectorAll('.play :is(a, button, input)')].filter((node) => {
+          const box = node.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+          return node !== him && box.width && x > 0 && y > 0 && x < innerWidth && y < innerHeight && him.contains(document.elementFromPoint(x, y));
+        });
+        return { live: Boolean(him.querySelector('[data-live] > .cmpLive')), one: document.querySelectorAll('.cmpLive').length, height: Math.round(at.height),
+          inside: at.left >= -1 && at.right <= innerWidth + 1 && at.top >= -1, sideways: document.documentElement.scrollWidth - innerWidth, covered: covered.map((node) => node.getAttribute('aria-label') ?? node.innerText) };
+      });
+      report.game[`${name}-${width}`] = now;
+      check(`Game, ${name}: he is alive at ${width}px, and there is one of him`, () => assert.deepEqual([now.live, now.one], [true, 1]));
+      check(`Game, ${name}: he is on the screen and over no control at ${width}px`, () => { assert.ok(now.inside && now.sideways <= 0, JSON.stringify(now)); assert.deepEqual(now.covered, []); });
+    }
+  }
+  const words = () => page.locator('.stgSays:not([hidden]), .pHome .pSays').allInnerTexts();
+  await page.goto(`${playUrl}/app`, { waitUntil: 'networkidle' });
+  await page.locator('.pHome').waitFor();
+  await alive();
+  await page.evaluate(() => { window.sameVisit = true; });
+  await inGame('home');
+  const calm = (await words())[0], body = await page.locator('.stg').boundingBox();
+  await page.mouse.click(body.x + body.width / 2, body.y + body.height * 0.62);
+  await page.waitForFunction((was) => document.querySelector('.pHome .pSays').innerText !== was, calm, { timeout: 10_000 }).catch(() => {});
+  report.game.poked = (await words())[0];
+  await page.waitForFunction((was) => document.querySelector('.pHome .pSays').innerText === was, calm, { timeout: 15_000 }).catch(() => {});
+  report.game.after = (await words())[0];
+  check('Game: poke him and he says something, and then goes back to what matters', () => { assert.notEqual(report.game.poked, calm); assert.equal(report.game.after, calm); });
+
+  await page.locator('.pHome .pIsles a[href*="/rooms/"], .pHome a[href*="/rooms/"]').first().click();
+  await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
+  await alive();
+  await inGame('map');
+  await page.locator('button.pMapPad').first().click();
+  await page.locator('.pMapSheet[open]').waitFor();
+  const built = page.waitForResponse((response) => response.url().endsWith('/api/quiz') && response.request().method() === 'POST', { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Try it myself' }).click();
+  const set = await built;
+  assert.ok(set.ok(), await set.text());
+  const { questions } = await set.json();
+  const rows = await service(`quiz_questions?id=in.(${questions.map((question) => question.id).join(',')})&select=id,kind,choices,correct_choice,expected_answer`);
+  await page.locator('.pQuizPrompt').waitFor({ timeout: 60_000 });
+  await alive();
+  await inGame('question');
+  report.game.said = [];
+  for (const [index, question] of questions.entries()) {
+    const row = rows.find((item) => item.id === question.id), right = index !== 1;
+    if (row.kind === 'fill_blank') await page.locator('.pQuizField').fill(right ? row.expected_answer : 'nothing');
+    else await page.locator('.pQuizChoice').nth(right ? row.correct_choice : (row.correct_choice + 1) % row.choices.length).click();
+    await page.getByRole('button', { name: /^I'm sure/ }).click();
+    await page.locator('.pQuizVerdictTitle').waitFor({ timeout: 60_000 });
+    await page.locator('.stgSays:not([hidden])').waitFor({ timeout: 6000 }).catch(() => {});
+    report.game.said.push(...await words());
+    if (index < 2) await inGame(right ? 'got-it' : 'not-yet');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  await page.locator('.pQuizScore').waitFor();
+  await inGame('done');
+  check('Game: he has something to say about their answers, and never the same thing twice in a row', () => {
+    assert.ok(report.game.said.length >= 2, JSON.stringify(report.game.said));
+    assert.ok(report.game.said.every((line, index, all) => line && line !== all[index - 1]), JSON.stringify(report.game.said));
+  });
+  report.game.fetched = await page.evaluate(() => ({ same: window.sameVisit === true, times: performance.getEntriesByType('resource').filter((file) => file.name.endsWith('studigo.glb')).length }));
+  check('Game: he came along through every screen and was downloaded once', () => assert.deepEqual(report.game.fetched, { same: true, times: 1 }));
+
+  // A device that can't draw him has his drawings, on the same screens.
+  await page.evaluate(() => sessionStorage.setItem('studigo.companion.flat', String(Date.now())));
+  await page.goto(`${playUrl}/app`, { waitUntil: 'networkidle' });
+  await page.locator('.stgPose.on').waitFor();
+  await page.waitForTimeout(4000);
+  const flat = await page.evaluate(() => ({ canvases: document.querySelectorAll('.cmpLive').length, drawn: Boolean(document.querySelector('.stgPose.on')?.naturalWidth) }));
+  check('Game: a device that cannot draw him still has him, as a drawing', () => assert.deepEqual(flat, { canvases: 0, drawn: true }));
+  await page.evaluate(() => sessionStorage.removeItem('studigo.companion.flat'));
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // --- What he costs a page that is loading ----------------------------------------------------------------
   report.loading = {};

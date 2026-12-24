@@ -3,7 +3,7 @@
 import "./quiz-play.css";
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { StudigoFigure } from "@/components/companion/figure";
+import { studigoHere } from "@/components/companion/summon";
 import { CitationChips } from "@/components/room/citations";
 import { MathAnswer, MathPrompt } from "@/components/room/math-question";
 import { MathText } from "@/components/room/math-text";
@@ -15,6 +15,7 @@ import {
   type QuizRun, type RunQuestion
 } from "@/lib/quiz-run";
 import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { PlayStudigo } from "./studigo";
 
 const BLANK = "____";
 
@@ -123,14 +124,14 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
           {run.phase === "building" && (
             <section className="pQuizCenter" aria-busy="true">
               <span className="pQuizPortal" aria-hidden="true" />
-              <StudigoFigure pose="center" size={170} />
+              <PlayStudigo pose="center" size={170} thinking />
               <Says>{slow ? "Still going. Every question comes from your own files." : "Writing your questions. Good ones take a moment."}</Says>
             </section>
           )}
 
           {run.phase === "failed" && (
             <section className="pQuizCenter">
-              <StudigoFigure pose="read" size={150} />
+              <PlayStudigo pose="read" size={150} />
               <p className="pName pQuizAlert" role="alert">{run.error ?? "Studigo could not start this set."}</p>
               <PlayKey tone="gem" size="big" slant onClick={run.retry}>Try again</PlayKey>
             </section>
@@ -142,7 +143,7 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
               <div className="pQuizEndBand">
                 <Band marks={bandMarks(run.answers, run.total)} now={run.total} />
               </div>
-              <StudigoFigure pose="celebrate" size={180} />
+              <PlayStudigo pose="celebrate" size={180} news="setDone" />
               <Says tail={false}>{endLines(summary).join(" ")}</Says>
               <div className="pQuizEndKeys">
                 <PlayKey tone="ember" size="big" slant wide onClick={onDone}>Keep going</PlayKey>
@@ -154,7 +155,9 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
           {question && !finished && run.phase !== "building" && run.phase !== "failed" && (
             <div className="pQuizQ">
               <div className="pQuizHost" data-mood={run.result ? correct ? "right" : "wrong" : undefined}>
-                <StudigoFigure pose={run.result ? correct ? "celebrate" : "read" : run.phase === "checking" ? "read" : "center"} size={220} />
+                <PlayStudigo pose={run.result ? correct ? "celebrate" : "read" : run.phase === "checking" ? "read" : "center"} size={220} behind
+                  thinking={run.phase === "checking"} working={run.phase === "answering"} company={run.phase === "answering"}
+                  news={!run.result ? null : correct ? question.comeback ? "comeback" : "correct" : "wrong"} />
                 {question.comeback && !run.result ? <Says tail={false}>This one got you last time.</Says> : null}
                 {run.phase === "answering" && <ListenKey key={question.id} text={spokenQuestion(question)} />}
               </div>
@@ -262,14 +265,18 @@ function BlankPrompt({ question, filled }: { question: RunQuestion; filled: stri
 /** Reads the question and its choices aloud, when the child asks. Nothing plays by itself. */
 export function ListenKey({ text }: { text: string }) {
   const [playing, setPlaying] = useState(false);
+  const mouth = useRef<ReturnType<NonNullable<ReturnType<typeof studigoHere>>["read"]> | null>(null);
+  const shut = () => { mouth.current?.stop(); mouth.current = null; };
   useEffect(() => () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    mouth.current?.stop();
   }, []);
   if (!text.trim()) return null;
 
   function toggle() {
     if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     window.speechSynthesis.cancel();
+    shut();
     if (playing) {
       setPlaying(false);
       return;
@@ -277,8 +284,10 @@ export function ListenKey({ text }: { text: string }) {
     const message = new SpeechSynthesisUtterance(text.replace(/\s+/g, " ").trim().slice(0, 2400));
     message.lang = document.documentElement.lang || navigator.language || "en-US";
     message.rate = 0.93;
-    message.onend = () => setPlaying(false);
-    message.onerror = () => setPlaying(false);
+    // his mouth follows the voice, word by word, when he is there
+    message.onstart = () => { mouth.current = studigoHere()?.read(message.text, message.rate) ?? null; };
+    message.onboundary = (event) => mouth.current?.reached(event.charIndex);
+    message.onend = message.onerror = () => { shut(); setPlaying(false); };
     window.speechSynthesis.speak(message);
     setPlaying(true);
   }

@@ -35,12 +35,14 @@ export function setSoundOn(on: boolean) {
   listeners.forEach((notify) => notify());
 }
 
+/** Tells `notify` each time sound is switched, here or in another tab. Returns the way to stop. */
+export function onSoundChange(notify: () => void): () => void {
+  listeners.add(notify); window.addEventListener("storage", notify);
+  return () => { listeners.delete(notify); window.removeEventListener("storage", notify); };
+}
+
 export function useSoundOn(): boolean {
-  return useSyncExternalStore(
-    (notify) => { listeners.add(notify); window.addEventListener("storage", notify); return () => { listeners.delete(notify); window.removeEventListener("storage", notify); }; },
-    soundOn,
-    () => true
-  );
+  return useSyncExternalStore(onSoundChange, soundOn, () => true);
 }
 
 /** Call from a tap or a key press: browsers keep audio off until then. It never throws. */

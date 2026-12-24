@@ -343,8 +343,15 @@
 [data-live] > .cmpLive { opacity: 1; }
 [data-live] > .cmpBody { visibility: hidden; animation: none; }
 /* On his stage the canvas is wider and taller than he is, so a raised arm or a hop is never cut off. */
-.stgBody > .cmpLive { inset: -20% -20% auto; width: 140%; height: 120%; }
+.stgBody > .cmpLive { inset: -20% -20% auto; width: 140%; height: 120%; pointer-events: none; }
 .stgBody[data-live] { animation: none; }
+.stgSays {
+  position: absolute; z-index: 3; left: 74%; bottom: 74%; width: max-content; max-width: 190px; padding: 9px 14px 10px; border-radius: 18px 18px 18px 4px; pointer-events: none;
+  background: var(--cream, #fff6e3); color: var(--plum-ink, #2b1650); box-shadow: inset 0 0 0 3px var(--plum, #3b1f73), 0 8px 16px -8px rgba(24, 8, 54, .6);
+  font: 700 1rem/1.2 var(--display); text-align: left; animation: stgSays .26s var(--ease-spring, ease-out) both; transform-origin: 0 100%;
+}
+.stgSays[hidden] { display: none; }
+@keyframes stgSays { from { opacity: 0; transform: scale(.7); } }
 .stgBody[data-live] > .stgPose, .stg:has(> .stgBody[data-live]) > .stgShadow { visibility: hidden; }
 
 /* His room, behind him. */
@@ -481,5 +488,5 @@
 @media (prefers-reduced-motion: reduce) {
   .cmpLive { transition: none; }
   .cmp, .cmpWin, .cmpScale, .cmpTab, .cmpSill { transition: none; animation: none; }
-  .cmpBody, .stgBody, .cmp .cmpWin, .cmpSheet, .cmpBubble, .cmp.quietAck .cmpBody, .lessonProgressRow .quietStatus { animation: none !important; }
+  .cmpBody, .stgBody, .stgSays, .cmp .cmpWin, .cmpSheet, .cmpBubble, .cmp.quietAck .cmpBody, .lessonProgressRow .quietStatus { animation: none !important; }
 }

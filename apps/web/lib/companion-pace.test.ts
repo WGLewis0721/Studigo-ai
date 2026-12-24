@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Pace } from "../components/companion/pace.ts";
+
+/** Runs frames until time is up. Returns the second he gave up, or null. */
+function run(pace: Pace, seconds: number, gap: (at: number, frame: number) => number): number | null {
+  let at = 0;
+  for (let frame = 0; at < seconds; frame += 1) { const next = gap(at, frame); at += next; if (!pace.keepsUp(next)) return at; }
+  return null;
+}
+const jitter = (frame: number) => Math.sin(frame * 12.9898) * 0.003;
+
+test("standing still at half the frames of a common screen is not slow", () => {
+  const pace = new Pace(2);
+  assert.equal(run(pace, 300, (_at, frame) => 1 / 30 + jitter(frame)), null);
+  assert.equal(pace.sharpness, 2);
+});
+
+test("a page that is busy when he appears, or freezes once, costs him nothing", () => {
+  const pace = new Pace(2);
+  assert.equal(run(pace, 30, (at) => at < 1.4 ? 0.2 : 1 / 60), null);
+  assert.equal(run(pace, 30, (_at, frame) => frame === 400 ? 2.5 : 1 / 60), null);
+  assert.equal(pace.sharpness, 2);
+});
+
+test("a rough patch makes him softer and he stays", () => {
+  const pace = new Pace(2);
+  assert.equal(run(pace, 60, (at) => at > 5 && at < 9 ? 1 / 15 : 1 / 60), null);
+  assert.ok(pace.sharpness < 2 && pace.sharpness >= 1, String(pace.sharpness));
+});
+
+test("a device that can't keep up gets softer first, then the drawing", () => {
+  const steady = new Pace(2), gone = run(steady, 60, () => 1 / 14);
+  assert.ok(gone !== null && gone > 8 && gone < 16, String(gone));
+  assert.equal(steady.sharpness, 0.75);
+  const hopeless = run(new Pace(2), 60, () => 0.25);
+  assert.ok(hopeless !== null && hopeless < 8, String(hopeless));
+});
+
+test("coming back to the screen starts over", () => {
+  const pace = new Pace(1);
+  run(pace, 2.4, () => 1 / 14); pace.settle();
+  assert.equal(run(pace, 20, () => 1 / 60), null);
+  assert.equal(pace.sharpness, 1);
+});

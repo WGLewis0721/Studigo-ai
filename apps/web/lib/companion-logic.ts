@@ -10,6 +10,9 @@
 
 import { LINES as HIS } from "@studigo/character/personality";
 
+/** A student who has not touched an open question for this long gets company, then an offer of help. In milliseconds. */
+export const STALLS = [45_000, 100_000] as const;
+
 export type Dock = "br" | "bl" | "tr" | "tl";
 export type Rect = { left: number; top: number; right: number; bottom: number };
 /** Where his window may sit. `inRow` means its bottom edge lines up with the message field. */

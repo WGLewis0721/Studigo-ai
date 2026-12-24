@@ -4,7 +4,6 @@ import "./home.css";
 import "./first-class.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { StudigoFigure } from "@/components/companion/figure";
 import { bagLine } from "@/lib/play-first";
 import { playSound } from "@/lib/play-sound";
 import type { StudyDocument, Topic } from "@/lib/rooms";
@@ -18,6 +17,7 @@ import { ClassMap } from "./class-map";
 import { Says, SoundKey } from "./kit";
 import { LessonPlay } from "./lesson-play";
 import { QuizPlay } from "./quiz-play";
+import { PlayStudigo } from "./studigo";
 
 const NO_WINDOW = { event() {} };
 
@@ -65,7 +65,7 @@ export function BagScreen({ roomId, title, documents }: { roomId: string; title:
       </header>
       <div className="pFirstBody">
         <h1 className="srOnly">{title}: my stuff</h1>
-        <div className="pFirstHead"><StudigoFigure pose={ready && !stuck ? "celebrate" : files.length ? "read" : "center"} size={116} /><Says>{bagLine(files)}</Says></div>
+        <div className="pFirstHead"><PlayStudigo pose={ready && !stuck ? "celebrate" : files.length ? "read" : "center"} size={116} thinking={files.some((file) => file.status === "reading")} news={ready && !stuck ? "cardGood" : null} /><Says>{bagLine(files)}</Says></div>
         <Bag documents={files} onAdd={add} problem={problem} onOpenAll={() => router.push(`${map}?mode=materials&all=1`)} onGo={ready ? () => { router.push(map); router.refresh(); } : undefined} />
       </div>
     </main>

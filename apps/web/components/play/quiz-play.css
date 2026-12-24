@@ -115,6 +115,7 @@
   margin: 0; color: var(--cream); font: 800 clamp(2.6rem, 13vw, 4rem)/1 var(--display); letter-spacing: -.03em;
   text-shadow: 0 3px 14px rgba(24, 8, 54, .75);
 }
+.pQuizEnd > .studigoFigure { width: auto !important; height: min(30dvh, 300px) !important; }
 .pQuizEndBand { width: min(340px, 84%); }
 .pQuizEndBand .pBand { height: 44px; }
 .pQuizEndKeys { display: grid; justify-items: center; gap: 12px; width: 100%; margin-top: 8px; }
@@ -132,7 +133,9 @@
 /* ---- Studigo, the host. He stands on the tablet while the child thinks, and on the answer once it is in. ---- */
 .pQuizHost { position: relative; flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: 150px; margin: 0 8px -22px; }
 .pQuizHost > :first-child { position: relative; flex: none; filter: drop-shadow(0 10px 8px rgba(24, 8, 54, .45)); }
-.pQuizHost img, .pQuizHost canvas { display: block; width: auto !important; height: 150px !important; }
+.pQuizHost .studigoFigure { display: block; width: auto !important; height: 150px !important; }
+/* A shadow filter over a picture that moves is redrawn on every frame. He brings his own shadow. */
+.pQuizHost > .stg:first-child { filter: none; }
 .pQuizHost .pKey { margin-bottom: 36px; }
 .pQuizHost .pSays { margin-bottom: 40px; flex: 0 1 auto; font-size: .98rem; }
 .pQuizHost .pSays + .pKey { display: none; }
@@ -144,7 +147,7 @@
   mask-image: radial-gradient(closest-side, #000 18%, transparent 96%);
   animation: pqBurst .9s var(--ease-out) both;
 }
-.pQuizHost[data-mood="right"] > :first-child { animation: pqJump .7s var(--ease-spring) both; }
+.pQuizHost[data-mood="right"] > :first-child:not(.stg) { animation: pqJump .7s var(--ease-spring) both; }
 
 .pQuizSheet {
   position: relative; flex: 0 1 auto; min-height: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
@@ -175,7 +178,7 @@
 .pQuiz[data-phase="result"] .pQuizChoice:not([data-verdict]), .pQuiz[data-phase="result"] .pQuizSendRow { display: none; }
 .pQuiz[data-phase="result"] .pQuizPick { flex: 0 1 auto; }
 .pQuiz[data-phase="result"] .pQuizHost { order: 1; height: 170px; margin: 6px 0 -30px; justify-content: center; }
-.pQuiz[data-phase="result"] .pQuizHost :is(img, canvas) { height: 170px !important; }
+.pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 170px !important; }
 .pQuiz[data-phase="result"] .pQuizSheet { order: 2; z-index: 1; }
 .pQuiz[data-phase="result"] .pQuizChoices[data-binary]:has([data-verdict="right"]):not(:has([data-verdict="wrong"])) { grid-template-columns: 1fr; }
 .pQuiz[data-phase="result"] .pQuizChoices[data-binary] .pQuizChoice { min-height: 62px; }
@@ -185,14 +188,25 @@
 
 @media (max-height: 740px) {
   .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { height: 96px; }
-  .pQuizHost :is(img, canvas), .pQuiz[data-phase="result"] .pQuizHost :is(img, canvas) { height: 96px !important; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 96px !important; }
   .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 26px; }
   .pQuizChoice { min-height: 54px; }
   .pQuizEnd { gap: 10px; }
-  .pQuizEnd > :is(.studigoFigure, img), .pQuizEnd .studigoFigure :is(img, canvas) { width: auto !important; height: 116px !important; }
+  .pQuizEnd > .studigoFigure { height: min(24dvh, 170px) !important; }
   .pQuizEnd .pKey[data-size="big"] { min-height: 68px; font-size: 1.6rem; }
   .pQuizEndKeys { margin-top: 0; }
 }
+/* A tall phone has room for more of him. */
+@media (min-height: 800px) and (max-aspect-ratio: 1 / 1) {
+  .pQuizHost { height: 184px; }
+  .pQuizHost .studigoFigure { height: 184px !important; }
+  .pQuiz[data-phase="result"] .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 206px !important; }
+}
+/* His bubble keeps to the space beside him, off the question and its answers. */
+.pQuiz .stgSays { max-width: 132px; }
+@media (min-width: 1200px) { .pQuiz .stgSays { max-width: 190px; } }
+@media (max-width: 600px) { .pQuiz:is([data-phase="result"], [data-phase="finished"], [data-phase="done"]) .stgSays { max-width: 31vw; } }
+@media (max-height: 740px) and (max-aspect-ratio: 1 / 1) { .pQuiz .pQuizHost .stgSays { left: 96%; bottom: 26px; max-width: 34vw; font-size: .92rem; } }
 /* A small phone has no room for boxes inside boxes: the question and its answers scroll as one, and the keys that send stay put. */
 @media (max-height: 740px) and (max-aspect-ratio: 1 / 1) {
   .pQuiz:not([data-phase="result"]) .pQuizQ { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -14px; padding: 0 14px 6px; }
@@ -213,7 +227,7 @@
   .pQuizTablet { grid-column: 2; grid-row: 1; }
   .pQuizPick { grid-column: 2; grid-row: 2; }
   .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { grid-column: 1; grid-row: 1 / span 2; align-self: center; flex-direction: column; align-items: center; justify-content: center; gap: 14px; height: auto; margin: 0; }
-  .pQuizHost :is(img, canvas), .pQuiz[data-phase="result"] .pQuizHost :is(img, canvas) { height: min(48dvh, 430px) !important; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: min(48dvh, 430px) !important; }
   .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 0; }
   .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto auto auto; }
   .pQuiz[data-phase="result"] .pQuizHost { grid-row: 1 / span 3; }
@@ -242,7 +256,7 @@
   .pQuizChoice .pQuizGem { width: 36px; height: 36px; }
   .pQuizSendRow, .pQuizSend .pKey { min-height: 52px; }
   .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; flex-direction: row; }
-  .pQuizHost :is(img, canvas), .pQuiz[data-phase="result"] .pQuizHost :is(img, canvas) { height: 34dvh !important; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 34dvh !important; }
   .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto minmax(0, 1fr); }
   .pQuiz[data-phase="result"] .pQuizPick { grid-row: 1; }
   .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; }

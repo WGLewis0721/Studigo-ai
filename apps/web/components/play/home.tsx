@@ -2,7 +2,7 @@
 
 import "./home.css";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
 import { announceLeap, LEAP_EVENT } from "@/components/app-home";
 import { playSound } from "@/lib/play-sound";
@@ -30,6 +30,8 @@ export function PlayHome({ play, islands, newHref = "/app/new", closetHref, find
   grownUpsHref?: string;
 }) {
   const stage = useRef<StageHandle>(null);
+  /** What he blurts out when he is poked. Then it is back to the line that matters. */
+  const [aside, setAside] = useState<string | null>(null);
 
   useEffect(() => {
     stage.current?.react("wave", 1700);
@@ -51,8 +53,8 @@ export function PlayHome({ play, islands, newHref = "/app/new", closetHref, find
         {findsHref && <Link className="pPlace" data-at="finds" href={findsHref} onClick={() => playSound("tap")}><span className="pName">Your finds</span></Link>}
         {closetHref && <Link className="pPlace" data-at="closet" href={closetHref} onClick={() => playSound("tap")}><span className="pName">Closet</span></Link>}
         <div className="pStand">
-          <Says>{play.line}</Says>
-          <StudigoStage ref={stage} size={196} />
+          <Says>{aside ?? play.line}</Says>
+          <StudigoStage ref={stage} size={196} onSays={setAside} />
         </div>
       </div>
 

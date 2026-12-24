@@ -2,6 +2,7 @@ import {
   Character, CharacterView, VoicePlayer, bodyImages, readAloud, webSpeaker,
   type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
+import { Pace } from "./pace";
 
 /* Studigo in 3D, drawn into one canvas. This file and the character package are
    only downloaded after the page is ready to use, so they never slow it down.
@@ -13,17 +14,21 @@ const SHOTS = {
   card: { at: [0, 1.13, 0.25], yaw: 0.12, pitch: 0.03, distance: 4.15, fov: 20 },
   small: { at: [0, 1.2, 0.25], yaw: 0.1, pitch: 0.03, distance: 3.5, fov: 20 },
   band: { at: [0, 1.25, 0.25], yaw: 0.12, pitch: 0.03, distance: 3.45, fov: 20 },
-  stage: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 }
+  stage: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 },
+  // standing behind a panel that hides his feet: all of him with room to spare, and closer when there is little
+  behind: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 }
 } satisfies Record<string, Shot>;
 export type Framing = keyof typeof SHOTS;
 /** The card's picture grows downward when there is no hint under it. His face stays where it was and more of him shows. */
 function frameFor(framing: Framing, w: number, h: number): Shot {
   if (framing === "band" && h < 80) return FACE_ONLY;
+  if (framing === "behind" && h < 150) return BELLY_UP;
   const shot = SHOTS[framing];
   if (framing !== "card") return shot;
   const taller = clamp(h / w / 0.9, 0.85, 1.35), seen = 2 * shot.distance * Math.tan((shot.fov * Math.PI) / 360);
   return { ...shot, distance: shot.distance * taller, at: [shot.at[0], shot.at[1] - (seen * (taller - 1)) / 2, shot.at[2]] };
 }
+const BELLY_UP: Shot = { at: [-0.05, 1.22, 0.1], yaw: 0, pitch: 0.05, distance: 4.3, fov: 20 };
 /** The band on a very short screen. */
 const FACE_ONLY: Shot = { at: [0, 1.3, 0.25], yaw: 0.12, pitch: 0.02, distance: 2.5, fov: 20 };
 
@@ -79,10 +84,8 @@ export type Live = {
   stop(): void;
 };
 
-const PLACEMENT: Record<Framing, Placement> = { card: "window", small: "window", band: "question", stage: "stage" };
+const PLACEMENT: Record<Framing, Placement> = { card: "window", small: "window", band: "question", stage: "stage", behind: "stage" };
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
-/** Drawing slower than this for a while means the device can't keep up. */
-const SLOW_FRAME = 1 / 30;
 /** Set only where there is no graphics card at all: the checks on GitHub. */
 const PATIENT = process.env.NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT === "1";
 
@@ -93,7 +96,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
   const view = new CharacterView(gl, await loadAssets());
   const he = new Character({ seed: Math.floor(Math.random() * 1e6), motion: options.motion });
   let framing: Framing = "card", zoom = 1, shown = true, stopped = false, handle = 0, last = 0, skipped = false;
-  let sharpness = PATIENT ? 1 : Math.min(2, window.devicePixelRatio || 1), slow = 0, seen = 0;
+  const pace = new Pace(PATIENT ? 1 : Math.min(2, window.devicePixelRatio || 1));
   let audio: AudioContext | null = null, player: VoicePlayer | null = null;
 
   const stop = (reason: string | null) => {
@@ -109,17 +112,6 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
   const lost = (event: Event) => { event.preventDefault(); stop("context lost"); };
   canvas.addEventListener("webglcontextlost", lost);
 
-  /** Half a second of his life is worth more than a sharp edge, so sharpness goes first and then the 3D itself. */
-  function keepUp(gap: number) {
-    // the first moments after a pause are never typical
-    if (PATIENT || (seen += gap) < 0.4) return;
-    // counted in seconds, so the slower it goes the fewer frames it takes to notice. One long pause is not enough
-    const share = 1 - Math.exp(-Math.min(gap, 0.25) / 0.9);
-    slow += ((gap > SLOW_FRAME ? 1 : 0) - slow) * share;
-    if (slow < 0.6) return;
-    slow = 0; seen = 0;
-    if (sharpness > 1) sharpness = 1; else stop("too slow");
-  }
   function draw(time: number) {
     if (stopped) return;
     handle = 0;
@@ -130,7 +122,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
     // standing around needs half as many frames as reacting
     if (resting && !skipped && gap < 1 / 45) { skipped = true; return; }
     skipped = false; last = time;
-    const w = Math.round(canvas.clientWidth * zoom * sharpness), h = Math.round(canvas.clientHeight * zoom * sharpness);
+    const w = Math.round(canvas.clientWidth * zoom * pace.sharpness), h = Math.round(canvas.clientHeight * zoom * pace.sharpness);
     if (!w || !h) return;
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const dt = Math.min(0.05, gap), shot = frameFor(framing, canvas.clientWidth, canvas.clientHeight);
@@ -144,11 +136,11 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
       return stop("error");
     }
     options.onFrame(he.state());
-    keepUp(gap);
+    if (!PATIENT && !pace.keepsUp(gap)) stop("too slow");
   }
   const wake = () => {
     if (stopped || handle || !shown || document.hidden) return;
-    last = 0; seen = 0; skipped = false;
+    last = 0; skipped = false; pace.settle();
     handle = window.requestAnimationFrame(draw);
   };
   document.addEventListener("visibilitychange", wake);
@@ -184,7 +176,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
       return { reached: voice.reached, pause: voice.pause, resume: voice.resume, stop: hush };
     },
     sound(on) {
-      if (on && !player) { audio = new AudioContext(); player = new VoicePlayer(webSpeaker(audio), `${FILES}/voice`); }
+      if (on && !player) { audio = new AudioContext(); player = new VoicePlayer(webSpeaker(audio), `${FILES}/voice`, false); player.follow(he); }
       if (player) { player.on = on; if (!on) player.stop(); }
       // a page that opens with sound already on stays silent until the first tap, because browsers insist
       if (on && audio?.state === "suspended") void audio.resume();

@@ -1,5 +1,5 @@
 import {
-  CARD_FROM, CARD_GAP, LINES, MAX_SCALE, MIN_SCALE, MIRRORED, WINDOW, WINDOW_POSES, cardBase, cardScale, cardSize, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
+  CARD_FROM, CARD_GAP, LINES, MAX_SCALE, MIN_SCALE, MIRRORED, STALLS, WINDOW, WINDOW_POSES, cardBase, cardScale, cardSize, chooseDock, controlSafeDock, clampScale, dirPose, dockFromDrop, idleStage, reactionFor, readingPose,
   roomFor, scaleFromDrag, sizeAt, spot,
   type Area, type CompanionEvent, type CompanionPrefs, type Dock, type GazePose, type Rect, type WindowPose
 } from "@/lib/companion-logic";
@@ -60,8 +60,6 @@ const SIZE_STEPS = [1, 1.5, 2];
 const CARD_STEPS = [0.8, 1, 1.3];
 /** Set for the browser session once he has said hello in a room. */
 const HELLO_KEY = "studigo.companion.hello";
-/** A student who has not touched an open question for this long gets company, then an offer of help. */
-const STALLS = [45_000, 100_000] as const;
 const SHAPES = {
   heart: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 14.2 2.6 8.9a3.5 3.5 0 0 1 5-4.9l.4.4.4-.4a3.5 3.5 0 0 1 5 4.9Z"/></svg>',
   spark: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"/></svg>',
@@ -107,7 +105,7 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
     lastInput: now(), nextBlink: now() + 2200, nextGlance: now() + 5200, nextZ: 0, streak: 0, pokeAt: 0, pokeCombo: 0,
     press: null as Press | null, drag: null as { ox: number; oy: number } | null, steadyUntil: 0, loaded: false, pinchEndedAt: 0,
     // Auto-seating is transient. The edge tab must still allow an explicit summon.
-    autoSeated: false, userSummoned: false, stalls: 0, pulled: { x: 0, y: 0 }, heard: 0
+    autoSeated: false, userSummoned: false, stalls: 0, pulled: { x: 0, y: 0 }, heard: -1
   };
   /** His current size: k is the scale, W and H the window in CSS pixels. */
   let k = 1, W: number = WINDOW.w, H: number = WINDOW.h;
@@ -707,7 +705,10 @@ export function createCompanion(ws: HTMLElement, host: HTMLElement, options: Opt
         if (asleep && !rt.asleep) rt.nextZ = now() + 1200;
         rt.asleep = asleep;
         if (state.voice.n === rt.heard) return;
+        // he can arrive from another screen, and what he said there is over
+        const old = rt.heard < 0;
         rt.heard = state.voice.n;
+        if (old) return;
         if (state.voice.line && state.line && (prefs.speech || prefs.sound)) caption(state.line.text);
       },
       onReady(he) {

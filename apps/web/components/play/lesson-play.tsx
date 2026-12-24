@@ -4,12 +4,12 @@ import "./quiz-play.css";
 import "./lesson-play.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { StudigoFigure } from "@/components/companion/figure";
 import { RichText } from "@/components/room/rich-text";
 import { guideLine, lessonPage, pageText, type PageBlock, type QuestionBeat } from "@/lib/lesson-run";
 import type { Lesson } from "@/lib/use-lesson";
 import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
 import { ListenKey } from "./quiz-play";
+import { PlayStudigo } from "./studigo";
 
 function PageText({ blocks }: { blocks: PageBlock[] }) {
   const said = ({ label, text }: PageBlock) => <>{label && <b>{label}: </b>}{text}</>;
@@ -59,14 +59,14 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {phase === "opening" && (
             <section className="pQuizCenter" aria-busy="true">
               <span className="pQuizPortal" aria-hidden="true" />
-              <StudigoFigure pose="read" size={170} />
+              <PlayStudigo pose="read" size={170} thinking />
               <Says>{slow ? "Still looking. You have a lot of pages. Impressive." : "Finding the right page. One second."}</Says>
             </section>
           )}
 
           {phase === "failed" && lesson.failure && (
             <section className="pQuizCenter">
-              <StudigoFigure pose="read" size={150} />
+              <PlayStudigo pose="read" size={150} />
               <p className="pName pQuizAlert" role="alert">{lesson.failure.line}</p>
               {lesson.failure.fix === "bag" ? <PlayLink tone="gem" size="big" slant href={bagHref}>Add a page</PlayLink> : <PlayKey tone="gem" size="big" slant disabled={lesson.busy} onClick={lesson.retry}>Try again</PlayKey>}
               <PlayLink tone="stone" size="small" href={leaveHref}>Back to the map</PlayLink>
@@ -76,7 +76,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {(phase === "reading" || phase === "thin") && source && reading && (
             <div className="pLessonRead">
               <div className="pQuizHost">
-                <StudigoFigure pose="read" size={220} />
+                <PlayStudigo pose="read" size={220} behind working />
                 <Says tail={false}>{phase === "thin" ? "Your page only says a little about this one. Read it with me." : "Read this with me. Then I get to ask you stuff."}</Says>
               </div>
               <article className="pTablet pLessonPage">
@@ -104,7 +104,8 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {asking && beat && (
             <div className="pQuizQ">
               <div className="pQuizHost" data-mood={answered ? lesson.hit ? "right" : "wrong" : undefined}>
-                <StudigoFigure pose={answered ? lesson.hit ? "celebrate" : "read" : "center"} size={220} />
+                <PlayStudigo pose={answered ? lesson.hit ? "celebrate" : "read" : "center"} size={220} behind working={!answered} company={!answered}
+                  news={answered ? lesson.shown ? null : lesson.hit ? "correct" : "wrong" : lesson.crossed !== null ? "hintOpened" : null} />
                 {!answered && <PlayKey tone="stone" size="small" sound="pick" onClick={lesson.hint}>{lesson.crossed === null && beat.options.length > 2 ? "Hint" : "Show me"}</PlayKey>}
               </div>
               <div className="pTablet pQuizTablet">
@@ -149,7 +150,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {phase === "done" && (
             <section className="pQuizEnd" aria-labelledby="plEnd">
               <h2 id="plEnd" className="pQuizScore pLessonEnd" ref={headRef} tabIndex={-1}>{topic.title}</h2>
-              <StudigoFigure pose="celebrate" size={180} />
+              <PlayStudigo pose="celebrate" size={180} news="missionComplete" />
               <Says tail={false}>That was us together. Now win it without me. That&apos;s how you get the gem.</Says>
               <div className="pQuizEndKeys">
                 <PlayKey tone="ember" size="big" slant wide onClick={onQuiz}>Win the gem</PlayKey>

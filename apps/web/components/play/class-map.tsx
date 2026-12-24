@@ -3,13 +3,13 @@
 import "./class-map.css";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { StudigoFigure } from "@/components/companion/figure";
 import { mapPath, padLine } from "@/lib/play-map";
 import { playSound } from "@/lib/play-sound";
 import type { MapTopic } from "@/lib/play-class";
 import type { IslandName, PadState } from "@/lib/play-world";
 import { IslandArt, PlayKey, Says, SoundKey } from "./kit";
 import { ItemArt } from "./item-art";
+import { PlayStudigo } from "./studigo";
 
 export type ClassMapProps = {
   title: string;
@@ -145,7 +145,7 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
           </ol>
 
           <div className="pMapHere" style={{ left: `${spots[here].x}%`, top: hereY + 46 }} aria-hidden="true">
-            <span key={here} className="pMapHop"><StudigoFigure pose="center" size={96} /></span>
+            <span key={here} className="pMapHop"><PlayStudigo pose="center" size={96} forShow /></span>
           </div>
         </div>
       </div>
