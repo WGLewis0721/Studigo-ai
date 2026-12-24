@@ -138,7 +138,8 @@ The web/PWA product remains supported. The chosen App Store client is a universa
 - The mobile client must not duplicate mastery, progression, RAG, or source-of-truth learner state.
 - Web digital purchases use Stripe.
 - iOS digital purchases use StoreKit, with RevenueCat handling mobile subscription/receipt state.
-- APEX is the canonical Studigo entitlement/usage layer across purchase channels.
+- Studigo's own database records who has the family plan, for every purchase channel. Stripe and RevenueCat tell the server that something changed, and the server asks them for the current state.
+- One class is free with everything in it. The family plan opens every class. Nothing a child already has is ever locked, and a price is only shown behind the grown-up door.
 - Restore Purchases, refunds/revocations, and cross-device access must reconcile to the same account.
 - The native app must provide account/data deletion and must not expose privileged provider or service-role credentials.
 

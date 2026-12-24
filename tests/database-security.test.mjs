@@ -982,3 +982,113 @@ test('AI admission prunes old windows and completed leases without touching curr
     assert.equal(ttl.seconds, 600, 'lease must outlast five-minute Vercel execution');
   });
 });
+
+test('family plan: one free class, nothing taken away, and only the server can grant it', async () => {
+  const C = '00000000-0000-4000-8000-000000000031', D = '00000000-0000-4000-8000-000000000032';
+  await db.query('insert into auth.users(id) values($1),($2)', [C, D]);
+  const room = async (n, owner = C) => { await db.query('insert into study_rooms(id,owner_id,title) values($1,$2,$3)', [id(n), owner, `Class ${n}`]); return id(n); };
+  const file = (n, roomId, owner = C) => db.query(`insert into documents(id,room_id,owner_id,name,mime_type,size_bytes,storage_path,status) values($1,$2,$3,'a.pdf','application/pdf',10,$4,'ready')`, [id(n), roomId, owner, `${owner}/${roomId}/${n}.pdf`]);
+  const allowance = (owner = C) => as('authenticated', owner, async () => (await one('select public.class_allowance() as a')).a);
+  const record = (ref, state, seen, { owner = C, source = 'web', renews = true, ends = '30 days', event = `${ref}-${state}-${seen}` } = {}) =>
+    as('service_role', null, async () => (await one(`select public.record_membership($1,$2,$3,$4,'cus_1',$5,$6,now()+$7::interval,now()+$8::interval) as r`,
+      [event, source, ref, owner, state, renews, ends, seen])).r);
+
+  // Off by default: nothing is limited until it is switched on.
+  await room(3101); await file(3111, id(3101)); await room(3102); await file(3112, id(3102));
+  assert.deepEqual([(await allowance()).enforced, (await allowance()).canAdd, (await allowance()).used], [false, true, 2]);
+
+  await db.exec('update public.membership_settings set enforced = true');
+  try {
+    // They already had two. Both stay open and take new files. Only a third is refused, even straight to the table.
+    await file(3113, id(3102));
+    assert.equal((await allowance()).canAdd, false);
+    await assert.rejects(as('authenticated', C, () => db.query('insert into study_rooms(owner_id,title) values($1,$2)', [C, 'Third'])), /class_limit/);
+
+    // Swapping the only file of a class they have practiced in is always allowed.
+    await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'T')`, [id(3121), id(3101), C]);
+    await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3101), C, id(3121)]);
+    await db.query('delete from documents where id=$1', [id(3111)]);
+    assert.equal((await allowance()).used, 2, 'a class they practiced in is still theirs with no file in it');
+    await file(3114, id(3101));
+
+    // An empty class or the sample never uses up the free one, and several empty ones are no way around it.
+    await room(3201, D); await room(3202, D);
+    assert.deepEqual([(await allowance(D)).used, (await allowance(D)).canAdd], [0, true]);
+    await file(3211, id(3201), D);
+    await assert.rejects(file(3212, id(3202), D), /class_limit/);
+    // Taking the file out of a class they practiced in does not free a second one, and putting it back always works.
+    await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'T')`, [id(3221), id(3201), D]);
+    await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3201), D, id(3221)]);
+    await db.query('delete from documents where id=$1', [id(3211)]);
+    await assert.rejects(file(3213, id(3202), D), /class_limit/);
+    await file(3214, id(3201), D);
+    // Practicing in the sample, which never has a file, does not use up the free class.
+    const E = '00000000-0000-4000-8000-000000000033';
+    await db.query('insert into auth.users(id) values($1)', [E]);
+    await room(3301, E); await room(3302, E); await room(3303, E);
+    await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'Sample')`, [id(3321), id(3301), E]);
+    await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3301), E, id(3321)]);
+    assert.equal((await allowance(E)).used, 0);
+    // Neither does a file that failed, or one that never finished arriving.
+    await file(3311, id(3302), E);
+    await db.query(`update documents set status='failed' where id=$1`, [id(3311)]);
+    assert.equal((await allowance(E)).used, 0);
+    await db.query(`update documents set status='uploaded', created_at=now() - interval '59 minutes' where id=$1`, [id(3311)]);
+    assert.equal((await allowance(E)).used, 1);
+    await db.query(`update documents set created_at=now() - interval '61 minutes' where id=$1`, [id(3311)]);
+    assert.equal((await allowance(E)).used, 0);
+    await file(3312, id(3303), E);
+
+    // Only the server grants a plan, and a family reads only its own answer.
+    for (const sql of [`select public.record_membership('e','web','s','${C}','c','active',true,null,now())`, `select public.has_family_plan('${C}')`, `select public.hold_account_for_checkout('${C}')`, 'select * from public.membership_classes',
+      'select * from public.family_memberships', 'select * from public.membership_events', 'update public.membership_settings set free_classes = 9'])
+      await assert.rejects(as('authenticated', C, () => db.query(sql)), /permission denied/, sql);
+    await assert.rejects(as('anon', null, () => db.query('select public.class_allowance()')), /permission denied/);
+
+    assert.equal(await record('sub_1', 'active', '0 seconds'), 'saved');
+    assert.deepEqual([(await allowance()).plan, (await allowance()).canAdd, (await allowance()).source], [true, true, 'web']);
+    assert.equal((await allowance(D)).plan, false);
+    // Beta accounts are deleted after a few days. Paying takes a family off that clock.
+    assert.deepEqual((await db.query('select user_id from public.account_retention where user_id in ($1,$2)', [C, D])).rows.map((row) => row.user_id), [D]);
+    await room(3103); await file(3115, id(3103));
+
+    // Told twice, told late, and told about someone else's subscription: the newest answer for its owner wins.
+    assert.equal(await record('sub_1', 'active', '0 seconds'), 'saved');
+    assert.equal(await record('sub_1', 'ended', '-1 minutes'), 'older');
+    assert.equal(await record('sub_1', 'active', '1 minutes', { owner: D }), 'other_account');
+    assert.equal((await allowance()).plan, true);
+    assert.equal(await record('sub_9', 'active', '0 seconds', { owner: '00000000-0000-4000-8000-0000000000ff' }), 'no_account');
+    assert.deepEqual(await one(`select owner_id, subscription_ref from public.membership_events where outcome='no_account'`), { owner_id: null, subscription_ref: 'sub_9' });
+    // Two web plans at once is a mistake support has to see.
+    assert.equal(await record('sub_2', 'active', '0 seconds'), 'second_plan');
+    await record('sub_2', 'ended', '1 minutes');
+    // An account cannot be deleted while its family is on the payment page.
+    await db.query(`update public.account_retention set expires_at = now() + interval '1 hour' where user_id=$1`, [D]);
+    await as('service_role', null, () => db.query('select public.hold_account_for_checkout($1)', [D]));
+    assert.equal((await one(`select expires_at > now() + interval '2 days' as held from public.account_retention where user_id=$1`, [D])).held, true);
+
+    // Two purchases, one plan. Losing one of them changes nothing while the other runs.
+    assert.equal(await record(C, 'active', '0 seconds', { source: 'apple' }), 'saved');
+    await record('sub_1', 'ended', '2 minutes');
+    assert.deepEqual([(await allowance()).plan, (await allowance()).source], [true, 'apple']);
+
+    // Over: every class is still open, and only adding another asks for the plan.
+    await record(C, 'ended', '3 minutes', { source: 'apple' });
+    assert.deepEqual([(await allowance()).plan, (await allowance()).canAdd, (await allowance()).used, (await allowance()).state], [false, false, 3, 'ended']);
+    await file(3116, id(3103));
+
+    // A late renewal notice does not lock the family out. A plan they stopped ends on its day.
+    await record('sub_1', 'active', '4 minutes', { ends: '-2 days' });
+    assert.equal((await allowance()).plan, true);
+    await record('sub_1', 'active', '5 minutes', { ends: '-4 days' });
+    assert.equal((await allowance()).plan, false);
+    await record('sub_1', 'active', '6 minutes', { ends: '-1 minutes', renews: false });
+    assert.equal((await allowance()).plan, false);
+
+    assert.equal((await one('select count(*)::int as n from public.membership_events where owner_id=$1', [C])).n, 10);
+    await db.query('delete from auth.users where id=$1', [C]);
+    assert.equal((await one('select count(*)::int as n from public.family_memberships where owner_id=$1', [C])).n, 0);
+  } finally {
+    await db.exec('update public.membership_settings set enforced = false');
+  }
+});

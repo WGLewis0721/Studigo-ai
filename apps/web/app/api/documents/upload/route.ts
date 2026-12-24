@@ -1,3 +1,4 @@
+import { CLASS_LIMIT_WORDS, isClassLimit } from "@/lib/membership";
 import { guardAiRequest } from "@/lib/ai-admission";
 import {
   SOURCE_TYPES,
@@ -112,6 +113,7 @@ async function guardedPost(request: Request) {
     .select("id, room_id, name, mime_type, size_bytes, source_type, status, created_at")
     .single();
 
+  if (isClassLimit(insertError)) return Response.json({ error: CLASS_LIMIT_WORDS }, { status: 403 });
   if (insertError) {
     console.error("Document record insert failed", { code: insertError.code });
     return Response.json({ error: "Saving the document record failed" }, { status: 500 });
