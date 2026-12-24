@@ -11,4 +11,4 @@ None of these stops the current stage.
 ## Useful, not needed
 
 - The phone recording and the reference clips from November. They were uploaded to an old session and are gone.
-- Generation credit. On 2026-12-22 Higgsfield had 0.8 credits, Magnific none, and the Kie key was rejected.
+- Generation credit. On 2026-12-22 Higgsfield had 0.8 credits and Magnific none. On 2026-12-24 Kie had 7.53.

@@ -1,5 +1,6 @@
 import type { Controls } from "./controls.ts";
 import type { Emotion } from "./emotions.ts";
+import type { Habit } from "./idle.ts";
 import type { BodyControls } from "./rig.ts";
 
 /** Sent only after the software that owns the result has saved it. */
@@ -43,6 +44,8 @@ export type CharacterState = {
   intensity: number;
   activity: "idle" | "reacting" | "thinking" | "speaking" | "lean" | "sleep";
   mood: Mood;
+  /** What he is up to while nobody asks anything of him. */
+  habit: Habit | null;
   streak: number;
   cosmetics: Cosmetics;
   placement: Placement;
@@ -57,11 +60,14 @@ export interface CharacterInterface {
   touch(input: TouchInput): void;
   look(target: { x: number; y: number } | null): void;
   thinking(on: boolean): void;
+  /** The student is reading, typing or answering. He keeps to breathing, blinking and looking. */
+  working(on: boolean): void;
   /** Shows an emotion directly. Rooms send events instead; this is for tests, story beats and tools. */
   feel(emotion: Emotion, intensity?: number): void;
   say(track: SpeechTrack): () => void;
   setCosmetics(cosmetics: Cosmetics): void;
-  setPlacement(placement: Placement): void;
+  /** `workSide` is where the student's work is, seen from the screen, so he knows where to peek. */
+  setPlacement(placement: Placement, workSide?: "left" | "right"): void;
   setMotion(level: MotionLevel): void;
   state(): CharacterState;
   /** Advances time and returns the pose an adapter applies. */

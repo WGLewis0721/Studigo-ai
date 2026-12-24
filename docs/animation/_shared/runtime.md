@@ -196,6 +196,7 @@ Added to the contract by the stage that builds them, not before:
 - `Emotion` gains `proud`, `surprised`, `attentive`, `encouraging` and `annoyed` (always playful, always ends in a smile). Stage 03.
 - `comeback` becomes surprised, then proud. `stall` becomes attentive, then encouraging. `hintOpened` becomes attentive. Stage 03.
 - `TouchInput` gains `part`: `head`, `belly`, `ear` or `tail`. The adapter finds the part, the package decides what it means. Stage 04.
+- `working(on)`: the student is reading, typing or answering, so he keeps to breathing, blinking and looking. `setPlacement` also takes the side the work is on, so he knows where to peek. Stage 02.
 - `listening(on)`: he attends while the student speaks. It carries no sound and no words. Stage 05.
 
 The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md). Stage 06.

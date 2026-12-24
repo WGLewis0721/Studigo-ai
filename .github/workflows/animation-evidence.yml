@@ -34,6 +34,9 @@ jobs:
         run: pnpm --filter @studigo/character exec tsx ../../scripts/character/timing.mjs > artifacts/timing.json
       - name: Hands that sink into him
         run: pnpm --filter @studigo/character exec tsx ../../scripts/character/contact.mjs | tee artifacts/contact.txt
+      - name: Three minutes of idling, three times
+        shell: bash
+        run: for seed in 3 7 12; do pnpm --filter @studigo/character exec tsx ../../scripts/character/idle.mjs $seed | tee artifacts/idle-$seed.txt; done
       - name: Work for one frame
         run: pnpm --filter @studigo/character exec tsx ../../scripts/character/speed.mjs | tee artifacts/speed.txt
       - if: always()
@@ -49,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness]
+        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness, idle-full, idle-dock]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

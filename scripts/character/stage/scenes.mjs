@@ -6,4 +6,10 @@ const face = (emotion) => ["front", "three"].map((shot) => ({
   name: `${emotion}-${shot}`, shot, seconds: 4.6, seed: SEED[emotion], stills: [1, 1.4, 2], steps: [{ at: 0.4, feel: [emotion] }],
 }));
 
-export const SCENES = Object.fromEntries(Object.keys(SEED).map((emotion) => [`face-${emotion}`, face(emotion)]));
+const idle = (shot, seconds) => [{ name: `idle-${shot}-${seconds}`, shot, seconds, seed: 3, w: 960, size: 540, steps: [] }];
+
+export const SCENES = {
+  ...Object.fromEntries(Object.keys(SEED).map((emotion) => [`face-${emotion}`, face(emotion)])),
+  "idle-full": idle("full", 30),
+  "idle-dock": idle("dock", 60),
+};

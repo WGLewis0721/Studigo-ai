@@ -4,6 +4,12 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | The light, eyes, lashes, brows, teeth and skin were rebuilt against the film's own frames | Side by side, the skin was too bright and smooth, he had 9 lashes where the film has about 35, and his pupils hid the amber | A closer match at the same cost per frame |
+| 2026-12-24 | Concern keeps a nearly level mouth | Turned right down, it read as his own sadness. The approved drawing is worried but kind | The blind reviewer not seeing worry |
+| 2026-12-24 | Single looks are drawn in the app's browser pane. Films and long tests stay on GitHub | A still takes seconds there and two minutes on GitHub | This computer running short of memory |
+| 2026-12-24 | The idle jump check measures how much of its speed a part gains in one frame, limit 60%. It replaces "8 times the median" | The old number came from a film that never rests. He does, so any quick move after a still moment failed it, although each one built up smoothly. The new check passed three runs and caught a snap planted on purpose | A clip that looks jumpy and still passes |
+| 2026-12-24 | Idle habits answer slower than reactions, the stretch at half speed | At reaction speed the stretch looked like alarm in the numbers: hands at 4.5 units a second | The clip feeling sluggish |
+| 2026-12-24 | William's Kie key is the reserve for making pictures. It works, with 7.53 credits | He offered it for when other tools run out | |
 | 2026-12-24 | This folder follows the [ICM](https://github.com/RinDig/icm-architect) layout: stages with checks, and one record for each performance | William asked for it. The old four documents mixed rules, history and status | |
 | 2026-12-24 | V2, the floating dock film, is the target for how he looks in the app | William: "How the animation should look in the app when done" | |
 | 2026-12-24 | The film decides identity. The blue-eyed sheets are history. The profile sheet still counts, because it matches the film | They describe a different design, and the brand README still called them authoritative | William choosing the older design |

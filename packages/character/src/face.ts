@@ -13,13 +13,15 @@ import { HEAD, type FaceData } from "./face-data.ts";
 export const EYE = { x: 0.1165, y: 1.233, z: 0.5015, radius: 0.1027, turn: (40 * Math.PI) / 180, iris: (35 * Math.PI) / 180 } as const;
 
 const WALL = [[0.02, 0.3], [0.035, 0.72], [0.03, 1.03]] as const;
-const LID_COLS = 33, UPPER_ROWS = 11, LOWER_ROWS = 7, LASHES = 9, LASH_SEG = 4;
+const LID_COLS = 33, UPPER_ROWS = 11, LOWER_ROWS = 7, LASHES = 30, LASH_SEG = 4;
 const LIP_ROWS = 4, BAG_ROWS = 9, BROW_COLS = 19, BROW_ROWS = 7, TOOTH_RING = 10, TOOTH_ROWS = 6, TONGUE_U = 13, TONGUE_V = 9;
 const BALL_U = 25, BALL_V = 21;
 const UPPER_TEETH = 15, LOWER_TEETH = 7;
+/** How dark the skin round the eyes gets. The lids start from the same tone, so a closed eye does not stand out. */
+const SOCKET = 0.24;
 
 type RGB = readonly [number, number, number];
-const INK: RGB = [0.13, 0.045, 0.03], BROW: RGB = [0.35, 0.19, 0.155], BAG: RGB = [0.2, 0.045, 0.045], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.8, 0.33, 0.31];
+const INK: RGB = [0.13, 0.045, 0.03], BROW: RGB = [0.3, 0.165, 0.13], BAG: RGB = [0.2, 0.045, 0.045], TOOTH: RGB = [0.97, 0.94, 0.88], TONGUE: RGB = [0.7, 0.27, 0.25];
 
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -102,8 +104,9 @@ export class FaceSolver {
     const lids = [data.rimL, data.rimR].map((rim, side) => {
       const t = rimTone(rim), f = side === 1;
       const upper = (_: number, r: number): RGB => {
-        const k = smooth(0.84, 1, r);
-        return [mix(t[0] * 0.985, INK[0], k), mix(t[1] * 0.93, INK[1], k), mix(t[2] * 0.9, INK[2], k)];
+        // the lid darkens towards the lashes, as it does in the film
+        const k = smooth(0.8, 1, r), dusk = (1 - SOCKET * 0.45) * (1 - 0.1 * smooth(0.3, 0.85, r));
+        return [mix(t[0] * 0.98 * dusk, INK[0], k), mix(t[1] * 0.9 * dusk ** 1.4, INK[1], k), mix(t[2] * 0.86 * dusk ** 1.4, INK[2], k)];
       };
       const lower = (_: number, r: number): RGB => {
         const k = smooth(0.72, 1, r);
@@ -129,7 +132,7 @@ export class FaceSolver {
     });
     for (let t = tri.length - 3; t >= 0; t -= 3) if (joins(t)) tri.splice(t, 3);
 
-    const brows = [0, 1].map((s) => sheet(BROW_COLS, BROW_ROWS, () => BROW, 0.05, s === 1));
+    const brows = [0, 1].map((s) => sheet(BROW_COLS, BROW_ROWS, () => BROW, 0.03, s === 1));
     const m = data.mid.length;
     const lipTone = (_: number, r: number): RGB => {
       const k = smooth(0, 0.75, r);
@@ -168,6 +171,15 @@ export class FaceSolver {
       this.colour[i * 3]! *= k;
       this.colour[i * 3 + 1]! *= k * warm;
       this.colour[i * 3 + 2]! *= k * warm;
+    }
+
+    // soft shadow in the socket, deepest under the brow and at the outer corner
+    for (let i = 0; i < n; i++) for (const side of [1, -1]) {
+      const [yaw, pitch, far] = this.toEye(...this.mapPoint(data.map[i * 3]!, data.map[i * 3 + 1]!, data.map[i * 3 + 2]!), side);
+      if (far > 1.9) continue;
+      const above = smooth(-0.35, 0.55, pitch), wide = Math.hypot(yaw - 0.1, (pitch - 0.1) * 1.1);
+      const k = SOCKET * (0.35 + 0.65 * above) * (1 - smooth(0.8, 1.5, wide)) * (1 - smooth(1.2, 1.9, far));
+      this.colour[i * 3]! *= 1 - k * 0.8; this.colour[i * 3 + 1]! *= 1 - k * 1.1; this.colour[i * 3 + 2]! *= 1 - k * 1.1;
     }
 
     // where the lid opening splits into an upper and a lower arc
@@ -331,7 +343,7 @@ export class FaceSolver {
       const n = list.length, s = (((i + 0.5) / n) * 2 - 1) * (low ? 0.5 : 0.82);
       const [la, le, lr] = this.lip(s, low), [, oe] = this.lip(s, !low), [na, ne] = this.lip(s + 0.05, low), gap = Math.abs(le - oe), slope = Math.atan2(ne - le, na - la);
       const k = Math.abs(i - (n - 1) / 2), fang = k === (low ? 3 : 4) ? 1.35 : 1, sign = low ? 1 : -1;
-      const width = (low ? 0.027 : 0.031) * (1 - 0.3 * Math.abs(s)), long = (low ? 0.027 * fang : Math.min(0.037 * fang, gap * 0.36)) * (1 - 0.25 * Math.abs(s)), show = low ? smooth(0.1, 0.2, gap) : smooth(0.012, 0.05, gap), sunk = low ? (1 - show) * 0.1 : 0, full = low ? smooth(0.03, 0.07, gap) : show;
+      const width = (low ? 0.029 : 0.035) * (1 - 0.3 * Math.abs(s)), long = (low ? 0.027 * fang : Math.min(0.043 * fang, gap * 0.38)) * (1 - 0.25 * Math.abs(s)), show = low ? smooth(0.17, 0.26, gap) : smooth(0.012, 0.05, gap), sunk = low ? (1 - show) * 0.1 : 0, full = low ? smooth(0.15, 0.2, gap) : show;
       for (let y = 0; y < TOOTH_ROWS; y++) for (let x = 0; x < TOOTH_RING; x++) {
         const t = Math.sin(((y / (TOOTH_ROWS - 1)) * Math.PI) / 2), th = (x / TOOTH_RING) * Math.PI * 2 * sign, w = width * full * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.1))), px = Math.cos(th) * w, py = sign * (-0.02 + t * (long + 0.02)) * full - sunk;
         this.put(part.start + y * TOOTH_RING + x, la * 0.985 + px * Math.cos(slope) - py * Math.sin(slope) * 0.5, le + py * Math.cos(slope) + px * Math.sin(slope), lr - (low ? 0.017 : 0.032) - Math.sin(th) * sign * w * 0.3 - (1 - show) * 0.05);
@@ -383,7 +395,7 @@ export class FaceSolver {
           const v = r / (LOWER_ROWS - 1), last = r === LOWER_ROWS - 1;
           this.fromEye(yaw, last ? low + 0.008 : mix(bottom, low, Math.min(1, v / 0.84)), last ? 1 : (1.03 + 0.026 * Math.sin(Math.PI * v)) * seat, side, P, (part.low.start + r * LID_COLS + j) * 3);
         }
-        const long = (0.045 + 0.1 * smooth(-0.7, 0.9, x)) * edge.lash[j]!, lift = mix(0.75, -0.75, smooth(0.1, 0.95, close));
+        const long = (0.045 + 0.08 * smooth(-0.7, 0.9, x)) * smooth(0.03, 0.2, t) * edge.lash[j]!, lift = mix(0.75, -0.75, smooth(0.1, 0.95, close));
         for (let r = 0; r < 3; r++) this.fromEye(yaw + r * 0.012 * smooth(0, 1, x), up + 0.004 + lift * long * r * 0.42, 1.036 * seat + long * r * 0.34, side, P, (part.lash.start + r * LID_COLS + j) * 3);
       }
       const at = (list: Float32Array, t: number) => {
@@ -391,9 +403,9 @@ export class FaceSolver {
         return mix(list[i]!, list[i + 1]!, x - i);
       };
       for (let k = 0; k < LASHES; k++) {
-        const t = mix(0.44, 0.95, k / (LASHES - 1)), size = (0.13 + 0.13 * smooth(0.45, 0.9, t)) * (k % 2 ? 0.82 : 1) * at(edge.lash, t), fan = 0.62 * (t - 0.42), lift = mix(1, -0.8, smooth(0.1, 0.95, close));
+        const t = mix(0.24, 0.965, k / (LASHES - 1)), size = (0.05 + 0.26 * smooth(0.2, 0.75, t)) * [1, 0.8, 0.93, 0.74][k % 4]! * at(edge.lash, t), fan = 0.75 * (t - 0.36), lift = mix(1, -0.8, smooth(0.1, 0.95, close));
         for (let r = 0; r < LASH_SEG; r++) {
-          const f = r / (LASH_SEG - 1), wide = 0.036 * (1 - Math.pow(f, 1.5)) + 0.002;
+          const f = r / (LASH_SEG - 1), wide = 0.021 * (1 - Math.pow(f, 1.6)) + 0.002;
           for (let w = 0; w < 3; w++) this.fromEye(at(edge.alpha, t) + (w - 1) * wide + fan * f, at(edge.up, t) + size * lift * (0.35 * f + 0.65 * f * f) + 0.004, 1.034 + size * f * (0.95 - 0.35 * f) + (w === 1 ? 0.012 * (1 - f) : 0), side, P, (part.spikes.start + (k * LASH_SEG + r) * 3 + w) * 3);
         }
       }
@@ -450,11 +462,11 @@ export class FaceSolver {
       };
       for (let j = 0; j < BROW_COLS; j++) {
         const t = j / (BROW_COLS - 1), [a, e] = line(t), [a1, e1] = line(Math.min(1, t + 0.02)), [a0, e0] = line(Math.max(0, t - 0.02));
-        const tx = a1 - a0, ty = e1 - e0, tl = Math.hypot(tx, ty) || 1, half = 0.05 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.13)) ** 2)) * (1 - 0.5 * t) * Math.sqrt(1 - t ** 5);
+        const tx = a1 - a0, ty = e1 - e0, tl = Math.hypot(tx, ty) || 1, half = 0.05 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t / 0.2)) ** 2)) * (1 - 0.5 * t) * Math.sqrt(1 - t ** 5);
         for (let r = 0; r < BROW_ROWS; r++) {
           const w = (r / (BROW_ROWS - 1)) * 2 - 1, v = (part.start + r * BROW_COLS + j) * 3;
           this.onSkin(side * (a - (ty / tl) * w * half), e + (tx / tl) * w * half, o, (q * BROW_ROWS + r) * BROW_COLS + j);
-          const high = -0.002 + 0.0125 * Math.sqrt(Math.max(0, 1 - w * w)) * Math.min(1, half / 0.02);
+          const high = -0.002 + 0.0085 * Math.sqrt(Math.max(0, 1 - w * w)) * Math.min(1, half / 0.02);
           for (let k = 0; k < 3; k++) P[v + k] = o[k]! + o[3 + k]! * high;
         }
       }

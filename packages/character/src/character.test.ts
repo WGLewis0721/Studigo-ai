@@ -141,7 +141,9 @@ test("frame rate does not change the performance", () => {
 
 test("he falls asleep when left alone and wakes at a touch", () => {
   const c = new Character();
-  run(c, 80, 20);
+  run(c, 170, 20);
+  assert.notEqual(c.state().activity, "sleep");
+  run(c, 20, 20);
   assert.equal(c.state().activity, "sleep");
   c.touch({ kind: "poke", x: 0, y: 0 });
   assert.equal(c.state().activity, "reacting");

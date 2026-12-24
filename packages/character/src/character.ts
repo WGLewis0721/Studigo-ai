@@ -2,6 +2,7 @@ import type { AchievementEvent, CharacterInterface, CharacterPose, CharacterStat
 import { CONTROLS, neutral } from "./controls.ts";
 import { EMOTIONS, MOOD, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
+import { HABITS, HabitPicker, IDLE, mirrored, type Habit } from "./idle.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
 import { BODY, bodyNeutral } from "./rig.ts";
 
@@ -10,8 +11,10 @@ const FACE = new Set<string>(CONTROLS);
 /** Channels that carry him through space. Calm motion shrinks these and leaves the face alone. */
 const LARGE = /^(root|hips|stretch|foot|toe|hand|elbow|wrist|chest|belly|shiver|wag|tail)/;
 
-const SLEEP_AFTER = 75;
-const BLINK = { close: 0.075, hold: 0.045, open: 0.16 };
+/** The film uses both: a quick one, and a slow one when nothing is happening. */
+const BLINK = { quick: { close: 0.075, hold: 0.045, open: 0.16 }, slow: { close: 0.12, hold: 0.06, open: 0.22 } };
+/** Habits that work towards either side. The others follow his tail, which has only one. */
+const EITHER_SIDE = new Set<Habit>(["ear", "paw", "sniff", "heels", "wiggle"]);
 
 /** Mouth shape of each speech sound, as controls. */
 const VISEMES: Record<Viseme, Pose> = {
@@ -62,6 +65,16 @@ export class Character implements CharacterInterface {
   private readonly dart = { x: 0, y: 0, next: 1.4 };
   private blinkAt = 1.1;
   private blinkTwice = false;
+  private blinkKind: keyof typeof BLINK = "quick";
+  private readonly picker: HabitPicker;
+  private habit: Habit | null = null;
+  private habitEnds = 0;
+  private nextHabit: number = IDLE.habitsFrom;
+  private leaned = false;
+  private isWorking = false;
+  private workSide: "left" | "right" = "left";
+  private readonly stance = spring(0.5, 0.9);
+  private nextStance = 3;
   private wagPhase = 0;
   private speech: SpeechTrack | null = null;
   private readonly voice = new Map<Channel, Spring>(SPOKEN.map((c) => [c, spring(9, 0.85)]));
@@ -71,6 +84,7 @@ export class Character implements CharacterInterface {
 
   constructor(options: CharacterOptions = {}) {
     this.rand = random(options.seed ?? 7);
+    this.picker = new HabitPicker(random((options.seed ?? 7) * 31 + 5));
     this.motion = options.motion ?? "full";
     this.placement = options.placement ?? "window";
     this.cosmetics = { ...options.cosmetics };
@@ -82,7 +96,7 @@ export class Character implements CharacterInterface {
 
   event(event: LearningEvent | AchievementEvent | GameEvent) {
     if (this.gone) return;
-    this.lastActive = this.t;
+    this.active();
     switch (event.name) {
       case "correct": case "correctFast": case "cardGood": case "gameHit": {
         this.streak += 1;
@@ -108,7 +122,7 @@ export class Character implements CharacterInterface {
 
   touch(input: TouchInput) {
     if (this.gone) return;
-    this.lastActive = this.t;
+    this.active();
     if (input.kind === "release") { this.lookAt = null; this.pets = 0; if (this.activity === "reacting" && this.emotion === "contentment") this.endsAt = Math.min(this.endsAt, this.t + 0.5); return; }
     if (input.kind === "drag") {
       this.lookAt = { x: clamp(this.lookX.target + input.dx, -1, 1), y: clamp(this.lookY.target + input.dy, -1, 1) };
@@ -131,13 +145,13 @@ export class Character implements CharacterInterface {
 
   look(target: { x: number; y: number } | null) {
     this.lookAt = target ? { x: clamp(target.x, -1, 1), y: clamp(target.y, -1, 1) } : null;
-    if (target) this.lastActive = this.t;
+    if (target) { this.active(); if (this.habit) this.settle(); }
   }
 
   thinking(on: boolean) {
     if (on === this.isThinking) return;
     this.isThinking = on;
-    this.lastActive = this.t;
+    this.active();
     if (on) this.play("thoughtfulness", 0.9);
     else if (this.emotion === "thoughtfulness") this.endsAt = this.t;
   }
@@ -147,14 +161,22 @@ export class Character implements CharacterInterface {
     this.play(emotion, intensity);
   }
 
+  working(on: boolean) {
+    if (on === this.isWorking) return;
+    this.isWorking = on;
+    this.active();
+    if (this.habit) this.settle();
+  }
+
   say(track: SpeechTrack) {
     this.speech = track;
-    this.lastActive = this.t;
+    this.active();
+    if (this.habit) this.settle();
     return () => { if (this.speech === track) this.speech = null; };
   }
 
   setCosmetics(cosmetics: Cosmetics) { this.cosmetics = { ...cosmetics }; }
-  setPlacement(placement: Placement) { this.placement = placement; }
+  setPlacement(placement: Placement, workSide: "left" | "right" = this.workSide) { this.placement = placement; this.workSide = workSide; }
   setMotion(level: MotionLevel) {
     if (level === this.motion) return;
     this.motion = level;
@@ -162,7 +184,7 @@ export class Character implements CharacterInterface {
   }
 
   state(): CharacterState {
-    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
+    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), habit: this.habit, streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
   }
 
   dispose() { this.gone = true; this.pending = []; this.speech = null; }
@@ -178,8 +200,8 @@ export class Character implements CharacterInterface {
         else if (this.isThinking) this.play("thoughtfulness", 0.9);
         else this.settle();
       }
-      if (this.activity === "idle" && this.t - this.lastActive > SLEEP_AFTER && !this.speech) this.play("sleepy", 1);
-      this.spark += ((this.t - this.lastActive > SLEEP_AFTER ? 0 : 2) - this.spark) * (1 - Math.pow(0.5, step / 90));
+      if (this.activity === "idle" && !this.speech) this.pass();
+      this.spark += ((this.t - this.lastActive > IDLE.sleepAt ? 0 : 2) - this.spark) * (1 - Math.pow(0.5, step / 90));
       this.pending = this.pending.filter((p) => {
         if (p.at > this.t) return true;
         const s = this.s.get(p.channel)!, r = response(p.channel);
@@ -193,13 +215,40 @@ export class Character implements CharacterInterface {
     return this.compose(step);
   }
 
+  // --- passing the time ---------------------------------------------------------------
+
+  private active() { this.lastActive = this.t; this.leaned = false; this.nextHabit = this.t + IDLE.habitsFrom + this.rand() * 2; }
+
+  private pass() {
+    const quiet = this.t - this.lastActive;
+    if (this.habit) { if (this.t >= this.habitEnds) this.settle(); return; }
+    if (quiet > IDLE.sleepAt) return this.play("sleepy", 1);
+    if (quiet > IDLE.leanAt && !this.leaned) { this.leaned = true; this.nextHabit = this.t + IDLE.gap[0]; return this.play("happiness", 0.4, "lean"); }
+    if (this.t < this.nextHabit || this.isWorking || this.motion === "still") return;
+    const habit = this.picker.next(this.motion === "calm"), { beats, hold, pace } = HABITS[habit];
+    const flip = habit === "peek" ? this.workSide === "left" : EITHER_SIDE.has(habit) && this.rand() < 0.5;
+    this.habit = habit; this.habitEnds = this.t + hold;
+    this.nextHabit = this.habitEnds + IDLE.gap[0] + this.rand() * (IDLE.gap[1] - IDLE.gap[0]) - hold / 2;
+    this.dart.next = this.habitEnds; this.lookX.target = 0; this.lookY.target = 0;
+    let pose: Pose = {}, turn = 0;
+    this.pending = [];
+    for (const beat of beats) {
+      pose = { ...pose, ...(flip ? mirrored(beat.pose) : beat.pose) };
+      turn = Math.max(turn, Math.abs(pose.headY ?? 0));
+      this.schedule({ ...MOOD[this.mood()], ...pose }, beat.at, pace);
+    }
+    this.aim = { ...MOOD[this.mood()], ...pose };
+    // a big look round gets a blink on the way
+    if (turn > 0.25) this.blinkAt = this.t + 0.12;
+  }
+
   // --- choosing a performance -------------------------------------------------------
 
   private then: { emotion: Emotion; intensity: number; gesture?: Gesture } | null = null;
 
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, then?: { emotion: Emotion; intensity: number; after: number }) {
     const { beats, hold } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
-    this.emotion = emotion; this.intensity = power;
+    this.emotion = emotion; this.intensity = power; this.habit = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
     this.then = then ? { emotion: then.emotion, intensity: then.intensity } : null;
@@ -220,7 +269,7 @@ export class Character implements CharacterInterface {
   }
 
   private settle(now = false) {
-    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.then = null;
+    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.then = null; this.habit = null;
     this.pending = [];
     this.aimAt(MOOD[this.mood()], now);
   }
@@ -245,7 +294,7 @@ export class Character implements CharacterInterface {
   /** Mistakes never lower his mood. Only good moments move it, and time brings it back to steady. */
   private cheer(by: number) { this.spark = clamp(this.spark + by, 1, 4); }
   private mood() { return this.spark >= 2.6 ? "bright" : this.spark >= 1.4 ? "steady" : "cozy"; }
-  private blink(now = false) { this.blinkAt = now ? this.t : this.t + 1.8 + this.rand() * 3.4; }
+  private blink(now = false) { this.blinkAt = now ? this.t : this.t + 1.8 + this.rand() * 3.4; this.blinkKind = !now && this.activity === "idle" && this.rand() < 0.3 ? "slow" : "quick"; }
 
   // --- layers that never stop -------------------------------------------------------
 
@@ -271,8 +320,9 @@ export class Character implements CharacterInterface {
     else if (t > this.dart.next) {
       const idle = this.activity === "idle";
       this.dart.next = t + 0.7 + this.rand() * (idle ? 2.4 : 1.1);
-      const wide = idle && this.rand() < 0.35 ? 0.5 : 0.07;
+      const wide = idle && !this.isWorking && this.rand() < 0.35 ? 0.5 : 0.07, before = this.lookX.target;
       this.lookX.target = (this.rand() * 2 - 1) * wide; this.lookY.target = (this.rand() * 2 - 1) * wide * 0.5;
+      if (Math.abs(this.lookX.target - before) > 0.35) this.blink(true);
     }
     if (still) { this.lookX.x = this.lookX.target; this.lookY.x = this.lookY.target; } else { advance(this.lookX, dt); advance(this.lookY, dt); }
     const lead = awake * (this.lookAt ? 1 : 0.8);
@@ -290,6 +340,11 @@ export class Character implements CharacterInterface {
       face.lidUpL += n(13, 0.025); face.lidUpR += n(13.2, 0.025); face.mouthX += n(14, 0.05); face.jaw += n(15, 0.03) * smooth(0.05, 0.3, face.jaw);
       body.headX += n(16, 0.016); body.headY += n(17, 0.024); body.headZ += n(18, 0.022); body.chestZ += n(19, 0.012); body.hipsX += n(20, 0.006); body.hipsRoll += n(20, 0.012);
       body.handLy += n(21, 0.008); body.handRy += n(22, 0.008); body.finTopL += n(23, 0.03); body.finTopR += n(24, 0.03); body.finMidL += n(25, 0.03); body.finMidR += n(26, 0.03);
+      // his weight never sits on both feet for long
+      if (t > this.nextStance) { this.nextStance = t + 5 + this.rand() * 5; this.stance.target = (this.stance.target > 0 ? -1 : 1) * (0.5 + this.rand() * 0.5); }
+      advance(this.stance, dt);
+      const on = this.stance.x * life * awake;
+      body.hipsX += on * 0.02; body.hipsRoll += on * 0.035; body.chestZ -= on * 0.032; body.headZ -= on * 0.012; body.handLy += on * 0.006; body.handRy -= on * 0.006;
       const breath = Math.sin(t * Math.PI * 2 * (awake ? 0.27 : 0.17)) * (awake ? 0.024 : 0.036) * life;
       body.breath += breath; body.handLy += breath * 0.25; body.handRy += breath * 0.25; face.nose += breath * 2;
 
@@ -318,9 +373,9 @@ export class Character implements CharacterInterface {
     }
 
     if (awake && !still && t >= this.blinkAt) {
-      const k = t - this.blinkAt, end = BLINK.close + BLINK.hold + BLINK.open;
+      const k = t - this.blinkAt, blink = BLINK[this.blinkKind], end = blink.close + blink.hold + blink.open;
       if (k > end) { if (!this.blinkTwice && this.rand() < 0.16) { this.blinkTwice = true; this.blinkAt = t + 0.06; } else { this.blinkTwice = false; this.blink(); } }
-      const shut = k < BLINK.close ? smooth(0, BLINK.close, k) : 1 - smooth(BLINK.close + BLINK.hold, end, k), late = k - 0.004 < BLINK.close ? smooth(0, BLINK.close, k - 0.004) : 1 - smooth(BLINK.close + BLINK.hold, end, k - 0.004);
+      const shut = k < blink.close ? smooth(0, blink.close, k) : 1 - smooth(blink.close + blink.hold, end, k), late = k - 0.004 < blink.close ? smooth(0, blink.close, k - 0.004) : 1 - smooth(blink.close + blink.hold, end, k - 0.004);
       face.lidUpL += (1 - face.lidUpL) * shut; face.lidUpR += (1 - face.lidUpR) * late;
       face.browMidL -= shut * 0.09; face.browMidR -= late * 0.09; face.cheekL += shut * 0.06; face.cheekR += late * 0.06;
     }

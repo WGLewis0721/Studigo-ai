@@ -23,7 +23,8 @@ const LIGHT = /* glsl */ `
 precision highp float;
 const vec3 KEY = vec3(0.3906, 0.6510, 0.6510), RIM = vec3(-0.5548, 0.4623, -0.6934);
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
-vec3 display(vec3 c) { c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+/** Bright skin rolls off instead of clipping, which keeps it orange rather than pink. */
+vec3 display(vec3 c) { vec3 over = max(c - 0.62, 0.0); c = clamp(min(c, 0.62) + 0.36 * (1.0 - exp(-over / 0.36)), 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 /** Soft clay light: wrapped key, warm bounce, a red edge where light passes through skin, and a rim. */
 vec3 lit(vec3 colour, vec3 n, vec3 v, float sky, float soft, float shine, float tight) {
   float nl = dot(n, KEY), wrap = 0.35 * soft, d = max(0.0, (nl + wrap) / (1.0 + wrap));
@@ -31,9 +32,26 @@ vec3 lit(vec3 colour, vec3 n, vec3 v, float sky, float soft, float shine, float 
   float edge = max(0.0, 1.0 - abs(nl + 0.05) / 0.45) * soft;
   float spec = shine * pow(max(0.0, dot(n, normalize(KEY + v))), tight);
   float rim = pow(1.0 - max(0.0, dot(n, v)), 3.2) * max(0.0, dot(n, RIM) * 0.6 + 0.4) * 0.28 * sky;
-  vec3 ambient = mix(vec3(0.34, 0.2, 0.14), vec3(0.62, 0.56, 0.55), 0.5 + 0.5 * n.y) * sky;
-  vec3 c = colour * (ambient + vec3(1.02, 0.9486, 0.8568) * d * (0.6 + 0.4 * sky) + edge * vec3(0.16, 0.035, 0.0)) + spec + rim * vec3(1.0, 0.86, 0.7) * (colour * 0.7 + 0.3);
+  vec3 ambient = mix(vec3(0.2, 0.1, 0.055), vec3(0.4, 0.345, 0.3), 0.5 + 0.5 * n.y) * sky;
+  vec3 c = colour * (ambient + vec3(1.06, 0.965, 0.83) * d * (0.6 + 0.4 * sky) + edge * vec3(0.16, 0.035, 0.0)) + spec + rim * vec3(1.0, 0.86, 0.7) * (colour * 0.7 + 0.3);
   return vec3(c.r * 0.95, c.g * 0.96 + c.r * 0.045, c.b * 0.96 + c.r * 0.02);
+}`;
+
+/** Fine bumps in the skin, like the film's. They fade out before they could shimmer at small sizes. */
+const PORES = /* glsl */ `
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float bumps(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+vec3 pores(vec3 n, vec3 at, vec3 world) {
+  vec3 p = at * 230.0, dx = dFdx(world), dy = dFdy(world);
+  float near = 1.0 - smoothstep(0.3, 0.75, length(fwidth(p)));
+  if (near <= 0.0) return n;
+  float h = bumps(p) * 0.00036 * near, hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
+  return normalize(abs(det) * n - sign(det) * (hx * r1 + hy * r2));
 }`;
 
 const BODY_VS = /* glsl */ `#version 300 es
@@ -70,24 +88,25 @@ const FACE_VS = /* glsl */ `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec3 colour; layout(location=3) in vec3 finish;
 uniform mat4 camera; uniform vec4 head[3]; uniform vec3 eye;
-out vec3 vNormal, vWorld, vColour; out vec2 vFinish;
+out vec3 vNormal, vWorld, vColour, vLocal; out vec2 vFinish;
 void main() {
   vec4 p = vec4(position, 1.0);
   vWorld = vec3(dot(head[0], p), dot(head[1], p), dot(head[2], p));
   vNormal = vec3(dot(head[0].xyz, normal), dot(head[1].xyz, normal), dot(head[2].xyz, normal));
-  vColour = colour; vFinish = finish.xy;
+  vColour = colour; vFinish = finish.xy; vLocal = position;
   gl_Position = camera * vec4(vWorld, 1.0);
   vec4 nearer = camera * vec4(vWorld + normalize(eye - vWorld) * finish.z, 1.0);
   gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 }`;
 const FACE_FS = /* glsl */ `#version 300 es
-${LIGHT}
-in vec3 vNormal, vWorld, vColour; in vec2 vFinish;
+${LIGHT}${PORES}
+in vec3 vNormal, vWorld, vColour, vLocal; in vec2 vFinish;
 uniform vec3 eye;
 out vec4 frag;
 void main() {
   vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal), v = normalize(eye - vWorld), colour = linear(max(vColour, 0.0));
   float g = vFinish.x, wet = step(0.02, g), inside = max(0.0, -g);
+  if (abs(g) < 0.01) n = pores(n, vLocal, vWorld);
   vec3 c = lit(colour, n, v, vFinish.y, mix(1.0, 0.35, wet), mix(0.12, 0.1 + g * 0.5, wet), mix(24.0, 30.0 + g * 50.0, wet));
   frag = vec4(display(mix(c, colour * 0.55, inside)), 1.0);
 }`;
@@ -115,15 +134,15 @@ float spot(vec3 n, vec3 r, vec2 at, float size) {
 void main() {
   vec3 n = normalize(vLocal - centre), v = normalize(local(normalize(eye - vWorld)));
   float across = min(1.0, dot(n, gaze)), angle = acos(across), ring = angle / ${EYE.iris.toFixed(4)}, soft = max(fwidth(ring), 0.012);
-  float height = dot(n, normalize(vec3(0.0, 1.0, 0.0) - gaze.y * gaze)) / max(1e-4, sin(angle)), hole = 0.62 * (1.0 + 0.16 * pupil);
-  vec3 iris = mix(linear(vec3(0.33, 0.15, 0.055)), linear(vec3(0.86, 0.47, 0.12)), (1.0 - smoothstep(-1.0, 0.55, height)) * smoothstep(hole - 0.02, 0.9, ring) * 0.95);
-  vec3 c = mix(linear(vec3(0.028, 0.016, 0.014)), iris, smoothstep(hole - 0.03, hole + 0.05, ring));
+  float height = dot(n, normalize(vec3(0.0, 1.0, 0.0) - gaze.y * gaze)) / max(1e-4, sin(angle)), hole = 0.6 * (1.0 + 0.14 * pupil);
+  vec3 iris = mix(linear(vec3(0.56, 0.28, 0.08)), linear(vec3(0.95, 0.6, 0.19)), (1.0 - smoothstep(-1.0, 0.9, height)) * smoothstep(hole - 0.02, 0.88, ring));
+  vec3 c = mix(mix(linear(vec3(0.05, 0.035, 0.04)), linear(vec3(0.25, 0.25, 0.29)), smoothstep(-0.7, 1.0, height) * smoothstep(0.0, hole, ring)), iris, smoothstep(hole - 0.03, hole + 0.05, ring));
   c = mix(c, linear(vec3(0.12, 0.05, 0.03)), smoothstep(0.86, 0.97, ring));
-  c = mix(c, linear(vec3(0.93, 0.92, 0.9)), smoothstep(1.0 - soft - 0.02, 1.0 + soft + 0.02, ring));
+  c = mix(c, linear(vec3(1.0, 0.985, 0.96)), smoothstep(1.0 - soft - 0.02, 1.0 + soft + 0.02, ring));
   vec3 key = normalize(local(KEY));
-  c *= (0.42 + 0.62 * max(0.0, dot(n, key) * 0.5 + 0.5)) * vec3(vShade, vShade * (0.93 + 0.07 * vShade), vShade * (0.9 + 0.1 * vShade));
+  c *= (0.55 + 0.6 * max(0.0, dot(n, key) * 0.5 + 0.5)) * vec3(vShade, vShade * (0.93 + 0.07 * vShade), vShade * (0.9 + 0.1 * vShade));
   vec3 r = normalize(v * 0.45 + gaze * 0.55);
-  float big = spot(n, r, vec2(0.07, 0.3), 0.13), small = spot(n, r, vec2(-0.2, -0.28), 0.055) * 0.45;
+  float big = spot(n, r, vec2(0.05, 0.22), 0.1), small = spot(n, r, vec2(-0.17, -0.25), 0.05) * 0.3;
   frag = vec4(display(mix(c, vec3(0.55 + 0.45 * vShade), big) + small * 0.5), 1.0);
 }`;
 const GROUND_VS = /* glsl */ `#version 300 es
