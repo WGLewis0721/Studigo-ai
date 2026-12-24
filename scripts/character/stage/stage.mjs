@@ -1,4 +1,4 @@
-import { Character, CharacterView, bodyImage } from "/src/index.ts";
+import { Character, CharacterView, VoicePlayer, bodyImage } from "/src/index.ts";
 
 const canvas = document.getElementById("c"), nav = document.querySelector("nav");
 const get = async (url) => (await fetch(url)).arrayBuffer();
@@ -26,15 +26,41 @@ function pixels() {
   return p;
 }
 
+/** Collects his voice on the film's own clock, so sound and picture line up however slowly the frames are drawn. */
+function recorder(clock) {
+  const rate = 44100, made = [], decode = new OfflineAudioContext(1, 1, rate);
+  let last = Promise.resolve();
+  return {
+    settled: () => last.then(() => new Promise((r) => setTimeout(r, 0))),
+    speaker: { now: () => clock.t, lag: () => 0, play: (sound) => (last = (async () => {
+      let { samples, rate: from } = sound;
+      if (sound.url) { samples = (await decode.decodeAudioData(await get(sound.url))).getChannelData(0); from = rate; }
+      const one = { at: clock.t, samples, from, until: Infinity };
+      made.push(one);
+      return { startedAt: one.at, stop: () => { one.until = Math.min(one.until, clock.t); } };
+    })()) },
+    mix(seconds) {
+      const out = new Float32Array(Math.ceil(seconds * rate));
+      for (const { at, samples, from, until } of made) for (let i = 0, n = Math.floor((samples.length / from) * rate); i < n; i++) {
+        const k = Math.round(at * rate) + i, p = (i * from) / rate, j = Math.floor(p), fade = Math.min(1, Math.max(0, 1 - (k / rate - until) / 0.05));
+        if (k < out.length) out[k] += (samples[j] + ((samples[j + 1] ?? 0) - samples[j]) * (p - j)) * fade;
+      }
+      return { rate, data: new Uint8Array(out.buffer) };
+    },
+  };
+}
+
 /** Records a performance frame by frame, so the clip does not depend on how fast this machine is. */
-export async function record(name, { shot = "front", seconds = 3.4, act, seed = 3, w = 1440, h = w, size: s = 720, fps = 30, stills = [], options = {} }) {
+export async function record(name, { shot = "front", seconds = 3.4, act, seed = 3, w = 1440, h = w, size: s = 720, fps = 30, stills = [], sound = false, options = {} }) {
   size(w, h);
   const c = new Character({ seed, ...options });
   for (let i = 0; i < 60; i++) c.update(1 / 60);
   const q = `name=${name}&w=${w}&h=${h}&fps=${fps}&size=${s}`, wanted = [...stills];
+  const clock = { t: 0 }, tape = sound ? recorder(clock) : null, player = tape && new VoicePlayer(tape.speaker, "/asset/voice");
   for (let f = 0; f < seconds * fps; f++) {
     const t = f / fps;
     act(c, t, f);
+    if (tape) { clock.t = t; player.follow(c); await tape.settled(); }
     c.update(1 / fps / 2);
     view.draw(c.update(1 / fps / 2), SHOTS[shot], w, h, 1 / fps);
     const p = pixels();
@@ -44,6 +70,7 @@ export async function record(name, { shot = "front", seconds = 3.4, act, seed = 
       await fetch(`/still?name=${name}-${at.toFixed(2)}.png`, { method: "POST", body: blob });
     }
   }
+  if (tape) { const { rate, data } = tape.mix(seconds); await fetch(`/sound?name=${name}&rate=${rate}`, { method: "POST", body: data }); }
   await fetch(`/end?name=${name}`, { method: "POST" });
 }
 

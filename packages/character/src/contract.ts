@@ -1,3 +1,4 @@
+import type { ChirpId } from "./chirps.ts";
 import type { Controls } from "./controls.ts";
 import type { Emotion } from "./emotions.ts";
 import type { Habit } from "./idle.ts";
@@ -44,12 +45,14 @@ export type Mood = "bright" | "steady" | "cozy";
 export type CharacterState = {
   emotion: Emotion;
   intensity: number;
-  activity: "idle" | "reacting" | "thinking" | "speaking" | "lean" | "sleep";
+  activity: "idle" | "reacting" | "thinking" | "speaking" | "listening" | "lean" | "sleep";
   mood: Mood;
   /** What he is up to while nobody asks anything of him. */
   habit: Habit | null;
   /** What he would say with this reaction. The app decides whether speech is on. */
   line: { id: LineId; text: string } | null;
+  /** The latest thing he wants to be heard. `n` goes up by one each time. An adapter with sound on plays the recording of `line`, or else `chirp`. */
+  voice: { n: number; line: LineId | null; chirp: ChirpId | null };
   streak: number;
   cosmetics: Cosmetics;
   placement: Placement;
@@ -66,6 +69,8 @@ export interface CharacterInterface {
   thinking(on: boolean): void;
   /** The student is reading, typing or answering. He keeps to breathing, blinking and looking. */
   working(on: boolean): void;
+  /** The student is speaking. He goes quiet, keeps still and looks at them. He is told, and never hears the microphone. */
+  listening(on: boolean): void;
   /** Shows an emotion directly. Rooms send events instead; this is for tests, story beats and tools. */
   feel(emotion: Emotion, intensity?: number): void;
   say(track: SpeechTrack): () => void;

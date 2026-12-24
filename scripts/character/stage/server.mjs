@@ -10,10 +10,10 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../..");
 const port = Number(process.argv[2] ?? 4178), out = path.resolve(process.argv[3] ?? "character-stage");
-const folders = { "/src/": path.join(root, "packages/character/src"), "/asset/": path.join(root, "apps/web/public/mascot/character"), "/voice/": path.join(root, "apps/web/public/mascot/voice"), "/": here };
+const folders = { "/src/": path.join(root, "packages/character/src"), "/asset/": path.join(root, "apps/web/public/mascot/character"), "/": here };
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".ts": "text/javascript", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".mp3": "audio/mpeg", ".json": "application/json" };
 fs.mkdirSync(out, { recursive: true });
-const clips = new Map();
+const clips = new Map(), sounds = new Map();
 
 http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost"), q = url.searchParams, name = (q.get("name") ?? "").replace(/[^\w.-]/g, "");
@@ -32,11 +32,20 @@ http.createServer((req, res) => {
         }
         return clip.stdin.write(data) ? done(200) : clip.stdin.once("drain", () => done(200));
       }
+      if (url.pathname === "/sound") { sounds.set(name, { data, rate: Number(q.get("rate")) }); return done(200); }
       if (url.pathname === "/end") {
         const clip = clips.get(name);
         clips.delete(name);
         if (!clip) return done(404);
-        clip.on("close", (code) => done(code ? 500 : 200));
+        clip.on("close", (code) => {
+          const sound = sounds.get(name), film = path.join(out, `${name}.mp4`), silent = path.join(out, `${name}.silent.mp4`);
+          sounds.delete(name);
+          if (code || !sound) return done(code ? 500 : 200);
+          fs.renameSync(film, silent);
+          const mix = spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silent, "-f", "f32le", "-ar", String(sound.rate), "-ac", "1", "-i", "-", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", film], { stdio: ["pipe", "inherit", "inherit"] });
+          mix.on("close", (bad) => { fs.rmSync(silent, { force: true }); done(bad ? 500 : 200); });
+          mix.stdin.end(sound.data);
+        });
         return clip.stdin.end();
       }
       if (url.pathname === "/log") { console.log(data.toString()); return done(200); }

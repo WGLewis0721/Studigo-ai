@@ -84,8 +84,9 @@ test("he was not asleep", () => {
   assert.equal(c.state().activity, "sleep");
   poke(c);
   assert.equal(c.state().emotion, "surprised");
-  assert.match(c.state().line!.text, /awake|resting/);
+  assert.equal(c.state().line, null, "first the gasp");
   run(c, 1.3);
+  assert.match(c.state().line!.text, /awake|resting/);
   assert.equal(c.state().emotion, "happiness");
 });
 
@@ -107,7 +108,7 @@ test("three misses in a row and he stays close", () => {
 
 test("common lines are rare, and big ones are not", () => {
   let spoken = 0;
-  for (let seed = 1; seed <= 90; seed++) { const c = new Character({ seed }); c.event({ name: "correct" }); if (c.state().line) spoken++; c.event({ name: "comeback" }); assert.ok(c.state().line); }
+  for (let seed = 1; seed <= 90; seed++) { const c = new Character({ seed }); c.event({ name: "correct" }); if (c.state().line) spoken++; c.event({ name: "comeback" }); run(c, 0.8); assert.ok(c.state().line); }
   assert.ok(spoken > 12 && spoken < 50, `${spoken} of 90`);
 });
 

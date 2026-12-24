@@ -26,6 +26,11 @@ Newest first. One line for each real choice: what, why, and what would change it
 | 2026-12-24 | "Annoyed" is only ever playful, and only from being poked | He needs attitude, and a student must never feel they upset him | |
 | 2026-12-24 | The film's "Level 5, 420 XP" is not built | Growth comes from proof of learning, never points | |
 | 2026-12-24 | Live Coach answers move his mouth to the read-aloud voice the app has. Only his own lines are in Benji's voice | Free, and works now. Benji for live answers costs money for each reply and needs a production key | William wanting to pay for it |
+| 2026-12-24 | He says aloud only the eleven lines Benji recorded. Everywhere else he chirps, and the words show as text | A second voice would break the character, and the voice library that could make more has 0.11 credits left. The brief already wants chirps more often than words | More Benji recordings |
+| 2026-12-24 | Chirps are worked out in code, not recorded | Free, the same on every platform, and never twice the same | They sound cheap next to the recorded lines |
+| 2026-12-24 | While a student speaks he is told so, goes silent and keeps still. He never gets the microphone | He must not talk over a child, and his sounds must not end up in their answer | |
+| 2026-12-24 | "Annoyed" is hands on hips and a hard side stare. "Sleepy" starts with a yawn. "Surprised" pulls his hands in | A blind reviewer read the first versions as coy, content and plain joy | The second blind test |
+| 2026-12-24 | Every part of him has a top speed | A change of mind halfway through a big move could jump a third of the way in one frame | |
 | 2026-12-24 | Rendering and tests run on GitHub Actions | William works on this computer, and it has little free memory | |
 | 2026-12-22 | V1 frames are the identity reference. `support.webp` stands in for concern | The film has no worried moment, and that drawing is approved and live | |
 | 2026-12-22 | One 3D character, one shared behaviour package, a thin adapter for each platform. No Rive | [Runtime](../_shared/runtime.md) | The face gate failing on this model, or real devices under 30 frames a second |

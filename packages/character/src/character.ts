@@ -1,9 +1,10 @@
 import type { AchievementEvent, BodyPart, CharacterInterface, CharacterPose, CharacterState, Cosmetics, GameEvent, LearningEvent, MotionLevel, Placement, SpeechTrack, TouchInput, Viseme } from "./contract.ts";
 import { CONTROLS, neutral } from "./controls.ts";
-import { EMOTIONS, MOOD, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
+import { EMOTIONS, MOOD, both, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
 import { HABITS, HabitPicker, IDLE, mirrored, type Habit } from "./idle.ts";
-import { LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
+import type { ChirpId } from "./chirps.ts";
+import { CHIRP, LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
 import { BODY, bodyNeutral } from "./rig.ts";
 
@@ -37,10 +38,13 @@ const VISEMES: Record<Viseme, Pose> = {
 };
 const SPOKEN = ["jaw", "press", "pucker", "lipUpC", "lipLowC", "lipUpL", "lipUpR", "cornerOutL", "cornerOutR"] as const satisfies readonly Channel[];
 
+/** How he looks while a student talks: leaning in a little, ears up, eyes on them, mouth shut. */
+const LISTENING: Pose = both({ lidUp: -0.06, lidLow: 0.14, browIn: 0.3, browMid: 0.42, browOut: 0.22, cheek: 0.2, cornerUp: 0.34, press: 0.12, pupil: 0.3, headZ: 0.1, headX: 0.02, neckX: 0.06, chestX: 0.07, bellyX: 0.02, handLy: 0.02, handRy: 0.02, finTop: 0.2, finMid: 0.2, finSweep: 0.35, wag: 0.05 });
+
 export interface CharacterOptions { seed?: number; motion?: MotionLevel; placement?: Placement; cosmetics?: Cosmetics }
 
 /** A little above the fastest move in any one expression, so it only holds back a sudden change of mind. */
-const TOP_SPEED = { face: 23, body: 8.5 };
+const TOP_SPEED = { face: 23, body: 8, drag: 2.7 };
 
 export class Character implements CharacterInterface {
   private readonly s = new Map<Channel, Spring>();
@@ -61,6 +65,11 @@ export class Character implements CharacterInterface {
   private readonly versions: VersionPicker;
   private queue: Step[] = [];
   private line: LineId | null = null;
+  private voiced: CharacterState["voice"] = { n: 0, line: null, chirp: null };
+  /** A line waiting for its moment in the reaction. */
+  private due: { at: number; line: LineId } | null = null;
+  private isListening = false;
+  private nextNod = 0;
   private pokes = 0;
   private pokedAt = -9;
   private rungAt = -9;
@@ -156,7 +165,7 @@ export class Character implements CharacterInterface {
     this.pets += 1;
     this.kick("headZ", (input.x > 0 ? -0.7 : 0.7) * k);
     if (input.part === "belly") { if (this.reaction !== "belly" || this.t > this.endsAt - 0.4) this.react("belly"); return; }
-    if (this.emotion !== "contentment") return this.play("contentment", input.kind === "hold" ? 1 : 0.9);
+    if (this.emotion !== "contentment") { this.play("contentment", input.kind === "hold" ? 1 : 0.9); return this.utter(null, "purr"); }
     this.endsAt = Math.max(this.endsAt, this.t + 1.2);
   }
 
@@ -201,7 +210,17 @@ export class Character implements CharacterInterface {
     if (this.habit || this.activity === "sleep") this.settle();
   }
 
+  listening(on: boolean) {
+    if (on === this.isListening) return;
+    this.isListening = on;
+    this.active();
+    if (on) { this.speech = null; this.nextNod = this.t + 2.6 + this.rand() * 2; return this.settle(); }
+    // he heard them
+    this.play("happiness", 0.4, "nod");
+  }
+
   say(track: SpeechTrack) {
+    if (this.isListening) return () => {};
     this.speech = track;
     this.active();
     if (this.habit || this.activity === "sleep") this.settle();
@@ -217,7 +236,7 @@ export class Character implements CharacterInterface {
   }
 
   state(): CharacterState {
-    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), habit: this.habit, line: this.line && { id: this.line, text: LINES[this.line] }, streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
+    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, voice: { ...this.voiced }, mood: this.mood(), habit: this.habit, line: this.line && { id: this.line, text: LINES[this.line] }, streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
   }
 
   dispose() { this.gone = true; this.pending = []; this.speech = null; }
@@ -228,12 +247,14 @@ export class Character implements CharacterInterface {
     const step = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1);
     if (!this.gone) {
       this.t += step;
-      if (this.activity !== "idle" && this.activity !== "sleep" && this.t >= this.endsAt) {
+      if (this.activity !== "idle" && this.activity !== "sleep" && this.activity !== "listening" && this.t >= this.endsAt) {
         if (this.queue.length) this.next();
         else if (this.isThinking) this.play("thoughtfulness", 0.9);
         else this.settle();
       }
+      if (this.due && this.t >= this.due.at) { this.line = this.due.line; this.utter(this.due.line, CHIRP[this.reaction!] ?? null); this.due = null; }
       if (this.activity === "idle" && !this.speech) this.pass();
+      if (this.activity === "listening" && this.t >= this.nextNod && this.motion !== "still") this.nod();
       this.spark += ((this.t - this.lastActive > IDLE.sleepAt ? 0 : 2) - this.spark) * (1 - Math.pow(0.5, step / 90));
       this.pending = this.pending.filter((p) => {
         if (p.at > this.t) return true;
@@ -281,17 +302,32 @@ export class Character implements CharacterInterface {
 
   /** Plays one version of a reaction, never the one he used last time. */
   private react(name: ReactionName, flip = false) {
-    const { steps, line, spoken } = this.versions.pick(name);
+    const { steps, line, spoken, after } = this.versions.pick(name);
     this.play(steps[0].emotion, steps[0].intensity, steps[0].gesture, steps[0].for, flip);
     this.queue = steps.slice(1);
     this.reaction = name;
-    this.line = spoken && line ? line : null;
+    const says = spoken && line ? line : null;
+    this.due = says && after ? { at: this.t + after, line: says } : null;
+    this.line = this.due ? null : says;
+    // a reaction that has to land first opens with a gasp, and the words follow
+    this.utter(this.line, this.due ? "gasp" : CHIRP[name] ?? null);
+  }
+
+  private utter(line: LineId | null, chirp: ChirpId | null) {
+    if (this.isListening || (!line && !chirp)) return;
+    this.voiced = { n: this.voiced.n + 1, line, chirp };
+  }
+
+  private nod() {
+    this.nextNod = this.t + 3.6 + this.rand() * 3;
+    this.schedule({ ...this.aim, headX: (this.aim.headX ?? 0) + 0.07 }, 0, 0.8);
+    this.schedule(this.aim, 0.28, 0.8);
   }
 
   private next() {
-    const step = this.queue[0]!, rest = this.queue.slice(1), { reaction, line } = this;
+    const step = this.queue[0]!, rest = this.queue.slice(1), { reaction, line, due } = this;
     this.play(step.emotion, step.intensity, step.gesture, step.for);
-    this.queue = rest; this.reaction = reaction; this.line = line;
+    this.queue = rest; this.reaction = reaction; this.line = line; this.due = due;
   }
 
   /** A touch or a passing pointer wakes him, and he was not asleep. Typing wakes him without the show. */
@@ -304,7 +340,7 @@ export class Character implements CharacterInterface {
   private play(emotion: Emotion, intensity = 1, gesture?: Gesture, lasts?: number, flip = false) {
     const { beats: written, hold, pace = 1, toWork, clearTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
     const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: -0.95 }) } })) : written;
-    this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null;
+    this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null; this.due = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
     const moves = gesture && this.motion !== "still" ? GESTURES[gesture] : null;
@@ -324,9 +360,9 @@ export class Character implements CharacterInterface {
   }
 
   private settle(now = false) {
-    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.queue = []; this.reaction = null; this.line = null; this.habit = null;
+    this.emotion = "neutral"; this.intensity = 0; this.activity = this.isListening ? "listening" : "idle"; this.queue = []; this.reaction = null; this.line = null; this.due = null; this.habit = null;
     this.pending = [];
-    this.aimAt(MOOD[this.mood()], now);
+    this.aimAt(this.isListening ? LISTENING : MOOD[this.mood()], now);
   }
 
   private aimAt(pose: Pose, now: boolean) {
@@ -388,7 +424,7 @@ export class Character implements CharacterInterface {
     else if (t > this.dart.next) {
       const idle = this.activity === "idle";
       this.dart.next = t + 0.7 + this.rand() * (idle ? 2.4 : 1.1);
-      const wide = idle && !this.isWorking && this.rand() < 0.35 ? 0.5 : 0.07, before = this.lookX.target;
+      const wide = this.isListening ? 0.03 : idle && !this.isWorking && this.rand() < 0.35 ? 0.5 : 0.07, before = this.lookX.target;
       this.lookX.target = (this.rand() * 2 - 1) * wide; this.lookY.target = (this.rand() * 2 - 1) * wide * 0.5;
       if (Math.abs(this.lookX.target - before) > 0.35) this.blinkNow();
     }
@@ -454,7 +490,7 @@ export class Character implements CharacterInterface {
     return { face, body };
   }
 
-  private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3)]));
+  private readonly drag = new Map<Channel, Spring>(DRAGGED.map((c) => [c, spring(c.startsWith("finTop") ? 2.2 : 2.5, 0.3, TOP_SPEED.drag)]));
   private pull(c: (typeof DRAGGED)[number], to: number) { this.drag.get(c)!.target = 0.2 * Math.tanh(to / 0.2); }
 }
 

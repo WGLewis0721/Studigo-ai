@@ -1,3 +1,4 @@
+import type { ChirpId } from "./chirps.ts";
 import type { Emotion } from "./emotions.ts";
 import type { Gesture } from "./gestures.ts";
 
@@ -11,15 +12,15 @@ export const LINES = {
   correct1: "Nice!", correct2: "You knew that one!", correct3: "Yes! Got it.",
   streak3: "Three in a row!", streak5: "Five in a row! Wow.",
   comeback1: "You got it back!", comeback2: "That one's yours now.", comeback3: "Rematch won!",
-  wrong1: "Ooh. Let's look closer.", wrong2: "Huh. That's a tricky one.", wrong3: "Okay. One step at a time.",
+  wrong1: "Ooh. Let's look closer.", wrong2: "Huh. That's a tricky one.", wrong3: "One step at a time.",
   stay: "I'm right here. Let's work it out.",
   blindspot1: "Worth a second look.", blindspot2: "Interesting. Look at this one.",
   done1: "We did it! Mostly you.", done2: "All done. That was you!",
   achievement: "Look what you earned!",
   miss: "We'll see that one again.",
   hint: "Try this.", stuck: "Stuck? Okay. One step at a time.",
-  hello1: "You're here! Come on!", hello2: "There you are! Let's go.",
-  lean1: "Ready when you are.", lean2: "Take your time.",
+  hello1: "You're here! Come on!", hello2: "There you are! Let's go.", hello3: "Come on!",
+  lean1: "Ready when you are.", lean2: "Take your time.", lean3: "Ask me something!",
   wake1: "I was awake.", wake2: "Just resting my eyes.",
   tickle1: "Hey! That tickles.", tickle2: "Hee! Not the belly!",
   poked: "Whoa!", really: "Oh, really?", flop: "You got me.", tail: "Careful. That end's hot.",
@@ -29,9 +30,10 @@ export type LineId = keyof typeof LINES;
 /** One part of a reaction. `for` is how long it lasts before the next part. */
 export interface Step { emotion: Emotion; intensity: number; gesture?: Gesture; for?: number }
 /** One way to react. He picks between versions and never repeats the one he used last. */
-export interface Version { steps: readonly [Step, ...Step[]]; line?: LineId }
+export interface Version { steps: readonly [Step, ...Step[]]; line?: LineId; /** Seconds before he speaks, for a reaction that has to land first. */ after?: number }
 
 const v = (line: LineId | undefined, ...steps: [Step, ...Step[]]): Version => ({ steps, line });
+const later = (after: number, version: Version): Version => ({ ...version, after });
 
 export const REACTIONS = {
   correct: [
@@ -47,9 +49,9 @@ export const REACTIONS = {
     v(undefined, { emotion: "proud", intensity: 0.5 }),
   ],
   comeback: [
-    v("comeback1", { emotion: "surprised", intensity: 1, for: 0.85 }, { emotion: "proud", intensity: 1 }),
-    v("comeback2", { emotion: "surprised", intensity: 0.9, for: 0.7 }, { emotion: "excitement", intensity: 1, gesture: "hop", for: 2 }, { emotion: "proud", intensity: 0.9 }),
-    v("comeback3", { emotion: "surprised", intensity: 1, for: 0.75 }, { emotion: "happiness", intensity: 1, gesture: "pump", for: 1.6 }, { emotion: "proud", intensity: 1 }),
+    later(0.7, v("comeback1", { emotion: "surprised", intensity: 1, for: 0.85 }, { emotion: "proud", intensity: 1 })),
+    later(0.6, v("comeback2", { emotion: "surprised", intensity: 0.9, for: 0.7 }, { emotion: "excitement", intensity: 1, gesture: "hop", for: 2 }, { emotion: "proud", intensity: 0.9 })),
+    later(0.65, v("comeback3", { emotion: "surprised", intensity: 1, for: 0.75 }, { emotion: "happiness", intensity: 1, gesture: "pump", for: 1.6 }, { emotion: "proud", intensity: 1 })),
   ],
   done: [
     v("done1", { emotion: "excitement", intensity: 1, gesture: "celebrate", for: 3.2 }, { emotion: "proud", intensity: 1 }),
@@ -79,12 +81,13 @@ export const REACTIONS = {
   hello: [
     v("hello1", { emotion: "happiness", intensity: 1, gesture: "wave" }),
     v("hello2", { emotion: "surprised", intensity: 0.8, for: 0.5 }, { emotion: "excitement", intensity: 0.8, gesture: "wave" }),
+    v("hello3", { emotion: "excitement", intensity: 0.75, gesture: "hop" }),
   ],
-  lean: [v("lean1", { emotion: "happiness", intensity: 0.4, gesture: "lean" }), v("lean2", { emotion: "attentive", intensity: 0.7, gesture: "lean" })],
+  lean: [v("lean1", { emotion: "happiness", intensity: 0.4, gesture: "lean" }), v("lean2", { emotion: "attentive", intensity: 0.7, gesture: "lean" }), v("lean3", { emotion: "curiosity", intensity: 0.7, gesture: "lean" })],
   // he was not asleep
   wake: [
-    v("wake1", { emotion: "surprised", intensity: 0.8, for: 0.5 }, { emotion: "happiness", intensity: 0.4, gesture: "pretend" }),
-    v("wake2", { emotion: "surprised", intensity: 0.7, for: 0.45 }, { emotion: "happiness", intensity: 0.35, gesture: "pretend", for: 2 }, { emotion: "happiness", intensity: 0.7 }),
+    later(0.65, v("wake1", { emotion: "surprised", intensity: 0.8, for: 0.5 }, { emotion: "happiness", intensity: 0.4, gesture: "pretend" })),
+    later(0.6, v("wake2", { emotion: "surprised", intensity: 0.7, for: 0.45 }, { emotion: "happiness", intensity: 0.35, gesture: "pretend", for: 2 }, { emotion: "happiness", intensity: 0.7 })),
   ],
   gameMiss: [v(undefined, { emotion: "concern", intensity: 0.35, for: 0.7 }, { emotion: "happiness", intensity: 0.5 })],
   gameOver: [v(undefined, { emotion: "contentment", intensity: 0.7, gesture: "nod" })],
@@ -105,6 +108,14 @@ export const POKES = { forgets: 6, holds: 0.6 } as const;
 
 /** Lines that would be too much every time. He says one in three. */
 export const RARE: ReadonlySet<ReactionName> = new Set(["correct", "cardMiss", "hint", "lean", "poke1", "ear"]);
+
+/** The sound he makes when he has no recorded line for a reaction. He stays quiet where a sound would break the student's thought. */
+export const CHIRP: Partial<Record<ReactionName, ChirpId>> = {
+  correct: "yes", streak3: "yes", streak5: "wow", cardGood: "yes", comeback: "wow", done: "wow", achievement: "wow",
+  wrong: "hm", blindspot: "hm", stay: "mm", cardMiss: "mm", hint: "hm", stall2: "mm", hello: "hey",
+  wake: "gasp", gameMiss: "mm", gameOver: "mm",
+  poke1: "giggle", poke2: "gasp", poke3: "hmph", poke4: "flop", belly: "giggle", ear: "hm", tail: "gasp",
+};
 
 export class VersionPicker {
   private readonly last = new Map<ReactionName, number>();

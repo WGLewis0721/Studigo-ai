@@ -50,13 +50,31 @@ jobs:
           path: artifacts
           retention-days: 30
 
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/torch
+          key: speech-aligner-mms-fa
+      - run: sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install --quiet torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet librosa==0.11.0 numpy
+      - name: His mouth against an aligner that did not time it
+        run: python scripts/character/voice_check.py
+
   film:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness, more-proud, more-surprised, more-attentive, more-encouraging, more-annoyed, more-contentment, more-sleepy, take-poked, take-touched, take-learning, take-finish, idle-full, idle-dock]
+        scenes: [face-happiness, face-curiosity, face-excitement, face-concern, face-thoughtfulness, more-proud, more-surprised, more-attentive, more-encouraging, more-annoyed, more-contentment, more-sleepy, take-poked, take-touched, take-learning, take-finish, voice-1, voice-2, idle-full, idle-dock]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

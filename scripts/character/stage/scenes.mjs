@@ -22,12 +22,20 @@ const TAKES = {
   learning: { seconds: 20, seed: 13, steps: [event(0.5, "sessionReturn"), event(4, "correct"), event(6.5, "wrong"), event(10.2, "hintOpened"), event(13.5, "comeback")] },
   finish: { seconds: 12, seed: 4, steps: [event(0.5, "correct"), event(2.8, "correct"), event(5.4, "setDone")] },
 };
-const take = (name) => ["full", "dock"].map((shot) => ({ name: `${name}-${shot}`, shot, w: 960, size: shot === "dock" ? 420 : 640, ...TAKES[name] }));
+const take = (name) => ["full", "dock"].map((shot) => ({ name: `${name}-${shot}`, shot, w: 960, size: shot === "dock" ? 420 : 640, sound: true, ...TAKES[name] }));
+
+/** Stage 05: every recorded line, close enough to read his lips, and then a student talking to him. */
+const line = (at, id, feeling) => ({ at, feel: [feeling, 0.8], utter: [id, null] });
+const VOICES = {
+  "voice-1": { seconds: 13.5, steps: [line(0.4, "hello3", "excitement"), line(2, "wrong1", "curiosity"), line(4.9, "correct2", "happiness"), line(7, "stuck", "encouraging"), line(10.8, "comeback1", "proud")] },
+  "voice-2": { seconds: 14.5, steps: [line(0.4, "done1", "excitement"), line(3.2, "tickle1", "happiness"), line(5.4, "wake1", "surprised"), line(7.2, "lean3", "curiosity"), line(8.8, "correct1", "proud"), { at: 10.4, listening: [true] }, { at: 13.4, listening: [false] }] },
+};
 
 export const SCENES = {
   ...Object.fromEntries(Object.keys(SEED).map((emotion) => [`face-${emotion}`, face(emotion)])),
   ...Object.fromEntries(Object.entries(NEW).map(([emotion, seed]) => [`more-${emotion}`, both(emotion, seed)])),
   ...Object.fromEntries(Object.keys(TAKES).map((name) => [`take-${name}`, take(name)])),
+  ...Object.fromEntries(Object.entries(VOICES).map(([name, scene]) => [name, [{ name, shot: "front", w: 960, size: 720, seed: 5, sound: true, ...scene }]])),
   "idle-full": idle("full", 30),
   "idle-dock": idle("dock", 60),
 };
