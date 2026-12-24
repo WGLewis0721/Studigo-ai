@@ -1,6 +1,8 @@
 # Animation reconciliation
 
-Every place Studigo's animation has been built, opened and judged against the acceptance standard on 2026-12-22. The verdict for each source is keep, harvest or drop. The status of the track is in [STATUS.md](STATUS.md), and what follows from this is in [RUNTIME_DECISION.md](RUNTIME_DECISION.md).
+Archived 2026-12-24. It records why each earlier attempt was kept, mined or dropped. The rules it set now live in [identity](../_shared/identity.md) and [motion](../_shared/motion.md).
+
+Every place Studigo's animation has been built, opened and judged against the acceptance standard on 2026-12-22. The verdict for each source is keep, harvest or drop. The status of the track is in [CONTEXT.md](../CONTEXT.md), and what follows from this is in [runtime](../_shared/runtime.md).
 
 ## The standard
 
@@ -8,7 +10,7 @@ William's acceptance standard, in short: Studigo is one curious, playful young o
 
 ## Approved identity reference
 
-![Approved reference frames](evidence/identity-reference.jpg)
+![Approved reference frames](../_shared/images/identity-reference.jpg)
 
 The reference is the approved Higgsfield film `studigo-character-concept.mp4` (V1): 1440 by 1440, 24 fps, 289 frames, sha256 `a34b444e…232a37`. It lives outside the repository in the character lab folder. Frame numbers start at 0.
 

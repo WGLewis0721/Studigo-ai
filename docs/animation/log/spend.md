@@ -1,4 +1,4 @@
-# Animation spend log
+# Spending
 
 Every paid call made by the animation track. Keys are read from environment variables and never committed.
 

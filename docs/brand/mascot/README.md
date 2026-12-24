@@ -6,16 +6,16 @@ The orange Studigo scholar/companion creature is the official Studigo mascot.
 
 ## Character identity
 
-The reference sheets in `reference/` are the authoritative visual guidance for:
+The approved Higgsfield films decide his identity. What makes him himself, the approved frames and the file hashes are in [`docs/animation/_shared/identity.md`](../../animation/_shared/identity.md).
 
-- face
-- head/frill shape
-- orange/cream body
-- scholar vest
-- body proportions
-- crayon-tail design
-- flame tip
-- expression style
+The sheets in `reference/`:
+
+| Sheet | Use it for |
+|---|---|
+| `studigo-pose-reference-sheet.jpg` | Hand and body poses |
+| `studigo-profile-reference.jpg` | His side and three-quarter view. It matches the film |
+| `studigo-crayon-tail-reference.jpg` | The tail: a wrapped crayon with a flame at the tip. The eyes and scales on it are an older design |
+| `studigo-character-bible.jpg`, `studigo-2d-brand-reference.jpg`, `studigo-icon-reference.jpg` | History. They show an older design with blue eyes, and are not guidance for his face, skin or horns |
 
 ## Production assets
 
