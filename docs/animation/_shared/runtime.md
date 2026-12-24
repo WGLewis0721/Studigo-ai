@@ -211,7 +211,7 @@ William asked whether a set of clips from Kling or Seedance would serve better t
 
 | Question | Prerecorded clips | Live 3D character |
 |---|---|---|
-| Does he look like the film? | Yes, it is the same kind of source | Close. Two strict reviewers passed six and five of twelve faces beside it. The one who was asked saw no reason to replace the model |
+| Does he look like the film? | Yes, it is the same kind of source | Close. Eleven of twelve faces pass a strict score beside it after two rounds of fixes, up from six. The one who was asked saw no reason to replace the model |
 | Reacts within 100 ms? | Only by cutting to a new clip, which is a jump. A smooth change has to wait for the clip to end | Yes, from any pose |
 | Looks at the pointer, the question or the student? | No, unless each direction is another clip | Yes |
 | Speaks live Coach answers? | No. The words are not known in advance | Yes, his mouth follows the voice |

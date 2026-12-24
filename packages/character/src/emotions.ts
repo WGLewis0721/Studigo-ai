@@ -73,12 +73,12 @@ export const EMOTIONS: Record<Emotion, Performance> = {
     beats: [
       { at: 0, over: true, pose: both({ lidUp: -0.22, browIn: 0.35, browMid: 0.45, browOut: 0.3, press: 0.2, cornerOut: -0.1, headX: -0.06, neckX: -0.03, chestX: -0.03, finTop: 0.14 }) },
       { at: 0.17, pose: both({ browIn: 1.3, browMid: -0.05, browOut: -1.05, browPinch: 0.85, lidUp: -0.04, lidTilt: 0.85, lidLow: 0.26, cheek: 0, cornerUp: -0.3, cornerOut: -0.15, lipLowC: -0.1, press: 0.4, pupil: 0.5, gazeY: 0.12, headX: -0.03, headZ: -0.13, neckX: 0.05, chestX: 0.05, bellyX: 0.02, stretch: -0.01, handLx: -0.17, handLy: 0.13, handLz: 0.08, handRx: -0.17, handRy: 0.11, handRz: 0.08, finTop: -0.3, finMid: -0.25, finLow: -0.2, finSweep: -0.15, tailLift: -0.1 }) },
-      { at: 0.34, over: true, pose: both({ cornerUp: -0.9 }) },
+      { at: 0.34, over: true, pose: both({ cornerUp: -0.72 }) },
       { at: 0.8, over: true, pose: { gazeX: 0.3, gazeY: -0.3, lidUpL: 0.16, lidUpR: 0.18 } },
       { at: 0.9, over: true, pose: { browInL: 1.25, browInR: 0.7, browMidR: -0.2, browPinch: 1.0, press: 0.45, mouthX: 0.12, headX: 0.05, headZ: -0.06, neckX: 0.08, handLy: 0.16, handRy: 0.14 } },
       { at: 1.5, over: true, pose: { gazeX: 0, gazeY: 0.18, lidUpL: -0.1, lidUpR: -0.12 } },
-      { at: 1.6, over: true, pose: { browInL: 0.95, browInR: 1.2, browMidR: 0.1, browPinch: 0.7, press: 0.4, mouthX: -0.05, cornerUpL: -0.84, cornerUpR: -0.86, cornerOutL: -0.15, headX: -0.05, headZ: -0.16, pupil: 0.7, handLy: 0.12, handRy: 0.1 } },
-      { at: 2.15, over: true, pose: { cornerUpL: 0.05, cornerUpR: -0.05, press: 0.2, cheekL: 0.25, cheekR: 0.2 } },
+      { at: 1.6, over: true, pose: { browInL: 0.95, browInR: 1.2, browMidR: 0.1, browPinch: 0.7, press: 0.4, mouthX: -0.05, cornerUpL: -0.6, cornerUpR: -0.7, cornerOutL: -0.15, headX: -0.05, headZ: -0.16, pupil: 0.7, handLy: 0.12, handRy: 0.1 } },
+      { at: 1.9, over: true, pose: { cornerUpL: -0.05, cornerUpR: -0.2, press: 0.25, cheekL: 0.25, cheekR: 0.2 } },
     ],
   },
 
