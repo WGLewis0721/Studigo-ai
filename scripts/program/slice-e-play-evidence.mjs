@@ -131,6 +131,7 @@ await studentRun({
     assert.ok(report.lesson.questions.length > 0);
     assert.ok(report.lesson.questions.every((item) => item.right === 1), JSON.stringify(report.lesson.questions));
   });
+  check('No lesson question is built from a heading on the page', () => assert.ok(report.lesson.questions.every((item) => !/^(topic \d|study guide)/i.test(item.prompt)), JSON.stringify(report.lesson.questions)));
   await page.getByRole('button', { name: 'Win the gem' }).waitFor();
   await look('lesson-done', { main: '.pQuizEndKeys .pKey', fixed: true });
   const helped = await attempts(room);

@@ -112,9 +112,14 @@ function insideSentence(name: string, plural: boolean, passage: string[]): strin
   return plain ? lower + name.slice(first.length) : name;
 }
 
+/** Words that sort a page, not words to learn. "What does Example mean?" asks nothing. */
+const NOT_A_TERM = /^(?:examples?|notes?|tips?|remember|reminder|hint|key ideas?|important|warning|question|answer|directions|instructions)$/i;
+
 /** A question whose answer is this one sentence, or null when none can be asked in plain words. */
 function questionFor(sentence: string, passage: string[]): string | null {
   const term = definedTerm(sentence);
+  if (term && /^(?:goal|objective|aim)$/i.test(term)) return "What is the goal according to your guide?";
+  if (term && NOT_A_TERM.test(term)) return null;
   if (term) return `What does "${term}" mean according to your guide?`;
   const when = condition(sentence);
   if (when) return `What happens when ${when} according to your guide?`;
@@ -210,7 +215,9 @@ export function supplementalMissionBeats(_objective: string, sentences: string[]
 }
 
 /** "The Three Branches of Government" names a page. It does not say anything about it. */
+const SECTION = /^(?:study guide|topic|chapter|unit|lesson|section|part|module|week|review)\b[^:.!?]{0,14}:\s*\S/i;
 export function isHeading(line: string): boolean {
+  if (SECTION.test(line) && !/[.!?]$/.test(line)) return true;
   return !/[.!?]$/.test(line) && !/[?—–:]/.test(line)
     && line.split(/\s+/).every((word) => word.length < 4 || /^(?:from|with|into|over)$/.test(word) || !/^[a-z]/.test(word));
 }

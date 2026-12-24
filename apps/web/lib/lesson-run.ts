@@ -16,20 +16,37 @@ export type LessonSnapshot = {
 
 const PHASES: LessonPhase[] = ["brief", "show", "try", "check"];
 
-/** A page's own title, apart from its text, so the two never run together. None when it only repeats the topic. */
-export function lessonPage(excerpt: string, topic: string): { title: string | null; text: string } {
-  const [first = "", ...rest] = excerpt.trim().split(/\r?\n/);
-  const line = first.trim(), text = rest.join("\n").trim();
-  if (!line || !text || line.length > 80 || /^[•●▪◦]/.test(line) || !isHeading(line)) return { title: null, text: excerpt.trim() };
-  return { title: line.toLowerCase() === topic.trim().toLowerCase() ? null : line, text };
+export type PageBlock = { kind: "heading" | "fact" | "text"; label?: string; text: string };
+const LABEL = /^([A-Z][A-Za-z0-9 '’()-]{1,44}):\s+(\S.*)$/;
+
+/** The page with its headings, lists and labels kept, and its wrapped lines made whole. Not a word is added or changed. */
+export function lessonPage(excerpt: string, topic = ""): PageBlock[] {
+  const lines = excerpt.replace(/\r\n?/g, "\n").replace(/[ \t]*([•●▪◦])[ \t]*/g, "\n$1 ").split("\n").map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line && !/^page \d+(?: of \d+)?$/i.test(line));
+  const blocks: PageBlock[] = [];
+  let before = "";
+  for (const line of lines) {
+    const last = blocks.at(-1), bullet = line.match(/^[•●▪◦]\s*(.*)$/), body = bullet ? bullet[1]! : line, label = body.match(LABEL);
+    if (!body) continue;
+    const wrapped = !bullet && last && last.kind !== "heading" && !/[.!?:]$/.test(before) && (/^[a-z(,]/.test(line) || (before.length >= 45 && !label));
+    if (wrapped) last.text += ` ${line}`;
+    else if (!bullet && line.length <= 90 && isHeading(line)) { if (line.toLowerCase() !== topic.trim().toLowerCase()) blocks.push({ kind: "heading", text: line }); }
+    else blocks.push({ kind: bullet ? "fact" : "text", ...(label ? { label: label[1]!, text: label[2]! } : { text: body }) });
+    before = line;
+  }
+  return blocks;
 }
+
+const whole = ({ label, text }: PageBlock) => label ? `${label}: ${text}` : text;
+/** Everything but the headings, one whole thought to a line. */
+export const pageText = (blocks: readonly PageBlock[]) => blocks.filter(({ kind }) => kind !== "heading").map(whole).join("\n");
 
 const TERM = /^[A-Za-z][A-Za-z\s-]{2,55}?\s*[—–:]\s+(?=.{12,}$)/;
 
 /** The same question in a child's words. "What does X mean?" loses the "X:" on every answer, which would give it away. */
 function plainly(beat: MissionBeat): MissionBeat {
   if (beat.kind !== "choice" && beat.kind !== "boxes") return beat;
-  const asksTerm = beat.prompt.startsWith("What does \"");
+  const asksTerm = /^What (?:does "|is the goal)/.test(beat.prompt);
   return {
     // Boxes with one right answer are a choice: letting two be ticked would only trip the child up.
     ...(beat.kind === "boxes" && beat.answers.length === 1 ? { kind: "choice" as const, answer: beat.answers[0]! } : beat),
@@ -40,7 +57,7 @@ function plainly(beat: MissionBeat): MissionBeat {
 
 /** Reading first, then every question the page can carry. Empty when the page says too little to ask about. */
 export function lessonSteps(objective: string, excerpt: string): LessonStep[] {
-  const page = tapCheck(objective, excerpt.replace(/[ \t]*[•●▪◦][ \t]*/g, "\n"));
+  const page = tapCheck(objective, pageText(lessonPage(excerpt)));
   const beats = page ? missionBeats(objective, page.sentences, page.target) : [];
   if (!page || beats.length !== PHASES.length) return [];
   const extra = supplementalMissionBeats(objective, page.sentences, page.target);

@@ -51,11 +51,30 @@ Water on Earth is always moving, and scientists call this trip the water cycle.
 • Evaporation: heat from the Sun turns liquid water in oceans and lakes into a gas called water vapor.
 • Condensation: water vapor cools high in the sky and turns back into tiny drops that make clouds. • Collection: fallen water gathers in rivers, lakes and oceans, and some of it soaks into the ground.`;
 
-test("the page's title stands apart, and goes when it only repeats the topic", () => {
-  assert.equal(lessonPage(LISTED, "Weather").title, "The Water Cycle");
-  assert.equal(lessonPage(LISTED, "the water cycle").title, null);
-  assert.ok(lessonPage(LISTED, "Weather").text.startsWith("Water on Earth"));
-  assert.deepEqual(lessonPage(PAGE, "Branches"), { title: null, text: PAGE });
+test("the page keeps its headings, lists and labels, and a title that repeats the topic goes", () => {
+  assert.deepEqual(lessonPage(LISTED, "Weather").map(({ kind, label }) => label ?? kind), ["heading", "text", "Evaporation", "Condensation", "Collection"]);
+  assert.equal(lessonPage(LISTED, "the water cycle")[0]!.kind, "text");
+  assert.deepEqual(lessonPage(PAGE, "Branches"), [{ kind: "text", text: PAGE }]);
+});
+
+const GUIDE = `Study Guide: Solving Linear Equations
+Topic 1: Solving multi-step linear equations
+Goal: get x alone on one side of the equals sign.
+Do the same thing to both sides, so the
+equation stays balanced.
+Distributive property: multiply every term inside the parentheses.
+Example: 3(x + 2) = 3x + 6
+Like terms have the same variable part. Combine them before you move terms.
+Topic 2: Adding fractions
+Fractions need the same denominator before you add them.`;
+
+test("a heading is never a question, and a wrapped line is asked about whole", () => {
+  assert.deepEqual(lessonPage(GUIDE).filter(({ kind }) => kind === "heading").length, 3);
+  assert.ok(lessonPage(GUIDE).some(({ text }) => text === "Do the same thing to both sides, so the equation stays balanced."));
+  assert.ok(lessonPage(GUIDE).some(({ label, text }) => label === "Example" && text === "3(x + 2) = 3x + 6"));
+  const asked = lessonSteps("Solve multi-step linear equations", GUIDE).slice(1).map(({ beat }) => JSON.stringify(beat)).join("\n");
+  assert.ok(asked.length > 0);
+  assert.doesNotMatch(asked, /Topic \d|Study Guide|so the"|What does \\"(?:Goal|Example)/);
 });
 
 test("no bullet mark reaches a question, and no gap or wrong word is a filler", () => {

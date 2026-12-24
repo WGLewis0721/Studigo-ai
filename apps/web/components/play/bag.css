@@ -39,7 +39,7 @@
 .pBagItem[data-status="stuck"] .pBagMark { color: var(--ember-lip); }
 @keyframes pBagSpin { to { transform: rotate(360deg); } }
 
-.pBagName { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 1rem/1.3 var(--sans); color: var(--plum-ink); }
+.pBagName { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font: 700 1rem/1.3 var(--sans); color: var(--plum-ink); }
 .pBagState {
   padding: 6px 9px; border-radius: 10px; background: var(--cream-2); white-space: nowrap;
   font: 800 .86rem/1 var(--display); color: var(--plum-ink);

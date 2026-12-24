@@ -6,11 +6,20 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { StudigoFigure } from "@/components/companion/figure";
 import { RichText } from "@/components/room/rich-text";
-import { SourceReading } from "@/components/room/source-reading";
-import { guideLine, lessonPage, type QuestionBeat } from "@/lib/lesson-run";
+import { guideLine, lessonPage, pageText, type PageBlock, type QuestionBeat } from "@/lib/lesson-run";
 import type { Lesson } from "@/lib/use-lesson";
 import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
 import { ListenKey } from "./quiz-play";
+
+function PageText({ blocks }: { blocks: PageBlock[] }) {
+  const said = ({ label, text }: PageBlock) => <>{label && <b>{label}: </b>}{text}</>;
+  return (
+    <div className="pPage">
+      {blocks.map((block, index) => block.kind === "heading" ? <h3 key={index}>{block.text}</h3>
+        : <p key={index} data-fact={block.kind === "fact" || undefined}>{said(block)}</p>)}
+    </div>
+  );
+}
 
 /** A lesson in the quiz's own clothes: his page on the tablet, then one question at a time. It is never graded. */
 export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Lesson; leaveHref: string; bagHref: string; onQuiz: () => void }) {
@@ -35,7 +44,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
   useEffect(() => { setShowPage(false); headRef.current?.focus(); }, [phase, lesson.now]);
 
   return (
-    <main className="play pWorld pQuiz pLesson" data-phase={answered ? "result" : phase}>
+    <main className="play pWorld pQuiz pLesson" data-phase={answered ? "result" : phase} data-page={showPage || undefined}>
       <div className="pSky" aria-hidden="true" />
       <div className="pQuizBody">
         <header className="pQuizTop">
@@ -79,14 +88,13 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
                     {lesson.told.state === "ready" ? <RichText text={lesson.told.text} className="lessonText" /> : <p>{lesson.told.state === "loading" ? "Thinking of a good way to put it…" : "I can't find the words right now. Your page still can."}</p>}
                   </div>
                 )}
-                {reading.title && <h3 className="learnSourceSubheading">{reading.title}</h3>}
-                <SourceReading text={reading.text} topic={topic.title} />
+                <PageText blocks={reading} />
                 </div>
               </article>
               <div className="pLessonKeys">
                 <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
                 <div className="pLessonHelp">
-                  <ListenKey text={source.excerpt} />
+                  <ListenKey text={pageText(reading)} />
                   {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it your way</PlayKey>}
                 </div>
               </div>
@@ -128,7 +136,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
                 <section className="pQuizSheet" data-right={lesson.hit || undefined} aria-label="Answer feedback">
                   <h2 className="pQuizVerdictTitle" ref={headRef} tabIndex={-1}>{lesson.hit ? "Got it." : lesson.shown ? "Here it is." : "Not yet."}</h2>
                   <p className="pQuizWhy">{lesson.hit ? `Straight from ${page}.` : beat.kind === "blank" ? `${page[0]!.toUpperCase()}${page.slice(1)} says: ${guideLine(beat)}` : `The right answer is straight from ${page}.`}</p>
-                  {showPage && reading && <div className="pLessonAgain"><SourceReading text={reading.text} topic={topic.title} />{original && <a className="pLessonFile" href={original} target="_blank" rel="noopener noreferrer">Open my file</a>}</div>}
+                  {showPage && reading && <div className="pLessonAgain"><PageText blocks={reading} />{original && <a className="pLessonFile" href={original} target="_blank" rel="noopener noreferrer">Open my file</a>}</div>}
                   <div className="pQuizNext">
                     <PlayKey tone={lesson.hit ? "gem" : "gold"} size="big" slant wide disabled={lesson.busy} onClick={lesson.next}>Next</PlayKey>
                     {source && <button type="button" className="pQuizWhere" aria-expanded={showPage} onClick={() => setShowPage((open) => !open)}>{showPage ? "Hide the page" : "Show me the page"}</button>}
