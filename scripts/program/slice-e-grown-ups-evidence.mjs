@@ -122,8 +122,15 @@ await studentRun({
   // --- Turned off --------------------------------------------------------------------------------
   const off = await page.context().newPage();
   const status = async (path) => (await off.goto(`${beforeUrl}${path}`)).status();
-  report.off = { area: await status('/app/grown-ups'), pack: await status('/pack'), route: await status(link) };
-  check('With the flag off, none of it can be found', () => assert.deepEqual(report.off, { area: 404, pack: 404, route: 404 }));
+  report.off = { pack: await status('/pack'), route: await status(link) };
+  // This page streams behind a loading screen, so its own status is always 200.
+  await off.goto(`${beforeUrl}/app/grown-ups`, { waitUntil: 'networkidle' });
+  report.off.area = await off.locator('body').innerText();
+  report.off.doors = await off.locator('.guDoor, .guPage').count();
+  check('With the flag off, none of it can be found', () => {
+    assert.deepEqual([report.off.pack, report.off.route, report.off.doors], [404, 404, 0]);
+    assert.match(report.off.area, /not be found|404/i);
+  });
   await off.goto(`${beforeUrl}/app`, { waitUntil: 'networkidle' });
   const ways = await off.getByRole('link', { name: 'Grown-ups', exact: true }).count();
   check('With the flag off, there is no way in on the menu', () => assert.equal(ways, 0));
