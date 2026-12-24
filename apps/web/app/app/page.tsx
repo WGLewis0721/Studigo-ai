@@ -27,7 +27,7 @@ async function loadNext(rooms: Awaited<ReturnType<typeof listRooms>>): Promise<H
   if (!room) return null;
   try {
     const [topics, readiness, study] = await Promise.all([listTopics(room.id), getRoomReadiness(room.id), loadStudyEvidence(room.id)]);
-    const next = buildHomeNext(room, rankWeakAreas(topics, study.evidence, study.asOf), readiness, now);
+    const next = buildHomeNext(room, rankWeakAreas(topics, study.evidence, study.asOf), readiness, now, topics.some((topic) => topic.canonical?.profile) && topics.every((topic) => topic.canonical?.profile?.independent.earned));
     return next;
   } catch {
     return buildHomeNext(room, [], { topicCount: 0, practicedTopicCount: 0, masteredCount: 0 }, now);

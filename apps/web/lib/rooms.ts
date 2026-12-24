@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { PageCoverageEntry, SourceType } from "@studigo/documents";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -6,6 +7,9 @@ import type { LearnPreferences } from "./learn-preferences";
 import { serverLocalSession } from './local-beta-context';
 import { integratedRooms, integratedTopics, integratedDocuments, integratedReadiness } from './integrated-beta';
 import { loadCanonicalTopicViews, type CanonicalTopicEvidence } from './canonical-topic-view';
+import { loadTopicProfiles } from './learner-profile';
+import { programFlag } from './program-flags';
+import { createServiceSupabaseClient } from './supabase/service';
 
 export type StudyRoom = {
   id: string;
@@ -134,7 +138,10 @@ export async function listDocuments(roomId: string): Promise<StudyDocument[]> {
   return (data ?? []) as StudyDocument[];
 }
 
-export async function listTopics(roomId: string): Promise<Topic[]> {
+const readsEvidence = () => programFlag("STUDIGO_LEARNER_PROFILE") || process.env.STUDIGO_ADAPTIVE_SESSION === '1';
+
+/** The page and its readiness both need the topics, so one request reads them once. */
+export const listTopics = cache(async (roomId: string): Promise<Topic[]> => {
   const local=await serverLocalSession();if(local)return integratedTopics(local.state,roomId);
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
@@ -145,11 +152,12 @@ export async function listTopics(roomId: string): Promise<Topic[]> {
 
   if (error) throw new Error(error.message);
   const topics=(data ?? []) as Topic[];
-  if(process.env.STUDIGO_ADAPTIVE_SESSION!=='1')return topics;
+  if(!readsEvidence())return topics;
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user)throw new Error('Could not verify canonical learner identity');
-  return loadCanonicalTopicViews({supabase,userId:auth.user.id,roomId,topics,now:new Date().toISOString()});
-}
+  const scope={supabase,userId:auth.user.id,roomId,topics,now:new Date().toISOString()};
+  return programFlag("STUDIGO_LEARNER_PROFILE")?loadTopicProfiles({...scope,service:createServiceSupabaseClient()}):loadCanonicalTopicViews(scope);
+});
 
 export type RoomReadiness = {
   readiness: number;
@@ -181,7 +189,7 @@ export async function getRoomReadiness(roomId: string): Promise<RoomReadiness> {
   ]);
 
   if(topicsResult.error||attemptsResult.error||dueResult.error)throw new Error('Could not load study progress');
-  const topics = (process.env.STUDIGO_ADAPTIVE_SESSION==='1'?await listTopics(roomId):topicsResult.data ?? []) as Array<{
+  const topics = (readsEvidence()?await listTopics(roomId):topicsResult.data ?? []) as Array<{
     mastery_score: number;
     status: string;
     last_practiced_at: string | null;

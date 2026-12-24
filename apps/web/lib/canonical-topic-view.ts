@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { projectConcept, type ConceptProjection } from '@studigo/learning';
+import { projectConcept, type ConceptProjection, type LearnerProfile } from '@studigo/learning';
 import { loadConceptLearningState } from './learning/persistence';
 import { loadUsableSessionDocuments } from './learning/session-service';
 
@@ -8,6 +8,8 @@ export type CanonicalTopicEvidence = {
   reviewDue: boolean; needsCheck: boolean; dueAt: string | null;
   reasoningLevel: number; scaffoldLevel: number;
   rematchAt: string | null; supported: boolean;
+  /** What the student showed, as four separate facts. Set when STUDIGO_LEARNER_PROFILE is on (lib/learner-profile.ts). */
+  profile?: LearnerProfile;
 };
 type TopicRow = { id:string;room_id:string;mastery_score:number;status:string;last_practiced_at:string|null };
 /** Existing presentation accepts a number. It is a compatibility index, never a policy input. */

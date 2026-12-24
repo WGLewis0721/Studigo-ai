@@ -16,6 +16,9 @@ import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conv
 import { savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
+import { loadTopicProfiles } from "@/lib/learner-profile";
+import { programFlag } from "@/lib/program-flags";
+import type { Topic } from "@/lib/rooms";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -113,6 +116,9 @@ async function guardedPost(request: Request) {
   // user-scoped client above proves ownership; the service writer performs
   // the mutation so browsers do not need privileges on trusted state.
   const service = createServiceSupabaseClient();
+  const profileTopics = programFlag("STUDIGO_LEARNER_PROFILE")
+    ? (topics: Topic[]) => loadTopicProfiles({ supabase, service, userId: user.id, roomId, topics, now: new Date().toISOString() })
+    : undefined;
   let teaching;
   let preferences;
   let learnPreferences;
@@ -208,7 +214,7 @@ async function guardedPost(request: Request) {
       send({ type: "start", conversationId });
 
       try {
-        for await (const event of runStudigoEngine({ supabase, serviceSupabase: service, roomId, question, history, directives, mode, route, userId: user.id, interaction, conversationId, selectedTopicIds: topicIds, signal: abort.signal, gauge: mode === "coach" ? gauge : undefined, coaching: mode === "coach" ? { mode: preferences.coach_mode ?? "coach", level: preferences.explainLevel } : undefined })) {
+        for await (const event of runStudigoEngine({ supabase, serviceSupabase: service, profileTopics, roomId, question, history, directives, mode, route, userId: user.id, interaction, conversationId, selectedTopicIds: topicIds, signal: abort.signal, gauge: mode === "coach" ? gauge : undefined, coaching: mode === "coach" ? { mode: preferences.coach_mode ?? "coach", level: preferences.explainLevel } : undefined })) {
           if (event.type === "delta") {
             send({ type: "delta", text: event.text });
             continue;
