@@ -1,6 +1,7 @@
 import type { Controls } from "./controls.ts";
 import type { Emotion } from "./emotions.ts";
 import type { Habit } from "./idle.ts";
+import type { LineId } from "./personality.ts";
 import type { BodyControls } from "./rig.ts";
 
 /** Sent only after the software that owns the result has saved it. */
@@ -16,9 +17,10 @@ export type AchievementEvent = { name: "achievement"; id: string; tier: "small" 
 /** The game decides what happened. He only reacts. */
 export type GameEvent = { name: "gameStart" | "gameHit" | "gameMiss" | "gameWin" | "gameOver" };
 
-/** Points run from -1 to 1 across his bounding box, x to the right, y up. */
+export type BodyPart = "head" | "ear" | "belly" | "tail";
+/** Points run from -1 to 1 across his bounding box, x to the right, y up. An adapter that can tell which part was touched says so. */
 export type TouchInput =
-  | { kind: "poke" | "pet" | "hold"; x: number; y: number }
+  | { kind: "poke" | "pet" | "hold"; x: number; y: number; part?: BodyPart }
   | { kind: "drag"; dx: number; dy: number }
   | { kind: "release" };
 
@@ -46,6 +48,8 @@ export type CharacterState = {
   mood: Mood;
   /** What he is up to while nobody asks anything of him. */
   habit: Habit | null;
+  /** What he would say with this reaction. The app decides whether speech is on. */
+  line: { id: LineId; text: string } | null;
   streak: number;
   cosmetics: Cosmetics;
   placement: Placement;

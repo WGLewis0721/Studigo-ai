@@ -96,7 +96,7 @@ const button = (label, fn) => { const b = document.createElement("button"); b.te
 Object.keys(SHOTS).forEach((k) => button(k, () => { shot = k; }));
 canvas.onpointermove = (e) => { const r = canvas.getBoundingClientRect(); live.look({ x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }); };
 canvas.onpointerleave = () => live.look(null);
-canvas.onpointerdown = (e) => { const r = canvas.getBoundingClientRect(); live.touch({ kind: "poke", x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2 }); };
+canvas.onpointerdown = (e) => { const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 2 - 1, y = 1 - ((e.clientY - r.top) / r.height) * 2, part = view.part(x, y); if (part) live.touch({ kind: "poke", x, y, part }); };
 
 Object.assign(window, { record, film, sheet, SHOTS, view, stats, size, Character, stop: () => { running = false; }, still: (act, s, at, w = 720) => { running = false; size(w); const c = new Character({ seed: 3 }); for (let i = 0; i < 60; i++) c.update(1 / 60); act(c, 0); for (let t = 0; t < at; t += 1 / 60) c.update(1 / 60); view.draw(c.update(1 / 60), typeof s === "string" ? SHOTS[s] : s, w, w); } });
 document.title = "Stage ready";

@@ -117,6 +117,13 @@ const JAW = { centre: [0, 1.17, 0.25] as Vec, low: -1.3, step: 0.4, turn: 0.5, r
 /** The palm and curled fingers as one ball. */
 const PALM = { along: 0.12, radius: 0.072 } as const;
 
+/** How far his toes reach past the ankle, so tipping up on them lifts the heel and not the floor. */
+const TOES = 0.148;
+/** How far his hips can drop before his belly meets the floor. */
+const DIP = 0.05;
+/** How thick his tail is at each joint, so it can rest on the floor and never go under it. */
+const TAIL = [["tail2", 0.12], ["tail3", 0.11], ["tail4", 0.1], ["tail5", 0.08], ["flame", 0.05]] as const;
+
 /** Reads a table between its rows and columns. */
 function lookup(rows: readonly (readonly number[])[], y: number, x: number): number {
   const v = Math.min(rows.length - 1.0001, Math.max(0, y)), u = Math.min(rows[0]!.length - 1.0001, Math.max(0, x)), j = Math.floor(v), i = Math.floor(u), a = rows[j]!, b = rows[j + 1]!;
@@ -142,7 +149,10 @@ export class RigPose {
   readonly rootScale: [number, number, number] = [1, 1, 1];
   private readonly q: Quat[] = BONES.map(() => [0, 0, 0, 1]);
 
-  solve(c: BodyControls) {
+  solve(asked: BodyControls) {
+    // his feet stay on the floor when he lands hard, and his belly hangs just above it, so past a small dip he squashes instead
+    const up = Math.max(0, asked.rootY), drop = asked.hipsY + asked.rootY - up, deep = push(-drop - up - DIP);
+    const c = { ...asked, rootY: up, hipsY: drop + deep, stretch: asked.stretch - deep * 0.9 };
     const { q, translation: t } = this, set = (name: string, r: Quat) => { q[boneIndex(name)] = r; };
     REST_OFFSET.forEach((o, i) => { t[i * 3] = o[0]; t[i * 3 + 1] = o[1]; t[i * 3 + 2] = o[2]; });
     t[0]! += c.rootX; t[1]! += c.rootY; t[2]! += c.rootZ;
@@ -174,7 +184,7 @@ export class RigPose {
       set(`hand${S}`, wrist);
 
       // feet stay where they are planted while the hips move over them
-      const rest = at(`foot${S}`), pivot = at("hips"), planted: Vec = [rest[0], rest[1] + c[`foot${S}y`], rest[2] + c[`foot${S}z`]];
+      const rest = at(`foot${S}`), pivot = at("hips"), planted: Vec = [rest[0], rest[1] + c[`foot${S}y`] + Math.sin(Math.max(0, c[`toe${S}`])) * TOES, rest[2] + c[`foot${S}z`]];
       const local = add(rotate(inverse(hipsQ), sub(planted, add(pivot, [c.hipsX, c.hipsY, c.hipsZ]))), pivot);
       const [thigh, shin] = limb(at(`leg${S}`), at(`shin${S}`), rest, local, flip(KNEE_POLE));
       set(`leg${S}`, thigh); set(`shin${S}`, shin);
@@ -186,9 +196,27 @@ export class RigPose {
       set(`finLow${S}`, euler(0, sweep * 0.6 * s, s * c[`finLow${S}`]));
     }
     set("crest", euler(c.crest, 0, 0));
-    for (let i = 1; i <= 5; i++) set(`tail${i}`, euler(-c.tailLift * (i === 1 ? 0.5 : 0.22), c[`tail${i}` as BodyControl] + c.tailCurl * 0.2 * i, 0));
+    for (let i = 1; i <= 5; i++) set(`tail${i}`, euler(c.tailLift * (i === 1 ? 0.5 : 0.22), c[`tail${i}` as BodyControl] + c.tailCurl * 0.2 * i, 0));
     set("flame", euler(0, 0, c.flame));
+    this.restTail(c, hipsQ);
     q.forEach((r, i) => this.rotation.set(r, i * 4));
+  }
+
+  /** Lifts the tail from its base by whatever the floor would take. */
+  private restTail(c: BodyControls, hipsQ: Quat) {
+    const { q } = this, base = boneIndex("tail1"), hips = at("hips");
+    for (let round = 0; round < 3; round++) {
+      let turn = mul(hipsQ, q[base]!), more = 0;
+      const from = add(add(hips, [c.hipsX, c.hipsY + c.rootY, c.hipsZ]), rotate(hipsQ, sub(at("tail1"), hips)));
+      let p = from, last = at("tail1");
+      for (const [name, thick] of TAIL) {
+        p = add(p, rotate(turn, sub(at(name), last))); last = at(name);
+        more = Math.max(more, push(thick - p[1]) / Math.max(0.15, Math.hypot(p[0] - from[0], p[2] - from[2])));
+        turn = mul(turn, q[boneIndex(name)]!);
+      }
+      if (more < 1e-4) return;
+      q[base] = mul(euler(more, 0, 0), q[base]!);
+    }
   }
 
   /** Which way, and how far, a palm has to move to clear his chest, belly and jaw. In chest space. */

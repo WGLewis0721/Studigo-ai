@@ -1,4 +1,4 @@
-import type { CharacterPose } from "./contract.ts";
+import type { BodyPart, CharacterPose } from "./contract.ts";
 import { EYE, FaceSolver } from "./face.ts";
 import { decodeFace } from "./face-data.ts";
 import { readGlb, type GlbMesh } from "./glb.ts";
@@ -167,6 +167,8 @@ export class CharacterView {
   private readonly buffers: WebGLBuffer[] = [];
   private readonly picture: WebGLTexture;
   private time = 0;
+  private camera: Float32Array = new Float32Array(16);
+  private aspect = 1;
 
   constructor(gl: WebGL2RenderingContext, assets: ViewAssets) {
     this.gl = gl;
@@ -208,12 +210,17 @@ export class CharacterView {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
+  /** Which part of him is at a point of the last frame, from -1 to 1 across the canvas, y up. */
+  part(x: number, y: number): BodyPart | null { return partAt(this.camera, this.bones, this.aspect, x, y); }
+
   /** Draws one frame into the current framebuffer, over a transparent background. */
   draw(pose: CharacterPose, shot: Shot, width: number, height: number, dt = 0) {
     const { gl, face, rig, programs: p, arrays, live, bones } = this;
     this.time += dt;
     face.solve(pose.face); rig.solve(pose.body); rig.matrices(bones);
-    const { matrix, eye } = lens(shot, width / height), head = bones.subarray(boneIndex("head") * 12, boneIndex("head") * 12 + 12);
+    const { matrix, eye } = lens(shot, width / height);
+    this.camera = matrix; this.aspect = width / height;
+    const head = bones.subarray(boneIndex("head") * 12, boneIndex("head") * 12 + 12);
 
     gl.viewport(0, 0, width, height);
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
@@ -288,6 +295,25 @@ export class CharacterView {
     shaders.forEach((s) => gl.deleteShader(s));
     return { id, at: (name) => { if (!known.has(name)) known.set(name, gl.getUniformLocation(id, name)); return known.get(name)!; } };
   }
+}
+
+/** Balls that stand in for what a finger can land on: part, bone, centre at rest, radius. */
+const TOUCHABLE: readonly (readonly [BodyPart, string, readonly [number, number, number], number])[] = [
+  ["head", "head", [0, 1.22, 0.36], 0.29], ["belly", "belly", [0, 0.6, 0.36], 0.21], ["belly", "chest", [0, 0.82, 0.32], 0.18],
+  ...([["L", 1], ["R", -1]] as const).flatMap(([S, s]) => [["ear", `finTop${S}`, [0.3 * s, 1.5, 0.22], 0.14], ["ear", `finMid${S}`, [0.36 * s, 1.25, 0.22], 0.1], ["ear", `finLow${S}`, [0.33 * s, 1.1, 0.24], 0.08]] as const),
+  ["tail", "tail2", [-0.26, 0.18, -0.35], 0.14], ["tail", "tail3", [-0.42, 0.3, -0.48], 0.13], ["tail", "tail4", [-0.51, 0.46, -0.55], 0.12], ["tail", "tail5", [-0.56, 0.62, -0.6], 0.11], ["tail", "flame", [-0.6, 0.76, -0.625], 0.12],
+];
+
+/** The nearest part under a point, or null when it misses him. */
+export function partAt(camera: Float32Array, bones: Float32Array, aspect: number, x: number, y: number): BodyPart | null {
+  let found: BodyPart | null = null, nearest = Infinity;
+  for (const [part, bone, [px, py, pz], radius] of TOUCHABLE) {
+    const o = boneIndex(bone) * 12, at = [0, 4, 8].map((r) => bones[o + r]! * px + bones[o + r + 1]! * py + bones[o + r + 2]! * pz + bones[o + r + 3]!);
+    const to = (r: number) => camera[r]! * at[0]! + camera[4 + r]! * at[1]! + camera[8 + r]! * at[2]! + camera[12 + r]!, w = to(3);
+    const reach = (radius * Math.hypot(camera[1]!, camera[5]!, camera[9]!)) / w;
+    if (w < nearest && Math.hypot((to(0) / w - x) * aspect, to(1) / w - y) < reach) { nearest = w; found = part; }
+  }
+  return found;
 }
 
 /** Camera matrix, column by column, and the camera's position. */

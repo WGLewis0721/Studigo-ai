@@ -1,8 +1,9 @@
-import type { AchievementEvent, CharacterInterface, CharacterPose, CharacterState, Cosmetics, GameEvent, LearningEvent, MotionLevel, Placement, SpeechTrack, TouchInput, Viseme } from "./contract.ts";
+import type { AchievementEvent, BodyPart, CharacterInterface, CharacterPose, CharacterState, Cosmetics, GameEvent, LearningEvent, MotionLevel, Placement, SpeechTrack, TouchInput, Viseme } from "./contract.ts";
 import { CONTROLS, neutral } from "./controls.ts";
 import { EMOTIONS, MOOD, response, type Beat, type Channel, type Emotion, type Pose } from "./emotions.ts";
 import { GESTURES, type Gesture } from "./gestures.ts";
 import { HABITS, HabitPicker, IDLE, mirrored, type Habit } from "./idle.ts";
+import { LINES, POKES, VersionPicker, type LineId, type ReactionName, type Step } from "./personality.ts";
 import { advance, drift, random, smooth, spring, type Spring } from "./motion.ts";
 import { BODY, bodyNeutral } from "./rig.ts";
 
@@ -53,6 +54,13 @@ export class Character implements CharacterInterface {
   private endsAt = 0;
   private spark = 2;
   private streak = 0;
+  private misses = 0;
+  private readonly versions: VersionPicker;
+  private queue: Step[] = [];
+  private line: LineId | null = null;
+  private pokes = 0;
+  private pokedAt = -9;
+  private rungAt = -9;
   private lastActive = 0;
   private isThinking = false;
   private cosmetics: Cosmetics;
@@ -62,8 +70,13 @@ export class Character implements CharacterInterface {
   private lookAt: { x: number; y: number } | null = null;
   private readonly lookX = spring(3.2, 0.8);
   private readonly lookY = spring(3.2, 0.8);
+  /** A big jump of the eyes takes about 70 ms, as it does in life. The head follows on the slower pair above. */
+  private readonly eyeX = spring(9, 1);
+  private readonly eyeY = spring(9, 1);
   private readonly dart = { x: 0, y: 0, next: 1.4 };
   private blinkAt = 1.1;
+  /** When the blink under way began. Nothing cancels it, or his lids would snap open. */
+  private blinkFrom: number | null = null;
   private blinkTwice = false;
   private blinkKind: keyof typeof BLINK = "quick";
   private readonly picker: HabitPicker;
@@ -85,6 +98,7 @@ export class Character implements CharacterInterface {
   constructor(options: CharacterOptions = {}) {
     this.rand = random(options.seed ?? 7);
     this.picker = new HabitPicker(random((options.seed ?? 7) * 31 + 5));
+    this.versions = new VersionPicker(random((options.seed ?? 7) * 17 + 3));
     this.motion = options.motion ?? "full";
     this.placement = options.placement ?? "window";
     this.cosmetics = { ...options.cosmetics };
@@ -99,30 +113,29 @@ export class Character implements CharacterInterface {
     this.active();
     switch (event.name) {
       case "correct": case "correctFast": case "cardGood": case "gameHit": {
-        this.streak += 1;
-        this.cheer(event.name === "cardGood" ? 0.5 : 1);
-        const n = this.streak;
-        if (n > 0 && n % 5 === 0) return this.play("excitement", 0.95, "hop");
-        if (n === 3) return this.play("happiness", 1, "pump");
-        return this.play("happiness", event.name === "cardGood" ? 0.7 : 0.85, "nod");
+        this.streak += 1; this.misses = 0;
+        const card = event.name === "cardGood", n = this.streak;
+        this.cheer(card ? 0.5 : 1);
+        return this.react(n % 5 === 0 ? "streak5" : n === 3 ? "streak3" : card ? "cardGood" : "correct");
       }
-      case "comeback": this.streak += 1; this.cheer(2); return this.play("surprised", 1, undefined, { emotion: "proud", intensity: 1, after: 0.85 });
-      case "wrong": this.streak = 0; return this.play("concern", 0.45, "lean", { emotion: "curiosity", intensity: 0.8, after: 0.75 });
-      case "blindspot": this.streak = 0; return this.play("curiosity", 0.9, "lean");
-      case "cardMiss": this.streak = 0; return this.play("curiosity", 0.6, "nod");
-      case "setDone": case "missionComplete": case "gameWin": this.cheer(2); return this.play("excitement", 1, "celebrate");
-      case "achievement": this.cheer(2); return event.tier === "big" ? this.play("excitement", 1, "celebrate", { emotion: "proud", intensity: 1, after: 3.2 }) : this.play("proud", 0.9);
-      case "hintOpened": return this.play("attentive", 0.9);
-      case "sessionReturn": case "gameStart": this.cheer(1); return this.play("happiness", 1, "wave");
-      case "stall": return event.level === 1 ? this.play("attentive", 0.9) : this.play("encouraging", 0.9);
-      case "gameMiss": this.streak = 0; return this.play("concern", 0.35, undefined, { emotion: "happiness", intensity: 0.5, after: 0.7 });
-      case "gameOver": this.streak = 0; return this.play("contentment", 0.7, "nod");
+      case "comeback": this.streak += 1; this.misses = 0; this.cheer(2); return this.react("comeback");
+      case "wrong": this.streak = 0; this.misses += 1; return this.react(this.misses >= 3 ? "stay" : "wrong");
+      case "blindspot": this.streak = 0; this.misses += 1; return this.react(this.misses >= 3 ? "stay" : "blindspot");
+      case "cardMiss": this.streak = 0; return this.react("cardMiss");
+      case "setDone": case "missionComplete": case "gameWin": this.misses = 0; this.cheer(2); return this.react("done");
+      case "achievement": this.cheer(2); return this.react(event.tier === "big" ? "done" : "achievement");
+      case "hintOpened": return this.react("hint");
+      case "sessionReturn": case "gameStart": this.misses = 0; this.cheer(1); return this.react("hello");
+      case "stall": return this.react(event.level === 1 ? "stall1" : "stall2");
+      case "gameMiss": this.streak = 0; return this.react("gameMiss");
+      case "gameOver": this.streak = 0; return this.react("gameOver");
     }
   }
 
   touch(input: TouchInput) {
     if (this.gone) return;
     this.active();
+    if (input.kind !== "release" && this.waking()) return;
     if (input.kind === "release") { this.lookAt = null; this.pets = 0; if (this.activity === "reacting" && this.emotion === "contentment") this.endsAt = Math.min(this.endsAt, this.t + 0.5); return; }
     if (input.kind === "drag") {
       this.lookAt = { x: clamp(this.lookX.target + input.dx, -1, 1), y: clamp(this.lookY.target + input.dy, -1, 1) };
@@ -133,19 +146,36 @@ export class Character implements CharacterInterface {
     const k = this.motion === "still" ? 0 : this.motion === "calm" ? 0.4 : 1;
     if (input.kind === "poke") {
       // the push arrives at once, the reaction follows it
-      this.blink(true);
+      this.blinkNow();
       this.kick("headZ", (input.x > 0 ? 1.5 : -1.5) * k); this.kick("headX", (input.y > 0.2 ? 1.6 : -1) * k); this.kick("stretch", -0.7 * k);
-      return this.play(this.rand() < 0.5 ? "curiosity" : "happiness", 0.85);
+      return this.poked(input.part, input.x);
     }
     this.pets += 1;
     this.kick("headZ", (input.x > 0 ? -0.7 : 0.7) * k);
+    if (input.part === "belly") { if (this.reaction !== "belly" || this.t > this.endsAt - 0.4) this.react("belly"); return; }
     if (this.emotion !== "contentment") return this.play("contentment", input.kind === "hold" ? 1 : 0.9);
     this.endsAt = Math.max(this.endsAt, this.t + 1.2);
   }
 
   look(target: { x: number; y: number } | null) {
     this.lookAt = target ? { x: clamp(target.x, -1, 1), y: clamp(target.y, -1, 1) } : null;
-    if (target) { this.active(); if (this.habit) this.settle(); }
+    if (target) { this.active(); if (!this.waking() && this.habit) this.settle(); }
+  }
+
+  private poked(part: BodyPart | undefined, x: number) {
+    if (this.t - this.pokedAt > POKES.forgets) this.pokes = 0;
+    this.pokedAt = this.t;
+    // taps that come faster than he can react push him about without climbing the ladder
+    if (this.pokes > 0 && this.t - this.rungAt < POKES.holds) return;
+    if (this.reaction === "poke4" && this.t < this.endsAt) return;
+    this.rungAt = this.t; this.pokes += 1;
+    const k = this.motion === "full" ? 1 : 0;
+    if (part === "ear") { this.kick(x > 0 ? "finTopL" : "finTopR", -5 * k); this.kick(x > 0 ? "finMidL" : "finMidR", -3 * k); }
+    if (part === "tail") { this.kick("tail3", 4 * k); this.kick("tail4", 5 * k); }
+    if (this.pokes === 1 && part && part !== "head") return this.react(part, x > 0);
+    const rung = Math.min(this.pokes, 4) as 1 | 2 | 3 | 4;
+    if (rung === 4) this.pokes = 0;
+    this.react(`poke${rung}`);
   }
 
   thinking(on: boolean) {
@@ -165,13 +195,13 @@ export class Character implements CharacterInterface {
     if (on === this.isWorking) return;
     this.isWorking = on;
     this.active();
-    if (this.habit) this.settle();
+    if (this.habit || this.activity === "sleep") this.settle();
   }
 
   say(track: SpeechTrack) {
     this.speech = track;
     this.active();
-    if (this.habit) this.settle();
+    if (this.habit || this.activity === "sleep") this.settle();
     return () => { if (this.speech === track) this.speech = null; };
   }
 
@@ -184,7 +214,7 @@ export class Character implements CharacterInterface {
   }
 
   state(): CharacterState {
-    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), habit: this.habit, streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
+    return { emotion: this.emotion, intensity: this.intensity, activity: this.speech ? "speaking" : this.activity, mood: this.mood(), habit: this.habit, line: this.line && { id: this.line, text: LINES[this.line] }, streak: this.streak, cosmetics: { ...this.cosmetics }, placement: this.placement, motion: this.motion };
   }
 
   dispose() { this.gone = true; this.pending = []; this.speech = null; }
@@ -196,7 +226,7 @@ export class Character implements CharacterInterface {
     if (!this.gone) {
       this.t += step;
       if (this.activity !== "idle" && this.activity !== "sleep" && this.t >= this.endsAt) {
-        if (this.then) { const n = this.then; this.then = null; this.play(n.emotion, n.intensity, n.gesture); }
+        if (this.queue.length) this.next();
         else if (this.isThinking) this.play("thoughtfulness", 0.9);
         else this.settle();
       }
@@ -223,7 +253,7 @@ export class Character implements CharacterInterface {
     const quiet = this.t - this.lastActive;
     if (this.habit) { if (this.t >= this.habitEnds) this.settle(); return; }
     if (quiet > IDLE.sleepAt) return this.play("sleepy", 1);
-    if (quiet > IDLE.leanAt && !this.leaned) { this.leaned = true; this.nextHabit = this.t + IDLE.gap[0]; return this.play("happiness", 0.4, "lean"); }
+    if (quiet > IDLE.leanAt && !this.leaned) { this.leaned = true; this.nextHabit = this.t + IDLE.gap[0]; return this.react("lean"); }
     if (this.t < this.nextHabit || this.isWorking || this.motion === "still") return;
     const habit = this.picker.next(this.motion === "calm"), { beats, hold, pace } = HABITS[habit];
     const flip = habit === "peek" ? this.workSide === "left" : EITHER_SIDE.has(habit) && this.rand() < 0.5;
@@ -244,19 +274,40 @@ export class Character implements CharacterInterface {
 
   // --- choosing a performance -------------------------------------------------------
 
-  private then: { emotion: Emotion; intensity: number; gesture?: Gesture } | null = null;
+  private reaction: ReactionName | null = null;
 
-  private play(emotion: Emotion, intensity = 1, gesture?: Gesture, then?: { emotion: Emotion; intensity: number; after: number }) {
+  /** Plays one version of a reaction, never the one he used last time. */
+  private react(name: ReactionName, flip = false) {
+    const { steps, line, spoken } = this.versions.pick(name);
+    this.play(steps[0].emotion, steps[0].intensity, steps[0].gesture, steps[0].for, flip);
+    this.queue = steps.slice(1);
+    this.reaction = name;
+    this.line = spoken && line ? line : null;
+  }
+
+  private next() {
+    const step = this.queue[0]!, rest = this.queue.slice(1), { reaction, line } = this;
+    this.play(step.emotion, step.intensity, step.gesture, step.for);
+    this.queue = rest; this.reaction = reaction; this.line = line;
+  }
+
+  /** A touch or a passing pointer wakes him, and he was not asleep. Typing wakes him without the show. */
+  private waking() {
+    if (this.activity !== "sleep") return false;
+    this.react("wake");
+    return true;
+  }
+
+  private play(emotion: Emotion, intensity = 1, gesture?: Gesture, lasts?: number, flip = false) {
     const { beats: written, hold, pace = 1, toWork, clearTail } = EMOTIONS[emotion], power = clamp(intensity, 0, 1);
     const beats = toWork && this.workSide === "left" ? written.map((b) => ({ ...b, pose: { ...mirrored(b.pose), ...(clearTail && { tailCurl: -0.95 }) } })) : written;
-    this.emotion = emotion; this.intensity = power; this.habit = null;
+    this.emotion = emotion; this.intensity = power; this.habit = null; this.queue = []; this.reaction = null; this.line = null;
     this.activity = emotion === "sleepy" ? "sleep" : emotion === "thoughtfulness" && this.isThinking ? "thinking" : gesture === "lean" ? "lean" : "reacting";
     this.pending = [];
-    this.then = then ? { emotion: then.emotion, intensity: then.intensity } : null;
     const moves = gesture && this.motion !== "still" ? GESTURES[gesture] : null;
-    this.endsAt = this.t + (then ? then.after : Math.max(hold, moves?.hold ?? 0));
+    this.endsAt = this.t + (lasts ?? Math.max(hold, moves?.hold ?? 0));
     let pose: Pose = { ...this.aim };
-    const all = [...beats.map((b) => ({ ...b, gesture: false })), ...(moves?.beats ?? []).map((b) => ({ ...b, gesture: true }))].sort((a, b) => a.at - b.at);
+    const all = [...beats.map((b) => ({ ...b, gesture: false })), ...(moves?.beats ?? []).map((b) => ({ ...b, pose: flip ? mirrored(b.pose) : b.pose, gesture: true }))].sort((a, b) => a.at - b.at);
     let feeling: Pose = pose, acting: Pose = {};
     for (const beat of all as (Beat & { gesture: boolean })[]) {
       if (this.motion === "still" && beat.over) continue;
@@ -270,7 +321,7 @@ export class Character implements CharacterInterface {
   }
 
   private settle(now = false) {
-    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.then = null; this.habit = null;
+    this.emotion = "neutral"; this.intensity = 0; this.activity = "idle"; this.queue = []; this.reaction = null; this.line = null; this.habit = null;
     this.pending = [];
     this.aimAt(MOOD[this.mood()], now);
   }
@@ -295,7 +346,20 @@ export class Character implements CharacterInterface {
   /** Mistakes never lower his mood. Only good moments move it, and time brings it back to steady. */
   private cheer(by: number) { this.spark = clamp(this.spark + by, 1, 4); }
   private mood() { return this.spark >= 2.6 ? "bright" : this.spark >= 1.4 ? "steady" : "cozy"; }
-  private blink(now = false) { this.blinkAt = now ? this.t : this.t + 1.8 + this.rand() * 3.4; this.blinkKind = !now && this.activity === "idle" && this.rand() < 0.3 ? "slow" : "quick"; }
+  private nextBlink() { this.blinkAt = this.t + 1.8 + this.rand() * 3.4; this.blinkKind = this.activity === "idle" && this.rand() < 0.3 ? "slow" : "quick"; }
+  private blinkNow() {
+    const shut = this.shutBy(0);
+    if (this.blinkFrom !== null && this.t - this.blinkFrom < BLINK[this.blinkKind].close + BLINK[this.blinkKind].hold) return;
+    // already opening from a blink: close again from wherever the lids are
+    this.blinkKind = "quick";
+    this.blinkFrom = this.t - BLINK.quick.close * (0.5 - Math.sin(Math.asin(1 - 2 * shut) / 3));
+  }
+  /** How shut a blink has the lids, 0 to 1. */
+  private shutBy(lag: number) {
+    if (this.blinkFrom === null) return 0;
+    const k = this.t - this.blinkFrom - lag, { close, hold, open } = BLINK[this.blinkKind];
+    return k < close ? smooth(0, close, k) : 1 - smooth(close + hold, close + hold + open, k);
+  }
 
   // --- layers that never stop -------------------------------------------------------
 
@@ -323,12 +387,13 @@ export class Character implements CharacterInterface {
       this.dart.next = t + 0.7 + this.rand() * (idle ? 2.4 : 1.1);
       const wide = idle && !this.isWorking && this.rand() < 0.35 ? 0.5 : 0.07, before = this.lookX.target;
       this.lookX.target = (this.rand() * 2 - 1) * wide; this.lookY.target = (this.rand() * 2 - 1) * wide * 0.5;
-      if (Math.abs(this.lookX.target - before) > 0.35) this.blink(true);
+      if (Math.abs(this.lookX.target - before) > 0.35) this.blinkNow();
     }
-    if (still) { this.lookX.x = this.lookX.target; this.lookY.x = this.lookY.target; } else { advance(this.lookX, dt); advance(this.lookY, dt); }
+    this.eyeX.target = this.lookX.target; this.eyeY.target = this.lookY.target;
+    for (const s of [this.lookX, this.lookY, this.eyeX, this.eyeY]) if (still) s.x = s.target; else advance(s, dt);
     const lead = awake * (this.lookAt ? 1 : 0.8);
     if (!still || this.lookAt) {
-      face.gazeX += this.lookX.target * lead * 0.85 + (this.lookX.x - this.lookX.target) * 0.25; face.gazeY += this.lookY.target * lead * 0.8;
+      face.gazeX += this.eyeX.x * lead * 0.85 + (this.lookX.x - this.eyeX.x) * 0.25; face.gazeY += this.eyeY.x * lead * 0.8;
       body.headY += this.lookX.x * 0.26 * lead; body.neckY += this.lookX.x * 0.1 * lead; body.headX -= this.lookY.x * 0.17 * lead;
       face.lidUpL -= this.lookY.x * 0.16 * lead; face.lidUpR -= this.lookY.x * 0.16 * lead;
     }
@@ -373,12 +438,15 @@ export class Character implements CharacterInterface {
       body.headX -= beat.x * 0.045 * on * life; face.browMidL += beat.x * 0.18 * on; face.browMidR += beat.x * 0.12 * on; body.chestX -= beat.x * 0.015 * on * life;
     }
 
-    if (awake && !still && t >= this.blinkAt) {
-      const k = t - this.blinkAt, blink = BLINK[this.blinkKind], end = blink.close + blink.hold + blink.open;
-      if (k > end) { if (!this.blinkTwice && this.rand() < 0.16) { this.blinkTwice = true; this.blinkAt = t + 0.06; } else { this.blinkTwice = false; this.blink(); } }
-      const shut = k < blink.close ? smooth(0, blink.close, k) : 1 - smooth(blink.close + blink.hold, end, k), late = k - 0.004 < blink.close ? smooth(0, blink.close, k - 0.004) : 1 - smooth(blink.close + blink.hold, end, k - 0.004);
+    if (awake && !still && this.blinkFrom === null && t >= this.blinkAt) this.blinkFrom = t;
+    if (this.blinkFrom !== null) {
+      const { close, hold, open } = BLINK[this.blinkKind], shut = this.shutBy(0), late = this.shutBy(0.004);
       face.lidUpL += (1 - face.lidUpL) * shut; face.lidUpR += (1 - face.lidUpR) * late;
       face.browMidL -= shut * 0.09; face.browMidR -= late * 0.09; face.cheekL += shut * 0.06; face.cheekR += late * 0.06;
+      if (still || t - this.blinkFrom > close + hold + open + 0.004) {
+        this.blinkFrom = null;
+        if (!this.blinkTwice && this.rand() < 0.16) { this.blinkTwice = true; this.blinkAt = t + 0.06; } else { this.blinkTwice = false; this.nextBlink(); }
+      }
     }
     return { face, body };
   }

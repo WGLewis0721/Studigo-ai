@@ -114,6 +114,13 @@ for l in np.unique(lab[isfin]):
         w[m, ID["finMid" + s]] = grow * (1 - t)
     w[m, ID["head"]] = 1 - w[m].sum(1)
 
+# The automatic weights tie the tail base and the middle of his underside to the legs, so a step dragged them along.
+LEGS = [ID[n + s] for n in ("leg", "shin", "foot") for s in "LR"]
+keep = smooth(.06, .2, W[:, 2]) * smooth(.03, .13, np.abs(W[:, 0]))
+loose = w[:, LEGS].sum(1) * (1 - keep)
+w[:, LEGS] *= keep[:, None]
+w[:, ID["hips"]] += loose
+
 # even out the automatic weights
 A = sp.coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])), shape=(len(W),) * 2).tocsr()
 A = A + A.T

@@ -1,7 +1,7 @@
 // Finds hands that sink into him, which a clip from one side can hide.
-//   node scripts/character/contact.mjs
+//   node scripts/character/contact.mjs [part/parts]
 import { readFileSync } from "node:fs";
-import { BONES, Character, EMOTIONS, FaceSolver, GESTURES, RigPose, boneIndex, decodeFace, readGlb } from "../../packages/character/src/index.ts";
+import { BONES, Character, EMOTIONS, FaceSolver, HABITS, REACTIONS, RigPose, boneIndex, decodeFace, readGlb } from "../../packages/character/src/index.ts";
 
 const load = (name) => { const f = readFileSync(new URL(`../../apps/web/public/mascot/character/${name}`, import.meta.url)); return f.buffer.slice(f.byteOffset, f.byteOffset + f.length); };
 const file = load("studigo.glb"), glb = readGlb(file), solver = new FaceSolver(decodeFace(load("studigo-face.bin"))), rig = new RigPose();
@@ -56,12 +56,29 @@ export function buried(shape, S, step = 6) {
   return inside / count;
 }
 
+/** How far the lowest part of him is under the floor. */
+export const sunk = (shape) => { let low = 0; for (let i = 1; i < shape.body.length; i += 3) if (shape.body[i] < low) low = shape.body[i]; return -low; };
+const LIMIT = { hand: 0.1, floor: 0.035 };
+
 if (process.argv[1]?.endsWith("contact.mjs")) {
-  const list = [...Object.keys(EMOTIONS).map((e) => [e, (c) => c.feel(e)]), ...["correct", "comeback", "setDone", "sessionReturn", "wrong", "blindspot", "hintOpened"].map((name) => [name, (c) => c.event({ name })])];
-  for (const [name, act] of list) {
+  // every face, every habit, and every version of every reaction. "2/3" runs the second third of them.
+  const [part, parts] = (process.argv[2] ?? "1/1").split("/").map(Number);
+  const list = [
+    ...Object.keys(EMOTIONS).map((e) => [e, 2.6, (c) => c.feel(e)]),
+    ...Object.entries(REACTIONS).flatMap(([name, all]) => all.map((v, i) => [`${name} ${i + 1}`, v.steps.some((s) => s.gesture === "flop") ? 4.6 : 1 + v.steps.reduce((t, s) => t + (s.for ?? 1.6), 0), (c) => { c.versions = { pick: () => ({ ...v, spoken: true }) }; c.react(name); }])),
+    ...Object.keys(HABITS).map((h) => [`habit ${h}`, HABITS[h].hold, (c) => { c.picker = { next: () => h }; c.nextHabit = c.t; }]),
+  ].filter((_, i) => i % parts === part - 1);
+  let failed = 0;
+  for (const [name, seconds, act] of list) {
     const c = new Character({ seed: 3, motion: "full" }); for (let i = 0; i < 60; i++) c.update(1 / 60);
-    act(c); let worst = 0, when = 0, which = "";
-    for (let f = 0; f < 150; f++) { const p = c.update(1 / 60); if (f % 10) continue; const s = pose(p); for (const S of ["L", "R"]) { const b = buried(s, S, 12); if (b > worst) { worst = b; when = f / 60; which = S; } } }
-    console.log(name.padEnd(16), worst ? `${(worst * 100).toFixed(0)}% of hand ${which} inside at ${when.toFixed(2)} s` : "clear");
+    act(c); let worst = 0, when = 0, which = "", floor = 0, floorAt = 0;
+    for (let f = 0; f < seconds * 60; f++) {
+      const p = c.update(1 / 60); if (f % 10) continue;
+      const s = pose(p), under = sunk(s); if (under > floor) { floor = under; floorAt = f / 60; }
+      for (const S of ["L", "R"]) { const b = buried(s, S, 12); if (b > worst) { worst = b; when = f / 60; which = S; } }
+    }
+    const bad = worst > LIMIT.hand || floor > LIMIT.floor; failed += bad;
+    console.log(`${bad ? "FAIL" : "ok  "} ${name.padEnd(18)} hand ${which || "-"} ${(worst * 100).toFixed(0).padStart(3)}% inside at ${when.toFixed(2)} s   floor ${(floor * 100).toFixed(1)} cm at ${floorAt.toFixed(2)} s`);
   }
+  if (failed) process.exitCode = 1;
 }

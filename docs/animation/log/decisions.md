@@ -4,6 +4,11 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-24 | He flops by landing on his bottom, heels down and soles showing | His belly hangs 5 cm off the floor and his tail base is thick, so he cannot squat or tip back | A longer-legged model |
+| 2026-12-24 | The floor is part of the rig. The tail rests on it, tiptoes lift the ankle, and a crouch or landing that would go through it squashes him instead | 20 of 68 performances sank into the floor, and fixing each pose by hand would not cover interruptions | |
+| 2026-12-24 | A blink that has started always finishes | A poke started a blink and its reaction cancelled it, so the lids snapped open in one frame | |
+| 2026-12-24 | A question missed three times in a row gets "I'm right here", not another new idea | He is loyal. Trying a fourth angle would crowd a student who is stuck | Watching real students |
+| 2026-12-24 | He speaks one common line in three. Big moments always speak | "Nice!" after every card would wear out in a minute | |
 | 2026-12-24 | Surprise is a dropped jaw, not a small round mouth | Pucker folds the corners of a muzzle, and the round version read as fear | A rebuilt mouth with its own corner loop |
 | 2026-12-24 | When he offers a hand on the side his tail is on, the tail sweeps behind him | The hand sat on the flame and could not be read | A dock crop that hides the tail |
 | 2026-12-24 | A big win ends in proud, a comeback goes surprised then proud, and a long pause goes attentive then encouraging | The new faces say more than one big excitement did | Students reading proud as smug |
