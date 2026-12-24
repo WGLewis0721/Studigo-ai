@@ -280,7 +280,7 @@
    The stage: Studigo full body, standing in the page.
    --------------------------------------------------------------------------- */
 .stg {
-  position: relative; display: block; width: var(--stage-size, 200px); aspect-ratio: 1; padding: 0; border: 0; background: none;
+  position: relative; display: block; flex-shrink: 0; width: var(--stage-size, 200px); aspect-ratio: 1; padding: 0; border: 0; background: none;
   cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; transform-origin: 50% 40%;
 }
 .stg:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 24px; }
