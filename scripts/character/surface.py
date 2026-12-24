@@ -189,6 +189,14 @@ for s in (1, -1):
     pad = ((1 - smooth(0.024, 0.0285, np.linalg.norm(d, axis=-1))) * smooth(0.25, 0.5, turn @ down) * (arm > 0.3) * (place[..., 0] * s > 0.4))[..., None]
     px = px * (1 - pad) + np.array([236.0, 206, 164]) * pad
 
+# his armpits were never painted. An arm that reaches across him shows them, and they are skin like the rest of the arm
+wrist = np.min([np.linalg.norm(place - np.array(bones[names.index(h)]["at"]), axis=-1) for h in ("handL", "handR")], axis=0)
+bald = ((cream + dark) * smooth(0.12, 0.35, arm) * smooth(0.12, 0.16, wrist))[..., None]
+tone = np.median(px[(skin > 0.9) & (arm > 0.6) & (wrist > 0.16)], axis=0)
+px = px * (1 - bald) + tone * bald
+skin, cream, dark = skin + (cream + dark) * bald[..., 0], cream * (1 - bald[..., 0]), dark * (1 - bald[..., 0])
+print("armpits painted", int((bald > 0.5).sum()), "points in", tone.round())
+
 # the rims of his fins are warm, as in the approved drawings. Dark ones beside an eye look like lashes
 rim = (dark * smooth(0.15, 0.4, fin))[..., None]
 px = px * (1 - rim) + np.array([205.0, 112, 62]) * np.clip(light / 0.32, 0.8, 1.2)[..., None] * rim

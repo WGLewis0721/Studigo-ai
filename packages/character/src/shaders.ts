@@ -116,6 +116,8 @@ const float TAU = 6.2831853;
 void main() {
   if (vSky.y > 0.24) discard;
   vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal), v = normalize(eye - vWorld), colour = texture(picture, vUv).rgb, r = texture(relief, vUv).rgb;
+  // where a joint folds far, the stored normal lags behind the skin and the light would wash it out
+  vec3 flat_ = normalize(cross(dFdx(vWorld), dFdy(vWorld))); n = normalize(n + v * 0.65 * smoothstep(0.1, 0.4, dot(flat_, v) - dot(n, v)));
   vec2 dx = dFdx(vUv), dy = dFdy(vUv);
   float sun = sunOn(vWorld, n), cloth = smoothstep(0.0, 0.05, colour.g - colour.r);
   float close = 1.0 - smoothstep(1.0, 3.0, max(length(dx), length(dy)) * 1024.0);

@@ -23,7 +23,7 @@ export const HANDS: Record<HandGesture, { ready: Pose; strike: Pose; /** seconds
   // a hand that turns over: on the other hand
   turn: {
     hold: 0.35,
-    ready: { handLx: 0.06, handLy: 0.18, handLz: 0.14, wristLx: -0.3, wristLy: -0.9, curlL: 0.3, chestZ: 0.02 },
+    ready: { handLx: 0, handLy: 0.11, handLz: 0.09, wristLx: -0.2, wristLy: -0.9, curlL: 0.4, chestZ: 0.02 },
     strike: { handLx: 0.12, handLy: 0.24, handLz: 0.17, wristLx: -0.3, wristLy: 0.6, curlL: -0.3, thumbL: -0.3, fanL: 0.3, chestZ: -0.04, neckZ: -0.03 },
   },
   // one finger, straight at the student's work

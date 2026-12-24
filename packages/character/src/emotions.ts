@@ -245,11 +245,11 @@ const BODIES: Partial<Record<Emotion, { at: number; pose: Pose }[]>> = {
     { at: 0.9, pose: { handLx: 0.06, handLy: 0.18, wristLx: -0.2 } },
     { at: 1.55, pose: { handLx: 0.12, handLy: 0.25, handLz: 0.26, wristLx: -0.45 } },
   ],
-  // weight back on one leg, chin on a knuckle, the other arm folded under that elbow
+  // weight back on one leg, chin on a knuckle, the other fist on his hip
   thoughtfulness: [
-    { at: 0.19, pose: { handLx: -0.24, handLy: 0.31, handLz: 0.2, elbowL: -0.09, wristLx: -0.75, wristLy: 0.5, wristLz: 0.25, shrugL: 0.4, handRx: -0.24, handRy: 0.1, handRz: 0.14, wristRx: -0.3, curlR: 0.3, hipsX: -0.034, hipsRoll: -0.09, chestZ: 0.07, toeL: 0.35 } },
+    { at: 0.19, pose: { handLx: -0.24, handLy: 0.31, handLz: 0.2, elbowL: -0.09, wristLx: -0.75, wristLy: 0.5, wristLz: 0.25, shrugL: 0.4, ...onHipR, hipsX: -0.034, hipsRoll: -0.09, chestZ: 0.07, toeL: 0.35 } },
     { at: 0.42, pose: { handLy: 0.385, handLz: 0.21, wristLx: -0.9, wristLz: 0.12 } },
-    { at: 1.0, pose: { hipsX: -0.02, hipsRoll: -0.05, chestZ: 0.03, handRy: 0.12 } },
+    { at: 1.0, pose: { hipsX: -0.02, hipsRoll: -0.05, chestZ: 0.03 } },
     { at: 1.78, pose: { hipsX: -0.034, hipsRoll: -0.09, chestZ: 0.07 } },
   ],
   // a thumb at his own chest, a fist on his hip, and then the arm is thrown out to present the student
