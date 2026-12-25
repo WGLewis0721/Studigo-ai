@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { beatHit, lessonFailure, lessonSteps, stepAt, wrongToCross, type LessonMission, type LessonSnapshot, type LessonStep } from "./lesson-run";
 import { formativeReflection } from "./learning-mission-stages";
+import type { MathLesson } from "./math-lesson";
 import { playSound } from "./play-sound";
 import type { Topic } from "./rooms";
 
 export type Lesson = {
-  phase: "opening" | "failed" | "thin" | "reading" | "asking" | "answered" | "done";
+  phase: "opening" | "failed" | "thin" | "reading" | "math" | "asking" | "answered" | "done";
   topic: Topic;
   step: LessonStep | null;
   /** Counted over the questions only. */
@@ -23,6 +24,9 @@ export type Lesson = {
   busy: boolean;
   failure: { line: string; fix: "retry" | "bag" } | null;
   told: { state: "loading" | "failed" } | { state: "ready"; text: string } | null;
+  /** Problems like the ones on the page, worked together after the reading. Null when the page has none. */
+  math: MathLesson | null;
+  mathDone(): void;
   pick(index: number): void;
   check(): void;
   hint(): void;
@@ -46,7 +50,9 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Lesson["failure"]>(null);
   const [told, setTold] = useState<Lesson["told"]>(null);
-  const working = useRef(false);
+  const [math, setMath] = useState<MathLesson | null>(null);
+  const [mathPart, setMathPart] = useState<"ahead" | "now" | "over">("ahead");
+  const working = useRef(false), takes = useRef(0);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
 
   const mission = snapshot?.mission ?? null, source = snapshot?.source ?? null;
@@ -125,8 +131,18 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
     playSound("next");
   });
 
+  /** Asked for while the page is being read. A lesson without it goes straight to the questions. */
+  async function findMath() {
+    const take = takes.current++;
+    setMathPart("ahead");
+    const response = await fetch(`/api/learn/math?roomId=${encodeURIComponent(roomId)}&topicId=${encodeURIComponent(topic.id)}&take=${take}`, { cache: "no-store" }).catch(() => null);
+    const found = response?.ok ? await response.json().catch(() => null) as { math?: MathLesson | null } | null : null;
+    if (take === takes.current - 1) setMath(found?.math ?? null);
+  }
+
   useEffect(() => {
     void open(false);
+    void findMath();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a lesson opens once; the screen is remounted for another topic
   }, []);
 
@@ -158,9 +174,10 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
   }
 
   const beat = step?.beat;
+  const forward = () => mission && !step ? void advance(mission.phase === "try" ? "review" : null) : next();
   return {
-    phase: !snapshot ? failure ? "failed" : "opening" : failure ? "failed" : mission?.phase === "done" ? "done" : !step ? "thin" : beat?.kind === "read" ? "reading" : outcome ? "answered" : "asking",
-    topic, step, now, source, documentId: mission?.document_id ?? null, picked, crossed, busy, failure, told,
+    phase: !snapshot ? failure ? "failed" : "opening" : failure ? "failed" : mission?.phase === "done" ? "done" : mathPart === "now" && math ? "math" : !step ? "thin" : beat?.kind === "read" ? "reading" : outcome ? "answered" : "asking",
+    topic, step, now, source, documentId: mission?.document_id ?? null, picked, crossed, busy, failure, told, math: mathPart === "over" ? null : math,
     total: asked.length,
     shown: outcome === "shown", hit: outcome === "right",
     pick(index) {
@@ -176,9 +193,14 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
       setCrossed(out);
       setPicked(picked.filter((index) => index !== out));
     },
-    next: () => mission && !step ? void advance(mission.phase === "try" ? "review" : null) : next(),
+    next() {
+      if (!math || mathPart !== "ahead" || mission?.phase !== "brief") { forward(); return; }
+      playSound("next");
+      setMathPart("now");
+    },
+    mathDone() { setMathPart("over"); forward(); },
     tellMe: () => void tellMe(),
     retry: () => void open(false),
-    again: () => { setTold(null); void open(true); }
+    again: () => { setTold(null); void open(true); void findMath(); }
   };
 }
