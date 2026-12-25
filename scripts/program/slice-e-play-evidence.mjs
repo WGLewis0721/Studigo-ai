@@ -262,9 +262,9 @@ await studentRun({
   const shelf = async () => ({ on: await page.locator('.pClosetThing').getAttribute('aria-pressed'), name: await page.locator('.pClosetThing').getAttribute('aria-label'), picks: await page.locator('.pClosetPick:not([data-next])').count(), next: await page.locator('.pClosetPick[data-next]').count() });
   report.closet = { first: await shelf() };
   check('The first gem opens one pair of goggles, and one more color is up ahead', () => { assert.equal(report.closet.first.on, 'false'); assert.equal(report.closet.first.picks, 1); assert.equal(report.closet.first.next, 1); });
-  const kept = page.waitForResponse((response) => response.url().endsWith('/api/closet') && response.request().method() === 'PUT');
+  const saving = page.waitForResponse((response) => response.url().endsWith('/api/closet') && response.request().method() === 'PUT');
   await page.locator('.pClosetThing').click();
-  assert.equal((await kept).status(), 200);
+  assert.equal((await saving).status(), 200);
   await page.locator('.pClosetPick[data-next]').click();
   report.closet.how = await page.locator('.pClosetSays .pSays').innerText();
   check('Tapping the next one says how it is won', () => assert.match(report.closet.how, /next gem/));
