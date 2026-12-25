@@ -13,8 +13,8 @@ importers:
   .:
     devDependencies:
       '@electric-sql/pglite':
-        specifier: 0.3.14
-        version: 0.3.14
+        specifier: 0.4.6
+        version: 0.4.6
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -171,8 +171,8 @@ importers:
 
 packages:
 
-  '@electric-sql/pglite@0.3.14':
-    resolution: {integrity: sha512-3DB258dhqdsArOI1fIt7cb9RpUOgcDg5hXWVgVHAeqVQ/qxtFy605QKs4gx6mFq3jWsSPqDN8TgSEsqC3OfV9Q==}
+  '@electric-sql/pglite@0.4.6':
+    resolution: {integrity: sha512-qmlmfN8UyKCee35qkV0r/MBp+Znl8FjBz7OpoglNvww3GJpw0/DLP0o1ZymvLNmcD5DTLOQdzKPtF8Hd3mdl1w==}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -1199,7 +1199,7 @@ packages:
 
 snapshots:
 
-  '@electric-sql/pglite@0.3.14': {}
+  '@electric-sql/pglite@0.4.6': {}
 
   '@emnapi/runtime@1.11.3':
     dependencies:
