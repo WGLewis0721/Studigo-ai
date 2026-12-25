@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getRoomReadiness, listRooms, listTopics } from "@/lib/rooms";
@@ -10,6 +11,8 @@ import { programFlag } from "@/lib/program-flags";
 import { RoomCardLink } from "@/components/room-card-link";
 import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
 import { requireUser } from "@/lib/auth";
+import { loadFinds } from "@/lib/finds-store";
+import { HomeWall } from "@/components/play/finds";
 import { PlayHome } from "@/components/play/home";
 import { playTopic } from "@/lib/play-class";
 import { homePlay } from "@/lib/play-home";
@@ -48,6 +51,12 @@ async function loadHello(roomId: string) {
   return { about: aboutMe(await requireUser()), recall: await listTopics(roomId).then((topics) => recallRoom(roomId, topics)).catch(() => null) };
 }
 
+/** What stands in the alcoves on his island. It arrives after the rest, and Home is whole without it. */
+async function Wall() {
+  const found = await loadFinds().catch(() => null);
+  return found?.length ? <HomeWall found={found.map((find) => find.id)} /> : null;
+}
+
 /** Home when STUDIGO_PLAY_FIRST is on. The same facts as the page below, said by Studigo. */
 async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
   const now = Date.now(), room = pickFocusRoom(rooms, now);
@@ -60,6 +69,8 @@ async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
       play={homePlay(room, next, playTopic(next), now)}
       hello={hello}
       islands={rooms.map(({ id, title }) => ({ id, title, island: islands[id] }))}
+      findsHref={programFlag("STUDIGO_LEARNER_PROFILE") ? "/app/finds" : undefined}
+      wall={<Suspense fallback={null}><Wall /></Suspense>}
       grownUpsHref="/app/grown-ups"
     />
   );

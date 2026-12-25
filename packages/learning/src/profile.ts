@@ -5,7 +5,7 @@ import type { ConceptKey, LearningEvent } from './types';
 
 const HOUR_MS = 3_600_000;
 /** A student who studies at four today and at half past three tomorrow is back the next day. */
-const daysLater = (days: number): number => (days * 24 - 8) * HOUR_MS;
+export const daysLater = (days: number): number => (days * 24 - 8) * HOUR_MS;
 /** Answers closer together than this belong to one sitting. */
 const SITTING_MS = HOUR_MS;
 
@@ -51,6 +51,13 @@ const fact = ({ times, weight, lastAt }: Tally): EvidenceFact => ({ times, earne
  * anything, such as finishing its lesson. An answer soon after one is not memory.
  */
 export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[], reminders: readonly string[] = []): LearnerProfile {
+  let last!: LearnerProfile;
+  for (const step of profileSteps(key, events, reminders)) last = step.profile;
+  return last;
+}
+
+/** The profile before anything happened, then after each event, oldest first. `alone` is true when that event was a new right answer with no help. */
+export function* profileSteps(key: ConceptKey, events: readonly LearningEvent[], reminders: readonly string[] = []): Generator<{ event: LearningEvent | null; alone: boolean; profile: LearnerProfile }> {
   const reminded = reminders.map((at) => Date.parse(at)).filter(Number.isFinite);
   let state = initialLearningState(key);
   let assisted = nothing(), independent = nothing(), retained = nothing(), transfer = nothing();
@@ -58,10 +65,25 @@ export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[]
   // In a sitting that began after a night away, with every answer right so far.
   let remembering = false;
   let sittings = 0;
+  const snapshot = (): LearnerProfile => {
+    const facts = { assisted: fact(assisted), independent: fact(independent), retained: fact(retained), transfer: fact(transfer) };
+    const alone = facts.independent.earned;
+    const needsCheck = state.masteryEvidence === 'reopened' || forgot || (alone && state.failureStreak >= POLICY.failuresToSplit);
+    const stage: CanonicalEvidenceName = facts.retained.earned ? 'retained' : facts.transfer.earned ? 'transfer' : alone ? 'independent'
+      : facts.assisted.earned ? 'assisted' : state.lastPracticedAt ? 'introduced' : 'unseen';
+    // Each time it stuck, the next check waits longer. A slip starts again at one day.
+    const wait = REVIEW_DAYS[Math.min(sittings, REVIEW_DAYS.length - 1)]!;
+    const checkAt = alone ? new Date(Date.parse(facts.independent.lastAt!) + daysLater(wait)).toISOString() : null;
+    return { stage, ...facts, needsCheck, checkAt, lastPracticedAt: state.lastPracticedAt };
+  };
+  yield { event: null, alone: false, profile: snapshot() };
   for (const event of orderLearningEvents(events)) {
     const before = state;
     state = reduceLearningEvent(before, event);
-    if (state === before || event.evidence !== 'assessed') continue;
+    if (state === before || event.evidence !== 'assessed') {
+      yield { event, alone: false, profile: snapshot() };
+      continue;
+    }
     const at = Date.parse(event.createdAt);
     const lastAnswer = before.lastPracticedAt ? Date.parse(before.lastPracticedAt) : -Infinity;
     const lastSeen = Math.max(lastAnswer, ...reminded.filter((time) => time <= at));
@@ -83,14 +105,6 @@ export function learnerProfile(key: ConceptKey, events: readonly LearningEvent[]
       }
     }
     if (state.successfulTransferCount > before.successfulTransferCount) transfer = add(transfer, event);
+    yield { event, alone: state.independentSuccessCount > before.independentSuccessCount, profile: snapshot() };
   }
-  const facts = { assisted: fact(assisted), independent: fact(independent), retained: fact(retained), transfer: fact(transfer) };
-  const alone = facts.independent.earned;
-  const needsCheck = state.masteryEvidence === 'reopened' || forgot || (alone && state.failureStreak >= POLICY.failuresToSplit);
-  const stage: CanonicalEvidenceName = facts.retained.earned ? 'retained' : facts.transfer.earned ? 'transfer' : alone ? 'independent'
-    : facts.assisted.earned ? 'assisted' : state.lastPracticedAt ? 'introduced' : 'unseen';
-  // Each time it stuck, the next check waits longer. A slip starts again at one day.
-  const wait = REVIEW_DAYS[Math.min(sittings, REVIEW_DAYS.length - 1)]!;
-  const checkAt = alone ? new Date(Date.parse(facts.independent.lastAt!) + daysLater(wait)).toISOString() : null;
-  return { stage, ...facts, needsCheck, checkAt, lastPracticedAt: state.lastPracticedAt };
 }

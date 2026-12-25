@@ -4,6 +4,7 @@ export * from './reducer';
 export * from './director';
 export * from './session';
 export * from './profile';
+export * from './finds';
 export * from './preferences';
 export * from './companion-memory';
 export * from './graph';

@@ -66,3 +66,14 @@ test("the reveal is in order, waits before a gem, and is over in about six secon
   assert.ok(round.at(-1)!.at + blocks.at(-1)!.at < 6200, `${round.at(-1)!.at + blocks.at(-1)!.at}`);
   assert.deepEqual(blockBeats([]).map((beat) => beat.name), ["keys"]);
 });
+
+test("a find arrives last, only the first time, and says the rematch it was about", () => {
+  const before: Proof = { ...proof(1, topic("a"), topic("z")), finds: ["map"] }, after: Proof = { ...proof(2, topic("a", { has: true, alone: 2 }), topic("z")), finds: ["map", "boomerang"] };
+  assert.deepEqual(wonBy(before, after, ["a"], 1).at(-2), { kind: "find", id: "boomerang" });
+  assert.deepEqual(kinds(wonBy(before, after, ["a"], 1)), ["alone", "gem", "find", "next"]);
+  assert.ok(kinds(wonBy(before, after, ["a"], 2)).includes("beaten"), "Two rematches are more than the find says.");
+  assert.ok(!kinds(wonBy(after, { ...after, at: 3 }, ["a"], 0)).includes("find"));
+  assert.ok(!kinds(wonBy(proof(1, topic("a")), after, ["a"], 0)).includes("find"), "Without what was there before, nothing is called new.");
+  const beats = blockBeats([{ kind: "beaten", count: 1 }, { kind: "find", id: "jar" }]);
+  assert.ok(beats[1]!.at - beats[0]!.at > 600);
+});
