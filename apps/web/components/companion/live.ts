@@ -2,7 +2,10 @@ import {
   Character, CharacterView, VoicePlayer, bodyImages, readAloud, webSpeaker,
   type AchievementEvent, type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
+import type { Worn } from "@/lib/closet";
+import { gearSkin } from "@/lib/gear";
 import { pageAudio } from "@/lib/play-sound";
+import { itemKey } from "@/lib/skins";
 import { Pace, noGraphicsCard } from "./pace";
 
 /* Studigo in 3D, drawn into one canvas. This file and the character package are
@@ -52,6 +55,13 @@ function loadAssets() {
   return assets;
 }
 
+const pieces = new Map<string, Promise<ArrayBuffer>>();
+function piece(name: string) {
+  let ready = pieces.get(name);
+  if (!ready) { ready = file(`gear/${name}.glb`); pieces.set(name, ready); ready.catch(() => pieces.delete(name)); }
+  return ready;
+}
+
 export type LiveOptions = {
   motion: MotionLevel;
   /** He will want to be heard, so his sound is opened now, while a drawing stands in for him, and not on the first tap. */
@@ -82,6 +92,8 @@ export type Live = {
   motion(level: MotionLevel): void;
   /** A small private smile, for something that is ready. */
   smile(): void;
+  /** Puts a piece on his body, or takes it off. */
+  wear(item: Worn | null): void;
   /** `zoom` is how much the page scales the canvas, so he is drawn at the size he is seen. */
   frame(framing: Framing, workSide: "left" | "right", zoom: number): void;
   /** False while his window is hidden, so nothing is drawn. */
@@ -109,7 +121,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
   const he = new Character({ seed: Math.floor(Math.random() * 1e6), motion: options.motion });
   let framing: Framing = "card", zoom = 1, shown = true, stopped = false, handle = 0, last = 0, skipped = false;
   const pace = new Pace(PATIENT ? 1 : Math.min(2, window.devicePixelRatio || 1));
-  let audio: AudioContext | null = null, player: VoicePlayer | null = null;
+  let audio: AudioContext | null = null, player: VoicePlayer | null = null, has = "";
 
   const stop = (reason: string | null) => {
     if (stopped) return;
@@ -195,6 +207,14 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
     },
     motion: (level) => he.setMotion(level),
     smile: () => he.feel("happiness", 0.4),
+    wear(item) {
+      const key = item ? itemKey(item) : "";
+      if (key === has) return;
+      has = key;
+      if (!item) return view.wear(null);
+      piece(item.skeleton).then((data) => { if (has === key && !stopped) view.wear({ data, skin: gearSkin(item) }); })
+        .catch((error) => { if (has === key) has = ""; console.info("He goes without it.", error); });
+    },
     frame(next, workSide, scale) { framing = next; zoom = scale; he.setPlacement(PLACEMENT[next], workSide); },
     show(on) { shown = on; if (on) wake(); },
     stop: () => stop(null)

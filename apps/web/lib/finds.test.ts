@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import { FIND_IDS } from "@studigo/learning";
 import { FINDS, wallLine } from "./finds";
-import { deedOf } from "./finds-store";
+import { countsIn, deedOf } from "./finds-store";
 
 const row = { id: "a1", owner_id: "u", room_id: "r", topic_id: "t", source: "quiz" as const, score: 0, is_correct: false, confidence: 3, created_at: "2026-01-05T16:00:00Z", question_id: "q1" };
 const asked = (prompt: string, kind = "multiple_choice") => ({ kind, prompt, practice_test_id: null });
@@ -43,4 +43,14 @@ test("what they said about an answer is kept, and a card they marked themselves 
   assert.equal(deedOf({ ...row, confidence: 2, question: asked("Q?") })!.said, null);
   assert.equal(deedOf({ ...row, source: "flashcard", question: asked("Q?") })!.question, null);
   assert.equal(deedOf({ ...row, topic_id: null, question: asked("Q?") }), null);
+});
+
+test("the closet counts topics done alone, topics that lasted a night, and finds, over every class", () => {
+  let n = 0;
+  const did = (topicId: string, hours: number, right = true) => { n += 1; return deedOf({ ...row, id: `d${n}`, question_id: `q${n}`, topic_id: topicId, room_id: topicId[0]!, is_correct: right, score: right ? 1 : 0, created_at: new Date(Date.parse(row.created_at) + hours * 3_600_000).toISOString(), question: asked(`Q${n}?`, "fill_blank") })!; };
+  const count = (deeds: ReturnType<typeof did>[]) => countsIn({ deeds, topics: [], reminders: new Map() });
+  assert.deepEqual(count([]), { gems: 0, kept: 0, finds: 0 });
+  assert.deepEqual(count([did("a1", 0, false)]), { gems: 0, kept: 0, finds: 0 });
+  assert.deepEqual(count([did("a1", 0), did("b1", 1)]), { gems: 2, kept: 0, finds: 0 });
+  assert.deepEqual(count([did("a1", 0), did("a1", 30)]), { gems: 1, kept: 1, finds: 0 });
 });

@@ -2,6 +2,7 @@
 // next, and when each part of the results appears. No React and no clock in here.
 
 import type { FindId } from "@studigo/learning";
+import { newest, type ClosetCounts, type Opened } from "./closet";
 import { gemOf } from "./gems";
 import type { Topic } from "./rooms";
 import type { Item } from "./skins";
@@ -9,12 +10,12 @@ import type { Item } from "./skins";
 /** What the saved answers say about one topic. `alone` only ever grows. */
 export type TopicProof = { id: string; title: string; gem: Item; alone: number; has: boolean; lost: boolean };
 /** A whole class at one moment. `at` tells a fresh one from the one before the round. */
-export type Proof = { at: number; topics: TopicProof[]; /** What has turned up on the wall, over every class. */ finds?: FindId[] };
+export type Proof = { at: number; topics: TopicProof[]; /** What has turned up on the wall, over every class. */ finds?: FindId[]; /** What opens the closet, over every class. */ closet?: ClosetCounts };
 
-export function proofOf(topics: Topic[], at: number, finds?: FindId[]): Proof | null {
+export function proofOf(topics: Topic[], at: number, { finds, closet }: Pick<Proof, "finds" | "closet"> = {}): Proof | null {
   if (!topics.some((topic) => topic.canonical?.profile)) return null;
   return {
-    at, ...(finds ? { finds } : {}),
+    at, ...(finds ? { finds } : {}), ...(closet ? { closet } : {}),
     topics: [...topics].sort((a, b) => a.order_index - b.order_index || a.id.localeCompare(b.id)).map(({ id, title, canonical }) => {
       const profile = canonical?.profile;
       return { id, title, gem: gemOf(id, profile), alone: profile?.independent.times ?? 0, has: Boolean(profile?.independent.earned), lost: Boolean(profile?.needsCheck) };
@@ -32,7 +33,9 @@ export type Prize =
   | { kind: "richer"; item: Item; title: string }
   | { kind: "gem"; item: Item; title: string }
   /** Something that turned up on its own. It is never promised beforehand. */
-  | { kind: "find"; id: FindId };
+  | { kind: "find"; id: FindId }
+  /** Something new to put on him. */
+  | { kind: "closet"; part: Opened };
 /** One block of the results. */
 export type Block =
   /** Everything they have got right by themselves in this class, before and after. */
@@ -52,6 +55,7 @@ export function wonBy(before: Proof | null, after: Proof | null, topicIds: reado
   if (!before || !after) return rematches;
   const pairs = after.topics.flatMap((now) => { const was = before.topics.find((topic) => topic.id === now.id); return was ? [{ was, now }] : []; });
   const finds = before.finds && after.finds ? after.finds.filter((id) => !before.finds!.includes(id)) : [];
+  const opened = before.closet && after.closet ? newest(before.closet, after.closet) : null;
   const back = pairs.filter(({ was, now }) => was.has && was.lost && !now.lost).map(({ now }): Prize => ({ kind: "back", title: now.title }));
   const all: Prize[] = [
     // the find already says it, when it is about the same one thing
@@ -59,7 +63,8 @@ export function wonBy(before: Proof | null, after: Proof | null, topicIds: reado
     ...(back.length === 1 && finds.includes("firefly") ? [] : back),
     ...pairs.filter(({ was, now }) => was.has && now.has && was.gem.finish !== now.gem.finish).map(({ now }): Prize => ({ kind: "richer", item: now.gem, title: now.title })),
     ...pairs.filter(({ was, now }) => !was.has && now.has).map(({ now }): Prize => ({ kind: "gem", item: now.gem, title: now.title })),
-    ...finds.map((id): Prize => ({ kind: "find", id }))
+    ...finds.map((id): Prize => ({ kind: "find", id })),
+    ...(opened ? [{ kind: "closet", part: opened } as const] : [])
   ];
   const blocks: Block[] = all.slice(-MOST);
   const next = nextPrize(after, topicIds);

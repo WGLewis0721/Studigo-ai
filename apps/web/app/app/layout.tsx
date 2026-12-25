@@ -5,6 +5,8 @@ import { betaDeletionLabel } from "@/lib/account-retention";
 import { listRooms } from "@/lib/rooms";
 import { signOutAction } from "@/lib/actions/auth";
 import { RAIL_COLLAPSED, RAIL_COOKIE } from "@/lib/rail";
+import { readWorn } from "@/lib/closet";
+import { WORN_KEY } from "@/lib/closet-store";
 import { aboutMe, memoryOn } from "@/lib/companion-memory";
 import { AppShell } from "@/components/app-shell";
 import { LiveStudigo } from "@/components/companion/live-studigo";
@@ -16,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const about = await memoryOn() ? aboutMe(user) : null;
   // The game fills the window. Account things live in the grown-ups area.
-  if (playFirst()) return <AboutMeProvider about={about}>{programFlag("STUDIGO_COMPANION_3D") ? <LiveStudigo>{children}</LiveStudigo> : children}</AboutMeProvider>;
+  if (playFirst()) return <AboutMeProvider about={about}>{programFlag("STUDIGO_COMPANION_3D") ? <LiveStudigo worn={readWorn(user.user_metadata?.[WORN_KEY])}>{children}</LiveStudigo> : children}</AboutMeProvider>;
   const rooms = await listRooms();
   const collapsed = (await cookies()).get(RAIL_COOKIE)?.value === RAIL_COLLAPSED;
   const retention = await betaDeletionLabel(user.id);
