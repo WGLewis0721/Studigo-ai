@@ -6,11 +6,12 @@ import { requireApiUser } from '@/lib/auth';
 import { createServiceSupabaseClient } from '@/lib/supabase/service';
 import { assertRoomAccess, fetchChunksByIds, markersToCitations, retrieveForRoom } from '@/lib/retrieval';
 import { materialReader } from '@/lib/math-material';
-import { loadPracticeHistory, questionWriter } from '@/lib/practice-build';
+import { loadPracticeHistory, questionWriter, writeShares, type QuestionRow } from '@/lib/practice-build';
 import { programFlag } from '@/lib/program-flags';
 import { allocateTestQuestions } from '@/lib/study-planning';
 import { readConfidence, readSelectedChoice } from '@/lib/grading';
 import { TOPIC_COLUMNS, type Topic } from '@/lib/rooms';
+import { dedupeQuestions } from '@/lib/recommendation-engine';
 import { selectPracticeTopics } from '@/lib/practice-topic-selection';
 export const runtime='nodejs';
 export const maxDuration=300;
@@ -50,37 +51,37 @@ async function guardedPost(request: Request) {
   if(!selected.length) return Response.json({error:'Add a study topic before building a test.'},{status:422});
   const allocation=allocateTestQuestions(selected,body.count);
   try {
-    const questions: Array<Record<string,unknown>>=[];
     const retrieve=(topic: Topic)=>retrieveForRoom({supabase,roomId:body.roomId,query:`${topic.title}. ${topic.objective??''}`,matchCount:8});
     const writer=programFlag('STUDIGO_SMART_PRACTICE')?await questionWriter({
       topics,history:await loadPracticeHistory(supabase,body.roomId),seed:randomUUID(),retrieve,
       reader:materialReader({supabase,roomId:body.roomId,fetchChunks:fetchChunksByIds})
     }):null;
-    // Two at a time bounds model pressure while preserving deterministic positions.
-    for(let offset=0;offset<allocation.length;offset+=2) {
-      const batches=await Promise.all(allocation.slice(offset,offset+2).map(async({topic,count},index)=>{
-        // Rotate the format per topic so one test exercises recognition,
-        // recall and explanation rather than twenty of the same shape.
-        const kind=TEST_KIND_ROTATION[(offset+index)%TEST_KIND_ROTATION.length];
-        // Math is worked out, not explained in a sentence, and that way the engine can grade it.
-        if(writer) return writer.write({topic,count,needsSource:true,kinds:requestedKinds??[kind==='short_answer'&&writer.hasMath(topic)?'fill_blank':kind]});
-        const chunks=await retrieve(topic);
-        if(!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before testing it.`);
-        const generated=(await generateQuizQuestions({chunks,topicTitle:topic.title,objective:topic.objective??undefined,count,...(requestedKinds?{kinds:requestedKinds}:{kind})})).filter(q=>
-          (requestedKinds?requestedKinds.includes(q.kind as AssessmentMode):q.kind===kind)&&q.sourceMarkers.length>0
-        ).slice(0,count);
-        if(generated.length!==count) throw new Error(`Could not produce enough grounded questions for “${topic.title}”. Try again.`);
-        return generated.map(q=>({topic_id:topic.id,kind:q.kind,prompt:q.prompt,choices:q.choices,correct_choice:q.correctChoice,
-          expected_answer:q.expectedAnswer,accepted_answers:q.acceptedAnswers,explanation:q.explanation,difficulty:q.difficulty,citations:markersToCitations(q.sourceMarkers,chunks)}));
-      }));
-      questions.push(...batches.flat());
-    }
+    // Rotate the format per topic so one test exercises recognition,
+    // recall and explanation rather than twenty of the same shape.
+    const shares=allocation.map((share,index)=>({...share,kind:TEST_KIND_ROTATION[index%TEST_KIND_ROTATION.length]!}));
+    const written=await writeShares(shares,async({topic,count,kind},already: QuestionRow[]): Promise<QuestionRow[]>=>{
+      // Math is worked out, not explained in a sentence, and that way the engine can grade it.
+      if(writer) return writer.write({topic,count,already,fewer:true,needsSource:true,kinds:requestedKinds??[kind==='short_answer'&&writer.hasMath(topic)?'fill_blank':kind]});
+      const chunks=await retrieve(topic);
+      if(!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before testing it.`);
+      const asked=already.filter(row=>row.topic_id===topic.id).map(row=>row.prompt);
+      const generated=dedupeQuestions(await generateQuizQuestions({chunks,topicTitle:topic.title,objective:topic.objective??undefined,count,
+        ...(requestedKinds?{kinds:requestedKinds}:{kind}),...(asked.length?{avoidPrompts:asked}:{})}),asked).filter(q=>
+        (requestedKinds?requestedKinds.includes(q.kind as AssessmentMode):q.kind===kind)&&q.sourceMarkers.length>0
+      );
+      return generated.map(q=>({topic_id:topic.id,kind:q.kind,prompt:q.prompt,choices:q.choices,correct_choice:q.correctChoice,
+        expected_answer:q.expectedAnswer,accepted_answers:q.acceptedAnswers,explanation:q.explanation,difficulty:q.difficulty,citations:markersToCitations(q.sourceMarkers,chunks)}));
+    });
+    const questions=written.flat();
+    const covered=allocation.flatMap(({topic},at)=>written[at]!.length?[{id:topic.id,title:topic.title,objective:topic.objective,priority:topic.priority,questions:written[at]!.length}]:[]);
+    // A handful of questions, or one topic, is not a test of the class.
+    if(covered.length<2||questions.length*2<body.count) return Response.json({error:'There is not enough in your pages for a whole test yet. Add more material, then try again.'},{status:422});
     const {data:testId,error:saveError}=await createServiceSupabaseClient().rpc('create_practice_test',{
       p_room_id:body.roomId,p_owner_id:user.id,
-      p_topics:allocation.map(a=>({id:a.topic.id,title:a.topic.title,objective:a.topic.objective,priority:a.topic.priority,questions:a.count})),p_questions:questions
+      p_topics:covered,p_questions:questions
     });
     if(saveError||!testId) throw new Error('The test could not be saved. The study scope may have changed; try again.');
-    return Response.json({testId,coveredTopics:allocation.length,totalTopics:selected.length},{status:201});
+    return Response.json({testId,coveredTopics:covered.length,totalTopics:selected.length},{status:201});
   } catch(error) { return Response.json({error:error instanceof Error?error.message:'Could not build the test.'},{status:422}); }
 }
 

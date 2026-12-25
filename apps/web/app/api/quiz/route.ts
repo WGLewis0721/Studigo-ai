@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { guardAiRequest } from "@/lib/ai-admission";
-import { QUESTION_KINDS, generateQuizQuestions, type QuestionKind } from "@studigo/ai";
+import { QUESTION_KINDS, generateQuizQuestions, type GeneratedQuestion, type QuestionKind } from "@studigo/ai";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { requireApiUser } from "@/lib/auth";
 import { loadTopicProfiles } from "@/lib/learner-profile";
 import { assertRoomAccess, fetchChunksByIds, markersToCitations, retrieveForRoom } from "@/lib/retrieval";
 import { materialReader } from "@/lib/math-material";
-import { buildSmartQuiz, comebacksReady, loadPracticeHistory, loadQuestionRows, questionWriter, type SmartQuiz } from "@/lib/practice-build";
+import { buildSmartQuiz, comebacksReady, loadPracticeHistory, loadQuestionRows, questionWriter, writeShares, type QuestionRow, type SmartQuiz } from "@/lib/practice-build";
 import type { ComebackNote } from "@/lib/practice-comeback";
 import { programFlag } from "@/lib/program-flags";
 import { selectPracticeTopics } from "@/lib/practice-topic-selection";
+import { dedupeQuestions } from "@/lib/recommendation-engine";
 import { loadStudyEvidence } from "@/lib/study-evidence";
 import { allocateTestQuestions, rankWeakAreas } from "@/lib/study-planning";
 import { TOPIC_COLUMNS, type Topic } from "@/lib/rooms";
@@ -121,32 +122,30 @@ async function guardedPost(request: Request) {
       if (comeback) comebacks.set(id, comeback);
     }
   } else try {
-    // Bound concurrent generation while covering each selected topic separately.
-    for (let offset = 0; offset < allocation.length; offset += 2) {
-      const batches = await Promise.all(allocation.slice(offset, offset + 2).map(async ({ topic, count: topicCount }) => {
-        const chunks = await retrieveForRoom({
-          supabase, roomId,
-          query: [topic.title, topic.objective, topic.key_terms?.join(", ")].filter(Boolean).join(". "),
-          matchCount: Math.min(16, Math.max(6, topicCount * 3))
-        });
-        if (!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before quizzing it.`);
-        const generated = await generateQuizQuestions({ chunks, topicTitle: topic.title, objective: topic.objective ?? undefined, count: topicCount, kinds: requestedKinds });
-        if (generated.length < topicCount) generated.push(...await generateQuizQuestions({
+    questions.push(...(await writeShares(allocation, async ({ topic, count: topicCount }, already: QuestionRow[]): Promise<QuestionRow[]> => {
+      const chunks = await retrieveForRoom({
+        supabase, roomId,
+        query: [topic.title, topic.objective, topic.key_terms?.join(", ")].filter(Boolean).join(". "),
+        matchCount: Math.min(16, Math.max(6, topicCount * 3))
+      });
+      if (!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before quizzing it.`);
+      const asked = already.filter((row) => row.topic_id === topic.id).map((row) => row.prompt);
+      const generated: GeneratedQuestion[] = [];
+      for (let attempt = 0; attempt < 2 && generated.length < topicCount; attempt += 1) {
+        const avoidPrompts = [...asked, ...generated.map((question) => question.prompt)];
+        generated.push(...dedupeQuestions(await generateQuizQuestions({
           chunks, topicTitle: topic.title, objective: topic.objective ?? undefined,
-          count: topicCount - generated.length, kinds: requestedKinds,
-          avoidPrompts: generated.map((question) => question.prompt)
-        }));
-        if (generated.length < topicCount) throw new Error(`Studigo couldn't build enough grounded questions for “${topic.title}”. Try fewer questions or more material.`);
-        return generated.slice(0, topicCount).map((question) => ({
-          room_id: roomId, owner_id: user.id, topic_id: topic.id,
-          kind: question.kind, prompt: question.prompt, choices: question.choices,
-          correct_choice: question.correctChoice, expected_answer: question.expectedAnswer,
-          accepted_answers: question.acceptedAnswers, explanation: question.explanation,
-          difficulty: question.difficulty, citations: markersToCitations(question.sourceMarkers, chunks)
-        }));
+          count: topicCount - generated.length, kinds: requestedKinds, ...(avoidPrompts.length ? { avoidPrompts } : {})
+        }), avoidPrompts));
+      }
+      return generated.slice(0, topicCount).map((question) => ({
+        topic_id: topic.id,
+        kind: question.kind, prompt: question.prompt, choices: question.choices,
+        correct_choice: question.correctChoice, expected_answer: question.expectedAnswer,
+        accepted_answers: question.acceptedAnswers, explanation: question.explanation,
+        difficulty: question.difficulty, citations: markersToCitations(question.sourceMarkers, chunks)
       }));
-      questions.push(...batches.flat());
-    }
+    })).flat().map((row) => ({ room_id: roomId, owner_id: user.id, ...row })));
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : "Could not build this quiz." }, { status: 422 });
   }

@@ -230,13 +230,13 @@ export async function generateQuizQuestions(args: {
   const system = [
     "You write practice questions for one specific course, using only the numbered excerpts supplied.",
     "Every question, every option, and every explanation must be answerable from those excerpts. Never test something they do not cover.",
-    "multiple_choice: exactly four options, one correct, with distractors that are plausible to someone who half-remembers the material - never joke options or 'all of the above'. Set correct_choice (0-based).",
+    "multiple_choice: exactly four options, one correct, with distractors that are plausible to someone who half-remembers the material - never joke options or 'all of the above'. Each wrong option must be plainly wrong, also to someone who knows more than the excerpts say: never a synonym of the right answer, or something else that is also true. Set correct_choice (0-based).",
     "short_answer: expects one or two sentences. Set expected_answer to the model answer.",
     `true_false: choices are exactly ["True","False"] and correct_choice is 0 for True or 1 for False. The statement must be decidable from the excerpts alone. Make roughly half of them false, and build a false statement by changing a specific claim - a number, a direction, a cause, an order - never by inserting 'always' or 'never' as a giveaway.`,
     `fill_blank: the prompt is one sentence from the material with exactly one blank written as ${BLANK_MARKER}. The blank must hide a term or value worth knowing, never an article or a preposition. Set expected_answer to the single best answer and accepted_answers to every spelling that should be marked correct - the exact term, common abbreviations, and singular/plural forms.`,
     "Set fields that do not apply to null or an empty array.",
     "Never leak the answer in the stem: the wording must not contain the answer, its definition, or a one-to-one paraphrase of it.",
-    "The explanation says why the answer is right and points at what the material says.",
+    "explanation: one or two short sentences a ten-year-old can read, saying why the answer is right. Talk about the subject itself, and add no fact, meaning or purpose the excerpts do not give. Never mention an excerpt, the text, the source, or the material: the app shows where it comes from.",
     "source_markers lists the excerpt numbers the question comes from. Never cite a number that was not supplied.",
     "Prefer what a teacher study guide emphasizes. Do not repeat the same fact twice.",
     UNTRUSTED_MATERIAL_RULE
@@ -278,7 +278,35 @@ export async function generateQuizQuestions(args: {
   return result.questions
     .map((raw) => normalizeGeneratedQuestion(raw, args.chunks.length))
     .filter((question): question is GeneratedQuestion => question !== null)
-    .filter((question) => !allowed || allowed.includes(question.kind));
+    .filter((question) => !allowed || allowed.includes(question.kind))
+    .map((question) => ({ ...question, explanation: keepToPages(question.explanation, args.chunks.map((chunk) => chunk.content).join(" ")) }));
+}
+
+const PAGE = String.raw`(?:(?:the|your|this|these|our) )?(?:(?:study|source|class|course|provided|supplied|given|numbered|reading) )?(?:materials?|excerpts?|sources?|text|passage|document|description)(?: \d+)?`;
+const AS_TOLD = String.raw`(?:according to|based on|as (?:stated|described|explained|mentioned|noted|shown|given) (?:in|by))`;
+const TOLD_FIRST = new RegExp(String.raw`(^|[.!?]\s+)(?:${AS_TOLD} ${PAGE},\s*|${PAGE} (?:(?:also|clearly|specifically) )?(?:states?|says?|explains?|mentions?|describes?|notes?|shows?|indicates?|tells us) that\s+)(\S)`, "gi");
+const TOLD_LAST = new RegExp(String.raw`,?\s+${AS_TOLD} ${PAGE}(?=\s*(?:[.,;!?]|$))`, "gi");
+
+/** A student reads why it is right. Which excerpt it came from is the app's to show, with the real page. */
+export function plainReason(text: string): string {
+  return text.trim()
+    .replace(/\s*(?:\((?:see )?(?:excerpts?|sources?) [\d, and]+\)|\[\d+\])/gi, "")
+    .replace(TOLD_LAST, "")
+    .replace(TOLD_FIRST, (_, before: string, first: string) => before + first.toUpperCase());
+}
+
+const ADDED_MEANING = /,\s+(?:each (?:one )?|which )?(?:represent|symboli[sz]|signif|stand(?:s|ing)? for|show|highlight|emphasi[sz]|reflect|demonstrat)\w*\b([^,.;!?]*)(?=[.!?]|$)/gi;
+const LINKING = new Set(["that", "this", "these", "those", "their", "there", "they", "from", "with", "into", "each", "have", "been", "were", "which", "what", "when", "will", "your", "importance", "important", "role"]);
+const stem = (word: string): string => word.toLowerCase().slice(0, 5);
+
+/**
+ * "…is a national symbol, representing strength and freedom": a meaning the model hangs on the end, often true and often
+ * not on the student's pages. It stays only when every word that matters in it is on the pages too.
+ */
+export function keepToPages(explanation: string, pages: string): string {
+  const said = new Set((pages.match(/[a-z]{4,}/gi) ?? []).map(stem));
+  return explanation.replace(ADDED_MEANING, (ending, meaning: string) =>
+    (meaning.match(/[a-z]{4,}/gi) ?? []).filter((word) => !LINKING.has(word.toLowerCase())).every((word) => said.has(stem(word))) ? ending : "");
 }
 
 /**
@@ -293,7 +321,7 @@ export function normalizeGeneratedQuestion(
     ? (raw.kind as QuestionKind)
     : "multiple_choice";
 
-  const prompt = String(raw.prompt ?? "").trim();
+  const prompt = String(raw.prompt ?? "").trim().replace(TOLD_LAST, "");
   if (!prompt) return null;
 
   const rawChoices = Array.isArray(raw.choices) ? (raw.choices as unknown[]).map(String) : [];
@@ -310,7 +338,7 @@ export function normalizeGeneratedQuestion(
     correctChoice: kind === "multiple_choice" || kind === "true_false" ? correctChoice : null,
     expectedAnswer: kind === "short_answer" || kind === "fill_blank" ? expectedAnswer : null,
     acceptedAnswers: kind === "fill_blank" ? acceptedAnswers : [],
-    explanation: String(raw.explanation ?? "").trim(),
+    explanation: plainReason(String(raw.explanation ?? "")),
     difficulty: (["recall", "core", "stretch"] as const).includes(raw.difficulty as never)
       ? (raw.difficulty as GeneratedQuestion["difficulty"])
       : "core",

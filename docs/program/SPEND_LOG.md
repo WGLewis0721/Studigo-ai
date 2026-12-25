@@ -22,6 +22,7 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini` | Measuring whether Coach takes a joke for a wrong answer. Two changes were tried and neither was kept | About 800 short replies to made-up jokes and wrong guesses on three short made-up pages | Not shown per call on this route | none |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds, the alcove | One carved stone alcove with a teal gem and a warm light | 190 credits | `apps/web/public/play/finds/alcove.webp` |
 | 2026-12-25 | ElevenLabs | gpt-image-2.5-sunburst | Closet, inside the tower | A round stone dressing room with a tall mirror, lanterns and an empty round stage | 268 credits | `apps/web/public/play/tower.webp` |
+| 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Comparing how quiz questions explain themselves, before and after a change, and one whole practice test | 76 sets of five questions on short made-up pages, eight tests of six or ten on a local test class, and 16 local test pages filed again | Not shown per call on this route | none |
 
 ## Running total
 

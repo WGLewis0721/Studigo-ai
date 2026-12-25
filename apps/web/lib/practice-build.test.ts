@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { GeneratedQuestion, RetrievedChunk } from "@studigo/ai";
 import { readPrinted } from "./math-material";
 import { gradeMathAnswer, problemAsked } from "./math-practice";
-import { buildSmartQuiz, comebacksReady, questionWriter, takeTurns, type PracticeHistory, type QuestionRow } from "./practice-build";
+import { buildSmartQuiz, comebacksReady, questionWriter, takeTurns, writeShares, type PracticeHistory, type QuestionRow } from "./practice-build";
 import type { AskedQuestion } from "./practice-plan";
 import type { Topic } from "./rooms";
 
@@ -95,6 +95,32 @@ test("Questions already asked are not written again, until there is nothing new 
 test("A test question must name its page", async () => {
   const generate = model([written("Which branch makes the laws?", { sourceMarkers: [] })]).generate;
   await assert.rejects((await writer({ generate })).write({ topic: branches, count: 1, kinds: null, needsSource: true }), /couldn't build enough/);
+});
+
+test("A topic with no pages hands its share to the others", async () => {
+  const words = ["laws", "courts", "president", "voting", "taxes", "army", "treaties", "judges"];
+  const generate = model(words.map((word) => written(`Who is in charge of ${word}?`))).generate;
+  const rights = topic("rights", "The Bill of Rights"), empty = topic("empty", "Nothing filed yet");
+  const make = await writer({ topics: [branches, empty, rights], generate, retrieve: async (asked) => asked.id === "empty" ? [] : [chunk(asked.id)] });
+  const sets = await writeShares([{ topic: branches, count: 2 }, { topic: empty, count: 2 }, { topic: rights, count: 2 }],
+    ({ topic: asked, count }, already: QuestionRow[]) => make.write({ topic: asked, count, kinds: null, already, fewer: true }));
+  assert.deepEqual(sets.map((rows) => rows.length), [3, 0, 3]);
+  assert.ok(sets[0]!.every((row) => row.topic_id === "gov") && sets[2]!.every((row) => row.topic_id === "rights"));
+  assert.equal(new Set(sets[0]!.map((row) => row.prompt)).size, 3, "making up the rest never asks the same thing again");
+});
+
+test("A thin topic gives what it has, and nothing is asked for twice when every topic filled its share", async () => {
+  const asked: number[] = [];
+  const give = (most: Record<string, number>) => async ({ id, count }: { id: string; count: number }) => { asked.push(count); return Array.from({ length: Math.min(count, most[id]!) }, (_, at) => `${id}${at}`); };
+  assert.deepEqual((await writeShares([{ id: "a", count: 3 }, { id: "b", count: 3 }], give({ a: 1, b: 9 }))).map((rows) => rows.length), [1, 5]);
+  asked.length = 0;
+  await writeShares([{ id: "a", count: 2 }, { id: "b", count: 1 }], give({ a: 9, b: 9 }));
+  assert.deepEqual(asked, [2, 1]);
+});
+
+test("When no topic can write anything, the reason is the first one", async () => {
+  await assert.rejects(writeShares([{ count: 1 }, { count: 1 }], async () => { throw new Error("The model is down."); }), /model is down/);
+  await assert.rejects(writeShares([{ count: 1 }], async () => []), /couldn't build enough/);
 });
 
 const missedRow = (overrides: Partial<QuestionRow> = {}): QuestionRow & { id: string } => ({
