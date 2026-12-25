@@ -289,7 +289,7 @@ await studentRun({
   await key('Biology').click();
   await key(/^Add a page/).click();
   await key('Take a file out').click();
-  await key(/^Take out notes/).click();
+  await key(/^Take out Notes/).click();
   await look('take-a-file-out');
   await key('Take it out').click();
   await key(/^Take a picture/).waitFor({ timeout: 30_000 });
