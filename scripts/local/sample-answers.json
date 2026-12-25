@@ -1,0 +1,116 @@
+{
+  "note": "Written by hand for the sample class, for running Studigo on one PC without a model. It says nothing about how well a real model writes.",
+  "topics": [
+    {
+      "title": "Three branches",
+      "objective": "Understand Three branches.",
+      "key_terms": [
+        "legislative",
+        "executive",
+        "judicial"
+      ],
+      "priority": 90
+    }
+  ],
+  "explanations": {
+    "Three branches": {
+      "from": "The executive branch enforces laws.",
+      "text": "## Three teams, one government\n\n- **Congress** makes the laws [page]\n- **The President's team** enforces the laws [page]\n- **The courts** check that laws are fair [page]"
+    }
+  },
+  "quizzes": {
+    "Three branches": {
+      "from": "The executive branch enforces laws.",
+      "questions": [
+        {
+          "kind": "multiple_choice",
+          "prompt": "Which branch enforces the laws?",
+          "choices": [
+            "The legislative branch",
+            "The executive branch",
+            "The judicial branch",
+            "The Senate"
+          ],
+          "correct_choice": 1,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says the executive branch enforces laws.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "Which branch makes the laws?",
+          "choices": [
+            "The judicial branch",
+            "The executive branch",
+            "The Supreme Court",
+            "The legislative branch"
+          ],
+          "correct_choice": 3,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says the legislative branch makes laws.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "Who leads the executive branch?",
+          "choices": [
+            "The President",
+            "A judge",
+            "The Senate",
+            "The House of Representatives"
+          ],
+          "correct_choice": 0,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says the President leads the executive branch.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Congress has two parts.",
+          "choices": [
+            "True",
+            "False"
+          ],
+          "correct_choice": 0,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says Congress has two parts, the Senate and the House of Representatives.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "What is the highest court in the judicial branch?",
+          "choices": [
+            "The Senate",
+            "The House of Representatives",
+            "The Supreme Court",
+            "Congress"
+          ],
+          "correct_choice": 2,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says the Supreme Court is the highest court in the judicial branch.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "What keeps one branch from having too much power?",
+          "choices": [
+            "The President picks the laws",
+            "Each branch can check the other two",
+            "There is only one branch",
+            "Congress runs the courts"
+          ],
+          "correct_choice": 1,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "Your page says each branch can check the other two.",
+          "difficulty": "core"
+        }
+      ]
+    }
+  }
+}

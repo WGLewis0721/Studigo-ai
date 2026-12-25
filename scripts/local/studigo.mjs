@@ -61,7 +61,7 @@ if (real) {
   env.AI_GATEWAY_API_KEY = pass;
   delete env.OPENAI_API_KEY;
 } else {
-  Object.assign(process.env, { STANDIN_SCRIPT: ['learn/scripted-answers.json', 'math/scripted-practice.json'].map((file) => join(root, 'fixtures', file)).join(',') });
+  Object.assign(process.env, { STANDIN_SCRIPT: ['fixtures/learn/scripted-answers.json', 'fixtures/math/scripted-practice.json', 'scripts/local/sample-answers.json'].map((file) => join(root, file)).join(',') });
   await import('../program/model-standin.mjs');
   Object.assign(env, { OPENAI_API_KEY: 'local-stand-in', OPENAI_BASE_URL: 'http://127.0.0.1:4010/v1', STUDIGO_MIN_SIMILARITY: '0.2' });
 }
