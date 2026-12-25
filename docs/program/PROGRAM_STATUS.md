@@ -18,13 +18,14 @@ Everything below is on `main` and off in production unless it says otherwise. [F
 | E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk (#316), the practice test at the gate (#319), a math lesson he works with the student (#323), the wall of finds (#325) and his closet (#326) land on the animation branch and reach `main` with #307 |
 | E | Things to win, and the ledger the games will share | Gems, finds and the closet are worked out from saved answers and need no migration. The permanent ledger the games will read is held: #300 needs a production migration |
 | Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
+| F | The iPhone and iPad app: everything a child does on the website's game view, the parents' side, a study pack that opens with no internet, and deleting the account | #330, stacked on #307 (it holds what #328 and #329 began). Played end to end as a web page; simulators in the "iPhone and iPad app" workflow. Nothing is sold in it yet |
 | D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
 
 The family plan: one class free, and a subscription that opens every class. It is on `feat/family-membership`, behind `STUDIGO_FAMILY_PLAN`. **Held:** it needs a migration in production, a price, and payment accounts, all of which are William's. Before it is switched on, the five-day beta deletion has to end, or a free family would lose its class.
 
 ## Next slice
 
-In order: the ledger (#300) as the record behind the gems, finds and closet, more pieces fitted to his body once William has seen the goggles, then the native client.
+In order: the ledger as the permanent record of finds and gear (#300, held), more gear fitted to his body once William has seen the first piece, livelier waiting habits, then a second round of screen reviews.
 
 ## North star
 
@@ -111,12 +112,10 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- #323: a math lesson works a problem with the student. Merged into the animation branch.
-- #325: a wall of finds, eight surprises that turn up from real work. It lands on the animation branch.
-- #326: Studigo's closet, with solid goggles on his 3D body. It sits on #325.
-- #307: his 3D face and body, with the talk screen (#316) and the practice test screen (#319) merged into it. Visual acceptance is the bar.
+- #307: his 3D face and body, and the game view built on them: the talk, the practice test, the math lesson, the finds and the closet. Visual acceptance is the bar.
+- #330: the iPhone and iPad app, stacked on #307.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
-- #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices.
+- #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices. Deleting an account does not end a paid renewal yet. That has to be added here before anyone can pay.
 - #304: a version bump that waits for the packages it must move with.
 - #268 and #164 close when #307 and what follows it replace them. #50 is a game plan. It is labeled `games` and left open.
 
@@ -134,7 +133,8 @@ What that means for every slice:
 - Two migration files share the version `20261015010000` (`learn_mission_cursor` and `release_finished_ai_holds`). The Supabase CLI cannot apply both. Renaming one needs a check of what production has recorded, so it is left alone.
 - Give Vercel previews their own Supabase project or branch. Until then no signed-in testing can happen on a preview.
 - Before a large rollout of the guided journey: an index on `learn_mission_receipts (owner_id, room_id, created_at)`. The journey reads a student's own receipts, which is fast for a few classes and slow for many. It needs a migration, so it is not in the slice.
-- Physical iPhone, iPad and real Safari checks for the companion and the native app (list to be filled in by those slices).
+- Physical iPhone, iPad and real Safari checks for the companion and the native app. The list is in `apps/mobile/README.md`.
+- An Apple developer account, before the app can be put on a phone or in TestFlight. Google and Apple sign-in in the app need their own setup there too.
 
 ## Outcome status
 
@@ -151,4 +151,4 @@ What that means for every slice:
 | 9 | Customization and progression | Not built | Gems, finds and a closet from the learner profile, with 1,960 looks for one pair of goggles fitted to his body (#325, #326). One wearable piece so far; the other drawn items wait to be made solid |
 | 10 | Games | Out of scope | Out of scope |
 | 11 | Ecosystem ledger | Not built | Built with its contract for the games (#300, held for its migration) |
-| 12 | Native client | Not built | Not built. Planned as an Expo app on the same account and saved learning |
+| 12 | Native client | Not built | An Expo app in `apps/mobile` on the same account, rules and saved learning (#330). It has sign-in, uploads, lessons, rounds, the practice test, asking Studigo, finds, the closet, the parents' side, an offline study pack, taking out a file, removing a class and deleting the account. Buying a plan in the app and TestFlight wait for William's accounts |

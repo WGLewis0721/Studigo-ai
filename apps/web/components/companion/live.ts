@@ -6,13 +6,13 @@ import type { Worn } from "@/lib/closet";
 import { gearSkin } from "@/lib/gear";
 import { pageAudio } from "@/lib/play-sound";
 import { itemKey } from "@/lib/skins";
+import { FILES, file } from "./files";
 import { Pace, noGraphicsCard } from "./pace";
 
 /* Studigo in 3D, drawn into one canvas. This file and the character package are
    only downloaded after the page is ready to use, so they never slow it down.
    Whatever goes wrong here ends in `onStop`, and his drawings are still there. */
 
-const FILES = "/mascot/character";
 /** How he is framed. The canvas can be any shape: the height decides how big he is. */
 const SHOTS = {
   card: { at: [0, 1.13, 0.25], yaw: 0.12, pitch: 0.03, distance: 4.15, fov: 20 },
@@ -39,11 +39,6 @@ const BELLY_UP: Shot = { at: [-0.05, 1.22, 0.1], yaw: 0, pitch: 0.05, distance: 
 const FACE_ONLY: Shot = { at: [0, 1.3, 0.25], yaw: 0.12, pitch: 0.02, distance: 2.5, fov: 20 };
 
 let assets: Promise<ViewAssets> | null = null;
-const file = async (name: string) => {
-  const response = await fetch(`${FILES}/${name}`);
-  if (!response.ok) throw new Error(`${response.status} for ${name}`);
-  return response.arrayBuffer();
-};
 function loadAssets() {
   assets ??= (async () => {
     const [body, face] = await Promise.all([file("studigo.glb"), file("studigo-face.bin")]);
@@ -104,7 +99,7 @@ export type Live = {
 const PLACEMENT: Record<Framing, Placement> = { card: "window", small: "window", band: "question", stage: "stage", behind: "stage", cheer: "stage" };
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
 /** Set only where there is no graphics card at all: the checks on GitHub. */
-const PATIENT = process.env.NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT === "1";
+const PATIENT = process.env.NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT === "1" || process.env.EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT === "1";
 
 export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions): Promise<Live> {
   // Without a graphics card the browser would draw him on the processor and every tap in the app would wait for him.
@@ -200,7 +195,7 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
       return { reached: voice.reached, pause: voice.pause, resume: voice.resume, stop: hush };
     },
     sound(on) {
-      if (on && !player) { audio = pageAudio(); player = new VoicePlayer(webSpeaker(audio), `${FILES}/voice`, false); player.follow(he); }
+      if (on && !player) { audio = pageAudio(); player = new VoicePlayer(webSpeaker(audio, 0.9, (url) => file(url.slice(FILES.length + 1))), `${FILES}/voice`, false); player.follow(he); }
       if (player) { player.on = on; if (!on) player.stop(); }
       // a page that opens with sound already on stays silent until the first tap, because browsers insist
       if (on && audio?.state === "suspended") void audio.resume();

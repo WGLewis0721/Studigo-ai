@@ -4,21 +4,22 @@ import "./home.css";
 import "./first-class.css";
 import "./me.css";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { LIKES, LONGEST_NAME, MOST_LIKES, recallLines, type AboutMe } from "@studigo/learning";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
-import type { RememberedRoom } from "@/components/memory/memory";
 import { useAboutMeEditor } from "@/components/memory/use-about-me";
 import { useToday } from "@/components/memory/use-today";
+import type { RememberedRoom } from "@/lib/companion-memory";
 import { playSound } from "@/lib/play-sound";
 import { PlayKey, Says, SoundKey } from "./kit";
 
 /** Everything Studigo remembers, in the game. A name, three things they like, and what they did together. */
 export function AboutMeScreen({ about: saved, rooms }: { about: AboutMe; rooms: RememberedRoom[] }) {
-  const now = useToday();
+  const now = useToday(), router = useRouter();
   const stage = useRef<StageHandle>(null);
   const [asking, setAsking] = useState(false);
-  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, forget } = useAboutMeEditor(saved, () => stage.current?.celebrate());
+  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, forget } = useAboutMeEditor(saved, () => { stage.current?.celebrate(); router.refresh(); });
   const did = rooms.filter((room) => room.unread || room.recall);
 
   return (

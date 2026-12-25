@@ -53,6 +53,19 @@ export function useBag({ roomId, documents, onChanged }: { roomId: string; docum
     }
   }
 
+  /** Takes a file out for good. One that never arrived just leaves the list. */
+  async function takeOut(id: string): Promise<boolean> {
+    setProblem(null);
+    const own = uploads.find((item) => item.key === id || item.documentId === id), documentId = own ? own.documentId : id;
+    if (documentId) {
+      const response = await fetch(`/api/documents/${documentId}`, { method: "DELETE" }).catch(() => null);
+      if (!response?.ok && response?.status !== 404) { setProblem(LINES.bagKept); return false; }
+    }
+    setUploads((all) => all.filter((item) => item !== own && item.key !== own?.key));
+    onChanged();
+    return true;
+  }
+
   const again = useRef(onChanged);
   useEffect(() => { again.current = onChanged; });
   useEffect(() => {
@@ -74,5 +87,5 @@ export function useBag({ roomId, documents, onChanged }: { roomId: string; docum
     return () => clearInterval(timer);
   }, [reading]);
 
-  return { files, add, problem };
+  return { files, add, takeOut, problem };
 }

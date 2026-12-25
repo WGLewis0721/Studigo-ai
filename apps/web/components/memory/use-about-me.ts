@@ -1,14 +1,12 @@
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { LIKES, MOST_LIKES, cleanName, type AboutMe, type LikeId } from "@studigo/learning";
 import { forgetRoomSpeech } from "@/lib/companion-prefs";
 
 const HELLO = "Go on, quiz me about you.", WHO = "Hi! I'm Studigo. Who are you?";
 const SORRY = "That didn't save. Try it again.";
 
-/** Everything a student can change about what Studigo knows. Both faces of the page use it. */
+/** Everything a student can change about what Studigo knows. Both faces of the page and the phone app use it. */
 export function useAboutMeEditor(saved: AboutMe, onSaved?: () => void) {
-  const router = useRouter();
   const [about, setAbout] = useState(saved);
   const [typed, setTyped] = useState(saved.name ?? "");
   const [says, setSays] = useState(saved.name ? HELLO : WHO);
@@ -27,7 +25,6 @@ export function useAboutMeEditor(saved: AboutMe, onSaved?: () => void) {
       if (!change) { setAbout(kept); setTyped(""); setNameProblem(false); }
       setSays(reply);
       onSaved?.();
-      router.refresh();
     }, () => {
       setAbout((current) => Object.fromEntries(Object.entries(current).map(([key, value]) => [key, change && key in change ? before[key as keyof AboutMe] : value])) as AboutMe);
       setSays(SORRY);
@@ -39,8 +36,8 @@ export function useAboutMeEditor(saved: AboutMe, onSaved?: () => void) {
     full: about.likes.length >= MOST_LIKES,
     anything: about.name !== null || about.likes.length > 0 || about.talk,
     type(value: string) { setTyped(value); setNameProblem(false); },
-    saveName(event: FormEvent) {
-      event.preventDefault();
+    saveName(event?: { preventDefault(): void }) {
+      event?.preventDefault();
       const name = typed.trim() ? cleanName(typed) : null;
       const problem = Boolean(typed.trim()) && !name;
       setNameProblem(problem);

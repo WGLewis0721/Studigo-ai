@@ -8,6 +8,30 @@ concurrency:
   group: local-test-build
   cancel-in-progress: true
 jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck && npm test
+      - name: Build the phone app as a web page
+        env:
+          EXPO_PUBLIC_API_URL: ""
+          EXPO_PUBLIC_SUPABASE_URL: http://localhost:8099/sb
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: local-key-goes-here
+        run: npx expo export --platform web && tar -czf ../../phone.tgz dist && du -sh dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phone-app
+          path: phone.tgz
+          retention-days: 7
   build:
     runs-on: windows-latest
     timeout-minutes: 25

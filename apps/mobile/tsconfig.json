@@ -1,0 +1,21 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "types": [],
+    "paths": {
+      "~/*": ["./src/*"],
+      "@/lib/supabase/client": ["./src/lib/session.ts"],
+      "@/*": ["../web/*"],
+      "@studigo/documents": ["../../packages/documents/src/phone.ts"],
+      "@studigo/character/personality": ["../../packages/character/src/personality.ts"],
+      "@studigo/*": ["../../packages/*/src/index.ts"],
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "@supabase/supabase-js": ["./node_modules/@supabase/supabase-js"]
+    }
+  },
+  "include": ["src", "expo-env.d.ts", ".expo/types/**/*.ts"]
+}

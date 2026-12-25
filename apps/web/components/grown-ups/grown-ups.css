@@ -372,6 +372,35 @@
   border-color: var(--gu-accent);
 }
 
+.guDialog {
+  margin: auto;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 2px solid var(--gu-line);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--gu-ink);
+}
+
+.guDialog::backdrop {
+  background: rgb(20 24 40 / 0.55);
+}
+
+.guDialog .guDoorForm {
+  margin-top: 0;
+}
+
+.guDialog .guDoorLabel {
+  font: inherit;
+  font-weight: 700;
+}
+
+.guDialog .guInput {
+  width: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .guPage *,
   .guDoor * {

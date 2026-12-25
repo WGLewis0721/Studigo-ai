@@ -1,0 +1,195 @@
+# The iPhone and iPad app: checked, played as a web page against the real server on a throwaway local Supabase, and then
+# built for real and played on an iPhone and an iPad simulator. Synthetic files and seeded test students only.
+# It holds no secrets, signs nothing for the App Store and never reaches production.
+name: iPhone and iPad app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/app/api/v1/**"
+      - "apps/web/lib/class-store.ts"
+      - "apps/web/lib/home-store.ts"
+      - "apps/web/lib/companion-memory.ts"
+      - "apps/web/lib/grown-ups-store.ts"
+      - "apps/web/lib/study-pack.ts"
+      - "apps/web/lib/auth.ts"
+      - "apps/web/lib/supabase/**"
+      - "apps/web/components/companion/live.ts"
+      - "packages/character/**"
+      - "packages/documents/src/phone.ts"
+      - "packages/documents/src/upload-rules.ts"
+      - "scripts/program/native-app-*.mjs"
+      - ".github/workflows/native-app.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      STUDIGO_MIN_SIMILARITY: "0.2"
+      EVIDENCE_DIR: artifacts/native-app
+    steps:
+      - uses: actions/checkout@v7
+      # The same code gives the same walk. When only the simulators' own script changed, the last one is used again.
+      - name: Has this exact code been played already?
+        id: played
+        uses: actions/cache@v6
+        with:
+          path: artifacts/native-app
+          key: native-walk-${{ hashFiles('apps/web/**', 'apps/mobile/**', 'packages/**', 'fixtures/**', 'supabase/**', 'scripts/program/**', 'pnpm-lock.yaml', '!apps/mobile/scripts/flow.mjs', '!apps/mobile/scripts/simulator.mjs') }}
+      - uses: ./.github/actions/program-stack
+        if: steps.played.outputs.cache-hit != 'true'
+      - name: Install the app's own packages, check its types and run its tests
+        if: steps.played.outputs.cache-hit != 'true'
+        working-directory: apps/mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+      - name: Start the model stand-in with written answers and no language model
+        if: steps.played.outputs.cache-hit != 'true'
+        env:
+          STANDIN_SCRIPT: fixtures/math/scripted-practice.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build the website and the app
+        if: steps.played.outputs.cache-hit != 'true'
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          (cd apps/web && STUDIGO_LEARNER_PROFILE=1 STUDIGO_GROWN_UPS=1 STUDIGO_PLAY_FIRST=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:3001/login" && break; sleep 1; done
+          cd apps/mobile
+          EXPO_PUBLIC_API_URL="" EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:8099/sb EXPO_PUBLIC_SUPABASE_ANON_KEY="$(sed -n 's/^NEXT_PUBLIC_SUPABASE_ANON_KEY=//p' ../web/.env.local)" EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT=1 npx expo export --platform web
+          mkdir -p ../../artifacts/native-app
+          RECORD=../../artifacts/native-app/record.json node scripts/stand.mjs > /tmp/stand.log 2>&1 &
+      - name: Play it
+        if: steps.played.outputs.cache-hit != 'true'
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          APP_URL: http://127.0.0.1:8099
+        run: node scripts/program/native-app-evidence.mjs
+      - name: Play the rest of it
+        if: ${{ !cancelled() && steps.played.outputs.cache-hit != 'true' }}
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          APP_URL: http://127.0.0.1:8099
+          EVIDENCE_DIR: artifacts/native-app/more
+        run: node scripts/program/native-app-more-evidence.mjs
+      - name: Logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/standin.log /tmp/stand.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-app-evidence
+          path: artifacts/native-app
+          if-no-files-found: warn
+          retention-days: 30
+
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Has this exact app been built already?
+        id: built
+        uses: actions/cache@v6
+        with:
+          path: /tmp/studigo-simulator.tgz
+          key: native-build-${{ hashFiles('apps/web/**', 'apps/mobile/**', 'packages/**', '!apps/mobile/scripts/**') }}
+      - name: Build the app for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
+        env:
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:8099
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:8099/sb
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: written-down-answers
+          EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT: "1"
+        run: |
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -60 /tmp/pods.log; exit 1; }
+          xcodebuild -workspace ios/Studigo.xcworkspace -scheme Studigo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > /tmp/xcode.log 2>&1 || { grep -nE "error:|fatal|FAILED" /tmp/xcode.log | head -40; tail -40 /tmp/xcode.log; exit 1; }
+          du -sh ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+          tar -czf /tmp/studigo-simulator.tgz -C ios/build/Build/Products/Release-iphonesimulator Studigo.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-app-build
+          path: /tmp/studigo-simulator.tgz
+          retention-days: 7
+
+  simulators:
+    needs: [walk, build]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [phone, ipad]
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-app-evidence
+          path: artifacts/native-app
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-app-build
+          path: artifacts/build
+      - name: Unpack the app
+        run: tar -xzf "$GITHUB_WORKSPACE/artifacts/build/studigo-simulator.tgz" -C "$GITHUB_WORKSPACE/artifacts/build"
+      - name: Get Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Play it on the ${{ matrix.device }}
+        env:
+          device: ${{ matrix.device }}
+        run: |
+          evidence="$GITHUB_WORKSPACE/artifacts/native-app"; out="$GITHUB_WORKSPACE/artifacts/simulators"; mkdir -p "$out"
+          RECORD="$evidence/record.json" node scripts/stand.mjs replay > "$out/$device-stand.log" 2>&1 &
+          made=$(node scripts/simulator.mjs $device)
+          id=$(xcrun simctl create "studigo-$device" $made)
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
+          xcrun simctl install "$id" "$GITHUB_WORKSPACE/artifacts/build/Studigo.app"
+          curl -fs -X POST http://127.0.0.1:8099/__reset
+          node scripts/flow.mjs "$evidence/more/flow.json" $device > "$out/$device.yaml"
+          failed=0
+          (cd "$out" && maestro --device "$id" test "$device.yaml" --debug-output "$out/debug-$device" --flatten-debug-output) || failed=1
+          xcrun simctl io "$id" screenshot "$out/$device-last.png" || true
+          xcrun simctl spawn "$id" log show --last 12m --predicate '(process == "Studigo" AND NOT subsystem == "com.apple.dt.xctest") OR process CONTAINS "WebKit"' --style compact 2>/dev/null | grep -iE "fatal|exception|crash|jetsam|didTerminate|terminated|context lost|studigo is a drawing|ReactNative" | cut -c1-400 | tail -200 > "$out/$device.log" || true
+          exit $failed
+      - name: Keep the pictures even when a step fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-app-simulator-${{ matrix.device }}
+          path: artifacts/simulators
+          if-no-files-found: warn
+          retention-days: 30

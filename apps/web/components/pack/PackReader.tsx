@@ -6,24 +6,14 @@ import {
   choiceIsCorrect,
   formatPackDate,
   kindLabel,
+  packAnswer,
+  packCount,
   sessionKindLabel,
   type PackQuestion,
   type PackTopic,
   type StudyPack
 } from "@/lib/study-pack";
 import "./pack.css";
-
-function countText(topic: PackTopic): string {
-  const parts = [
-    [topic.facts.length, "fact", "facts"],
-    [topic.terms.length, "term", "terms"],
-    [topic.questions.length, "question", "questions"]
-  ] as const;
-  return parts
-    .filter(([count]) => count > 0)
-    .map(([count, one, many]) => `${count} ${count === 1 ? one : many}`)
-    .join(", ");
-}
 
 export function PackReader({ pack, onBack }: { pack: StudyPack; onBack: () => void }) {
   const [topicId, setTopicId] = useState<string | null>(null);
@@ -67,7 +57,7 @@ function TopicList({ pack, onOpen, onBack }: { pack: StudyPack; onOpen: (id: str
               {topic.status === "ready" ? (
                 <button type="button" className="pack-topic" onClick={() => onOpen(topic.id)}>
                   <span className="pack-topic-title">{topic.title}</span>
-                  <span className="pack-topic-count">{countText(topic)}</span>
+                  <span className="pack-topic-count">{packCount(topic)}</span>
                 </button>
               ) : (
                 <div className="pack-topic pack-topic-off">
@@ -130,10 +120,6 @@ function TopicView({ topic, onBack }: { topic: PackTopic; onBack: () => void }) 
       )}
     </section>
   );
-}
-
-function answerText(question: PackQuestion): string {
-  return question.correctIndex === null ? question.answer : `${answerLetter(question.correctIndex)}. ${question.answer}`;
 }
 
 function Quiz({ topic, onDone }: { topic: PackTopic; onDone: () => void }) {
@@ -215,7 +201,7 @@ function Quiz({ topic, onDone }: { topic: PackTopic; onDone: () => void }) {
       ) : (
         <div className="pack-answer">
           <p className="pack-feedback" role="status">{feedback}</p>
-          <p><strong>Answer:</strong> {answerText(question)}</p>
+          <p><strong>Answer:</strong> {packAnswer(question)}</p>
           {question.explanation ? <p>{question.explanation}</p> : null}
           {question.pages.length > 0 ? <p className="pack-page">From page {question.pages.join(", ")} of your files</p> : null}
           <button type="button" className="pack-button" onClick={next}>

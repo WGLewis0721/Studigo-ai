@@ -3,17 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
-import { grownUpsReport } from "@/lib/grown-ups-report";
-import { betaDeletionLabel } from "@/lib/account-retention";
-import { memoryOn } from "@/lib/companion-memory";
+import { hasPassword } from "@/lib/delete-account";
+import { grownUpsFacts } from "@/lib/grown-ups-store";
 import { planCard } from "@/lib/membership";
 import { loadAllowance, loadOffer, settleCheckout } from "@/lib/membership-server";
 import { playFirst, programFlag } from "@/lib/program-flags";
-import { listRooms, listTopics, type Topic } from "@/lib/rooms";
+import { DeleteAccount } from "@/components/grown-ups/delete-account";
 import { GrownUpsGate } from "@/components/grown-ups/door";
-import { testDateOf } from "@/components/grown-ups/plan-choices";
 import { MembershipCard } from "@/components/grown-ups/membership-card";
-import { PlanView, type PlanRoom } from "@/components/grown-ups/plan-view";
+import { PlanView } from "@/components/grown-ups/plan-view";
 import { ReportView, TonightView } from "@/components/grown-ups/report-view";
 import { SignOutButton } from "@/components/sign-out-button";
 import "@/components/grown-ups/grown-ups.css";
@@ -21,40 +19,18 @@ import "@/components/grown-ups/grown-ups.css";
 export const metadata: Metadata = { title: "Grown-ups · Studigo" };
 export const dynamic = "force-dynamic";
 
-/** A class whose history cannot be read is reported as such, never as an empty one. */
-async function readTopics(roomId: string): Promise<Topic[] | null> {
-  try {
-    return await listTopics(roomId);
-  } catch {
-    return null;
-  }
-}
-
 export default async function GrownUpsPage({ searchParams }: { searchParams: Promise<{ plan?: string | string[] }> }) {
   if (!programFlag("STUDIGO_GROWN_UPS")) notFound();
 
   const user = await requireUser();
-  const now = Date.now();
   // Coming back from paying: settle it first, so the page below already shows the plan.
   const { plan: paid } = await searchParams;
   const settled = typeof paid === "string" ? await settleCheckout(paid, user.id) : null;
   const allowance = await loadAllowance(), card = planCard(allowance);
   const offer = card?.action === "buy" ? await loadOffer() : null;
-  const rooms = await listRooms();
-  const topicsByRoom = new Map<string, Topic[] | null>(
-    await Promise.all(rooms.map(async (room) => [room.id, await readTopics(room.id)] as const))
-  );
   // The game view has no sidebar, so the way back and the notice that sits there are shown here.
   const alone = playFirst();
-  const remembers = await memoryOn();
-  const retention = alone ? await betaDeletionLabel(user.id) : null;
-  const report = grownUpsReport(rooms, topicsByRoom, now);
-  const planRooms: PlanRoom[] = rooms.map((room) => ({
-    id: room.id,
-    title: room.title,
-    testDate: testDateOf(room.test_date),
-    topics: topicsByRoom.get(room.id) ?? null
-  }));
+  const { now, report, rooms, remembers, retention } = await grownUpsFacts(user);
 
   return (
     <GrownUpsGate>
@@ -74,7 +50,7 @@ export default async function GrownUpsPage({ searchParams }: { searchParams: Pro
           <>
             <TonightView tonight={report.tonight} />
             <ReportView classes={report.classes} howKnown={report.howKnown} />
-            <PlanView rooms={planRooms} now={now} />
+            <PlanView rooms={rooms} now={now} />
           </>
         )}
 
@@ -86,9 +62,12 @@ export default async function GrownUpsPage({ searchParams }: { searchParams: Pro
           <p className="guBody"><Link className="guLink" href="/pack" prefetch={false}>Study packs saved on this device</Link></p>
           {remembers && <p className="guBody"><Link className="guLink" href="/app/memory">What Studigo remembers about your child</Link>. All of it is on that page, and you can wipe it there.</p>}
           {!user.is_anonymous && (
-            <form action={signOutAction}>
-              <SignOutButton className="guButton" />
-            </form>
+            <>
+              <form action={signOutAction}>
+                <SignOutButton className="guButton" />
+              </form>
+              <DeleteAccount password={hasPassword(user)} />
+            </>
           )}
         </section>
       </div>

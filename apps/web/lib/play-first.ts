@@ -39,6 +39,7 @@ export const LINES = {
   bagReady: "Got it all. Your island has new places on it.",
   bagPartial: "Most of it is in. One part I could not read, so I will be careful with that bit.",
   bagLost: "That file didn't make it up here. Try adding it again.",
+  bagKept: "That file didn't come out. Try once more.",
   bagStuck: "I got stuck on one file. Try it again, or add a clearer photo of the page."
 } as const;
 

@@ -2,20 +2,20 @@
 
 import "./memory.css";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { LIKES, LONGEST_NAME, MOST_LIKES, recallLines, type AboutMe, type Recall } from "@studigo/learning";
+import { LIKES, LONGEST_NAME, MOST_LIKES, recallLines, type AboutMe } from "@studigo/learning";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
+import type { RememberedRoom } from "@/lib/companion-memory";
 import { useAboutMeEditor } from "./use-about-me";
 import { useToday } from "./use-today";
 
-export type RememberedRoom = { id: string; title: string; stamps: number; recall: Recall | null; unread?: boolean };
-
 /** Everything Studigo remembers, on one page, where the student can change it or wipe it. */
 export function Memory({ about: saved, rooms, more }: { about: AboutMe; rooms: RememberedRoom[]; more: number }) {
-  const now = useToday();
+  const now = useToday(), router = useRouter();
   const stage = useRef<StageHandle>(null);
   const [asking, setAsking] = useState(false);
-  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, talk, forget } = useAboutMeEditor(saved, () => stage.current?.celebrate());
+  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, talk, forget } = useAboutMeEditor(saved, () => { stage.current?.celebrate(); router.refresh(); });
 
   return (
     <div className="memory">

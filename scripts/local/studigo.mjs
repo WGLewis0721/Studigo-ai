@@ -47,7 +47,8 @@ run('docker', ['exec', '-e', 'PGPASSWORD=postgres', services[0], 'psql', '-h', '
 if (!existsSync(join(web, '.next/BUILD_ID'))) stop('The built app is missing from apps/web/.next.');
 const key = readFileSync(join(web, '.env.local'), 'utf8').match(/^NEXT_PUBLIC_SUPABASE_ANON_KEY=(.+)$/m)[1].trim();
 const PLACE = 'local-key-goes-here';
-for (const file of readdirSync(join(web, '.next'), { recursive: true, withFileTypes: true })) {
+const phone = join(root, 'apps/mobile/dist'), hasPhone = existsSync(join(phone, 'index.html'));
+for (const file of [join(web, '.next'), ...(hasPhone ? [phone] : [])].flatMap((folder) => readdirSync(folder, { recursive: true, withFileTypes: true }))) {
   if (!file.isFile() || !/\.(js|json|html|rsc)$/.test(file.name)) continue;
   const path = join(file.parentPath, file.name), text = readFileSync(path, 'utf8');
   if (text.includes(PLACE)) writeFileSync(path, text.replaceAll(PLACE, key));
@@ -97,12 +98,14 @@ const { paymentsStandin } = await import('../program/payments-standin.mjs');
 await paymentsStandin();
 
 const app = spawn(process.execPath, [join(web, 'node_modules/next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '-p', '3000'], { cwd: web, env, stdio: 'inherit' });
-writeFileSync(note, JSON.stringify({ mode, pids: [app.pid, process.pid] }));
-app.on('exit', (code) => { rmSync(note, { force: true }); process.exit(code ?? 0); });
+const phoneApp = hasPhone ? spawn(process.execPath, [join(root, 'apps/mobile/scripts/stand.mjs')], { stdio: 'inherit', env: { ...process.env, HOST: '127.0.0.1', PORT: '8099', STUDIGO_URL: 'http://127.0.0.1:3000', SUPABASE_URL: 'http://127.0.0.1:54321' } }) : null;
+writeFileSync(note, JSON.stringify({ mode, pids: [app.pid, phoneApp?.pid, process.pid].filter(Boolean) }));
+app.on('exit', (code) => { phoneApp?.kill(); rmSync(note, { force: true }); process.exit(code ?? 0); });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.kill());
 for (let tries = 0; tries < 90 && !(await up('http://127.0.0.1:3000/login')); tries += 1) await wait(1000);
 console.log(`
   Studigo is running:  http://localhost:3000
+  The phone app:       ${hasPhone ? 'http://localhost:8099' : 'not in this copy'}
   Test accounts:       .program-local/test-accounts.json
   AI:                  ${real ? 'the real one, paid from your Vercel account. The pass lasts 12 hours, then start this again' : 'practice answers, for the sample files in fixtures/ only'}
   Payments:            pretend. No card, no money.

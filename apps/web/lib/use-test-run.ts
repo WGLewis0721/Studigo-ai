@@ -121,7 +121,7 @@ export function useTestRun({ roomId, topicIds }: { roomId: string; topicIds: str
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
   }, []);
   useEffect(() => {
-    if (!unsaved) return;
+    if (!unsaved || !window.addEventListener) return; // the iPhone app has no tab to close
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);

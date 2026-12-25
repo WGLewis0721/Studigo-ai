@@ -72,6 +72,8 @@ Web purchase                 iOS purchase
            Studigo's server
                  |
         who has the family plan
+     Studigo's own membership record
+       (Supabase, written by the server)
                  |
               Studigo
 ```
@@ -82,6 +84,7 @@ Rules:
 - **StoreKit** is the iOS payment rail for digital Studigo subscriptions/features.
 - **RevenueCat** handles mobile purchase/receipt/subscription state to reduce StoreKit plumbing.
 - **Studigo's own database is the source of truth for who has the family plan.** The rules are in `supabase/migrations/20261224200000_family_membership.sql`.
+- **Studigo's own server decides who has a plan.** The record is one membership row for each family in Supabase, written only by verified Stripe and RevenueCat webhooks. APEX is not used (William, 2026-12-24).
 - A web purchase and an App Store purchase must resolve to the same Studigo account without double-granting.
 - Add Restore Purchases.
 - Reconcile purchase, renewal, cancellation, billing retry, refund, and revocation events server-side.
@@ -111,16 +114,17 @@ and the Expo/TestFlight client itself.
 - [ ] Finish production RAG/citation, prompt-injection, parser/file, rate-limit, and observability work required by the commercialization gate.
 - [ ] Publish privacy policy, terms, support contact, retention policy, and account/data deletion behavior.
 - [ ] Freeze the initial paid plan(s), limits, and entitlement names.
+- [ ] Freeze the initial paid plan(s), and limits. One class is free with everything in it; the family plan opens every class.
 
 ### 1. Create the native client
 
-- [ ] Add an Expo/React Native application to the monorepo.
-- [ ] Establish shared types/contracts without importing server-only implementation into the mobile bundle.
+- [x] Add an Expo/React Native application to the monorepo (`apps/mobile`, with its own lock file).
+- [x] Establish shared types/contracts without importing server-only implementation into the mobile bundle. The app reads the website's pure rules and hooks, and only types from server files.
 - [ ] Configure bundle ID, app display name, version/build numbering, icons, splash/launch assets, safe areas, and release profiles.
-- [ ] Implement Supabase authentication using the existing Studigo identity model.
+- [x] Implement Supabase authentication using the existing Studigo identity model. Email and password; Google and Apple sign-in wait for their store accounts.
 - [ ] Implement the Study Room navigation model phone-first, with deliberate iPadOS layouts rather than a stretched phone UI.
-- [ ] Connect the app to the hosted Studigo API.
-- [ ] Prove the native client never receives the OpenAI API key or other privileged service credentials.
+- [x] Connect the app to the hosted Studigo API.
+- [x] Prove the native client never receives the OpenAI API key or other privileged service credentials. It is built with the site address, the Supabase address and the public anon key, and nothing else.
 - [ ] Reuse the server-owned adaptive state and V3 Coach mode/explanation-level contracts rather than reimplementing them in React Native.
 
 ### 2. Reach native feature parity for the core paid loop
@@ -142,6 +146,7 @@ The first App Store client does not need every future feature, but it must suppo
 - [ ] Configure App Store products/subscriptions.
 - [ ] Integrate RevenueCat with StoreKit.
 - [ ] Point RevenueCat's notices at `/api/webhooks/revenuecat`.
+- [ ] Turn RevenueCat events into the same membership record that Stripe writes.
 - [ ] Implement Restore Purchases.
 - [ ] Implement App Store Server Notifications / reconciliation.
 - [ ] Prove purchase, renewal, cancellation, billing retry, refund, revocation, restore, and cross-device access.
@@ -151,7 +156,7 @@ The first App Store client does not need every future feature, but it must suppo
 - [ ] Privacy manifest / required-reason API review as applicable.
 - [ ] App privacy answers match the shipped binary.
 - [ ] Age rating and education/minor-data review.
-- [ ] Account deletion available in-app.
+- [x] Account deletion available in-app, behind the grown-ups' question and the account's password. It must also end a paid renewal once plans can be bought.
 - [ ] Accessibility pass: VoiceOver, Dynamic Type/text scaling, contrast, touch targets, Reduce Motion, keyboard behavior.
 - [ ] Physical-device pass for supported iPhone and iPad sizes included at launch.
 - [ ] Validate auth callbacks, file picker, upload, PDF open/share, keyboard, safe areas, interruptions, offline/poor network, and background/resume.
@@ -165,6 +170,7 @@ The first App Store client does not need every future feature, but it must suppo
 - [ ] Submit release candidate.
 - [ ] Resolve App Review findings.
 - [ ] Release only after the production backend and family plan path are already proven.
+- [ ] Release only after the production backend and the membership record are already proven.
 
 ## Adaptive/GenAI release gate
 

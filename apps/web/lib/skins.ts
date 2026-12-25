@@ -146,3 +146,17 @@ export function paintSkin(source: Uint8ClampedArray, width: number, height: numb
   }
   return out;
 }
+
+const rounds = new Map<number, Uint8ClampedArray<ArrayBuffer>>();
+/** A plain round in the drawings' marker red, shaded a little, so a skin shows on it the way it does on a thing. */
+export function plainRound(size: number): Uint8ClampedArray<ArrayBuffer> {
+  const made = rounds.get(size) ?? new Uint8ClampedArray(size * size * 4);
+  if (rounds.has(size)) return made;
+  rounds.set(size, made);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const dx = ((x + 0.5) / size - 0.5) * 2, dy = ((y + 0.5) / size - 0.5) * 2, r = Math.hypot(dx, dy), shade = 1 - 0.3 * r * r;
+    const shine = Math.max(0, 1 - Math.hypot(dx + 0.32, dy + 0.42) / 0.34) ** 2 * 150;
+    made.set([Math.min(255, 211 * shade + shine), 30 * shade + shine, 30 * shade + shine, 255 * Math.min(1, Math.max(0, (0.985 - r) / 0.025))], (y * size + x) * 4);
+  }
+  return made;
+}
