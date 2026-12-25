@@ -60,6 +60,8 @@ export class FaceSolver {
   readonly position: Float32Array;
   readonly normal: Float32Array;
   readonly colour: Float32Array;
+  /** His colours at rest, for the parts that change as he moves. */
+  private plain: Float32Array;
   /** 0 for skin, towards 1 for wet or hard surfaces that take a tight highlight, -1 for the inside of the mouth */
   readonly gloss: Float32Array;
   /** Baked sky visibility of the skin, 1 where geometry is rebuilt live. */
@@ -247,6 +249,8 @@ export class FaceSolver {
       const k = SOCKET * (0.35 + 0.65 * above) * (1 - smooth(0.8, 1.5, wide)) * (1 - smooth(1.2, 1.9, far));
       this.colour[i * 3]! *= 1 - k * 0.8; this.colour[i * 3 + 1]! *= 1 - k * 1.1; this.colour[i * 3 + 2]! *= 1 - k * 1.1;
     }
+
+    this.plain = this.colour.slice();
 
     // where the lid opening splits into an upper and a lower arc
     const bind = Array.from(data.rimL, (i) => this.toEye(...this.mapPoint(data.map[i * 3]!, data.map[i * 3 + 1]!, data.map[i * 3 + 2]!), 1));
@@ -521,6 +525,10 @@ export class FaceSolver {
         let low = mix(mix(L - 0.05, line, clamp(squint, 0, 1) * 0.5) + Math.max(0, squint) * 0.13 * bow + Math.min(0, squint) * 0.1, line, smooth(0.45, 1, close));
         if (low > up - 0.012) { const meet = mix(up, low, 0.35); up = meet + 0.006; low = meet - 0.006; }
         edge.alpha[j] = yaw; edge.up[j] = up; edge.low[j] = low;
+        // where the lids meet there is a soft dark line, or a closed eye is a bare bump
+        const seam = smooth(0.7, 1, close) * (0.35 + 0.65 * bow) * 0.62;
+        for (const at of [part.up.start + (UPPER_ROWS - 2) * LID_COLS, part.up.start + (UPPER_ROWS - 1) * LID_COLS, part.low.start + (LOWER_ROWS - 2) * LID_COLS, part.low.start + (LOWER_ROWS - 1) * LID_COLS])
+          for (let x = 0; x < 3; x++) this.colour[(at + j) * 3 + x] = this.plain[(at + j) * 3 + x]! * (1 - seam * (x ? 1.12 : 0.85));
         const top = Math.max(U, up) + 0.16, bottom = Math.min(L, low) - 0.16, seat = 1 - 0.02 * Math.pow(Math.abs(x), 4);
         for (let r = 0; r < UPPER_ROWS; r++) {
           const v = r / (UPPER_ROWS - 1), last = r === UPPER_ROWS - 1;

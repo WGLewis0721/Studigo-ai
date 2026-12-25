@@ -375,7 +375,7 @@ export class Character implements CharacterInterface {
       this.schedule(pose, this.motion === "still" ? 0 : beat.at, pace);
     }
     this.aim = pose;
-    if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, this.t + 1.1 + this.rand() * 0.9);
+    if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, this.t + 1.9 + this.rand() * 0.9);
   }
 
   private settle(now = false) {

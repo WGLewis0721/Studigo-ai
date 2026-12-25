@@ -90,8 +90,8 @@ const thinBones = BONES.map((b, i) => (/^fin|^crest/.test(b.name) ? i : -1)).fil
 export const BODY_VS = /* glsl */ `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec2 uv; layout(location=3) in vec4 joints; layout(location=4) in vec4 weights; layout(location=5) in vec4 shade;
-uniform mat4 camera; uniform vec4 bone[${BONES.length * 3}]; uniform vec4 box;
-out vec3 vNormal, vWorld, vRest, vFacing; out vec2 vUv; out vec3 vSky;
+uniform mat4 camera; uniform vec4 bone[${BONES.length * 3}]; uniform vec4 box, sleeve[4];
+out vec3 vNormal, vWorld, vRest, vFacing; out vec2 vUv; out vec3 vSky; out float vHem;
 void main() {
   vec4 p = vec4(position * box.w + box.xyz, 1.0);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -104,12 +104,22 @@ void main() {
   }
   vWorld = vec3(dot(a, p), dot(b, p), dot(c, p));
   vNormal = vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal));
-  vUv = uv; vSky = vec3(shade.r, flame, thin); vRest = p.xyz; vFacing = normal;
+  vUv = uv; vSky = vec3(shade.r, flame, thin); vRest = p.xyz; vFacing = normal; vHem = shade.g * 0.05;
+  // the vest gives way to his arm, so the arm comes out of the sleeve and never through the cloth
+  if (shade.b > 0.0) for (int i = 0; i < 4; i += 2) {
+    vec3 along = sleeve[i + 1].xyz - sleeve[i].xyz, from = vWorld - sleeve[i].xyz;
+    float h = dot(from, along) / dot(along, along); vec3 off = from - along * clamp(h, 0.0, 1.0); float d = length(off);
+    float thick = mix(sleeve[i].w, sleeve[i + 1].w, clamp(h, 0.0, 1.0));
+    // cloth deep inside the arm stays there, out of sight
+    vWorld += off / max(d, 1e-4) * max(0.0, thick - d) * smoothstep(0.35, 0.7, d / thick) * shade.b;
+    // and its edge stays snug round him, so no dark hole opens behind an arm that reaches across
+    vWorld -= off / max(d, 1e-4) * min(max(0.0, d - thick * 1.1), 0.05) * 0.8 * shade.b * (1.0 - smoothstep(0.0, 0.045, vHem)) * step(0.0, i == 0 ? p.x : -p.x);
+  }
   gl_Position = camera * vec4(vWorld, 1.0);
 }`;
 export const BODY_FS = /* glsl */ `#version 300 es
 ${LIGHT}${SHADOW}${PORES}
-in vec3 vNormal, vWorld, vRest, vFacing; in vec2 vUv; in vec3 vSky;
+in vec3 vNormal, vWorld, vRest, vFacing; in vec2 vUv; in vec3 vSky; in float vHem;
 /** relief: height, roughness, metal. thread: how far a point of the vest is from the edge of the embroidery. */
 uniform sampler2D picture, relief, thread; uniform vec3 eye;
 out vec4 frag;
@@ -131,6 +141,9 @@ void main() {
   float far = (texture(thread, vec2(u, (${VEST.high.toFixed(3)} - vRest.y) / ${(VEST.high - VEST.low).toFixed(3)})).r - 0.5) * ${(2 * VEST.reach).toFixed(4)};
   float outside = cloth * smoothstep(0.1, 0.4, dot(normalize(vFacing.xz + 1e-5), normalize(round))), wide = max(fwidth(far), 0.0004);
   float gold = smoothstep(-wide, wide, far) * outside, beside = smoothstep(-0.006, 0.0, far) * (1.0 - gold) * outside;
+  // two lines of thread run round each armhole, worked out from how far away its edge is
+  float crisp = max(fwidth(vHem), 0.0003);
+  gold = mix(gold, smoothstep(-crisp, crisp, 0.0016 - abs(abs(vHem - 0.0085) - 0.0035)), cloth * (1.0 - smoothstep(0.03, 0.036, vHem)));
   float fine = 1.0 - smoothstep(0.25, 0.7, fwidth(vRest.y) / 0.004 + fwidth(u) * ${(2 * Math.PI * VEST.round * 250).toFixed(1)});
   // twill, and thread laid across it at a slant
   float weave = (0.5 + 0.5 * sin(u * TAU * 366.0 + vRest.y * TAU / 0.0042)) * (0.75 + 0.25 * sin(u * TAU * 366.0 - vRest.y * TAU / 0.0042));
@@ -212,10 +225,10 @@ void main() {
   // fibres that run out from the pupil, and light that gathers across from where it came in
   float thread = bumps(vec3(dir * 13.0, seen * 1.6)) * 0.55 + bumps(vec3(dir * 29.0, seen * 2.6 + 7.0)) * 0.45, clearer = 1.0 - smoothstep(0.05, 0.16, fwidth(ring));
   float gather = smoothstep(-0.25, 1.0, -dot(dir, normalize(vec2(dot(key, side), dot(key, up)))));
-  vec3 iris = mix(linear(vec3(0.36, 0.15, 0.045)), linear(vec3(0.87, 0.47, 0.11)), 0.34 + 0.5 * mix(0.5, smoothstep(0.2, 0.8, thread), clearer));
+  vec3 iris = mix(linear(vec3(0.3, 0.115, 0.035)), linear(vec3(0.78, 0.37, 0.08)), 0.34 + 0.5 * mix(0.5, smoothstep(0.2, 0.8, thread), clearer));
   iris *= 0.62 + 0.5 * smoothstep(0.0, 0.35, out_);
-  iris += linear(vec3(1.0, 0.68, 0.2)) * gather * smoothstep(0.0, 0.6, out_) * (0.7 + 0.4 * thread) * 0.85;
-  vec3 c = mix(linear(vec3(0.045, 0.024, 0.024)) + linear(vec3(0.19, 0.17, 0.2)) * smoothstep(-0.4, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
+  iris += linear(vec3(0.98, 0.58, 0.16)) * gather * smoothstep(0.0, 0.6, out_) * (0.7 + 0.4 * thread) * 0.7;
+  vec3 c = mix(linear(vec3(0.05, 0.022, 0.016)) + linear(vec3(0.17, 0.115, 0.09)) * smoothstep(-0.4, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
   c = mix(c, linear(vec3(0.16, 0.055, 0.025)), smoothstep(0.8, 0.97, seen));
   float white = smoothstep(1.0 - soft - 0.025, 1.0 + soft + 0.025, ring);
   c = mix(c, linear(vec3(1.0, 0.98, 0.95)) * mix(vec3(1.0), vec3(1.0, 0.86, 0.8), smoothstep(1.55, 2.3, ring)), white);
