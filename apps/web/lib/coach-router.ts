@@ -41,7 +41,7 @@ import { exampleTurn, hintStreak, nextHint } from "./coach-help";
 import { comboFromQuestion, formatCombo } from "./math-combo";
 import { gradeMath, mathModelFromPrompt } from "./math-model";
 import { gaugeOutcome } from "./accuracy-bar";
-import { followUpQuestion } from "./coach-follow-up";
+import { followUpQuestion, recentlyAsked } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
 import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, isOwnQuestion, ownQuestion } from "./own-question";
@@ -170,11 +170,12 @@ const SUPPORT_GIVEN = {
 
 /** Two clues before the answer, on the same count as the Hint button. */
 function missStep(outcome: CoachOutcome, used: number): MissStep | null {
-  if (outcome === "irrelevant") return "clue";
   if (outcome !== "incorrect" && outcome !== "partial") return null;
   return used === 0 ? "clue" : used < 3 ? "stronger" : "tell";
 }
 const LET_IT_GO = "Good try. That's a tricky one, so let's leave this one for now.";
+/** Fixed lines, so a joke can never win the answer. They also suit a real try that was misread. */
+const PUZZLED = ["Hmm, that one's got me puzzled! Have another look at the question, or ask me for a hint.", "I'm still puzzled! Say it another way, or ask me for a hint."] as const;
 
 /** Support implied by graded feedback; 0 when the feedback gives no help. */
 function feedbackSupport(outcome: CoachOutcome): number {
@@ -477,7 +478,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       // "Another one" asks the control plane again, at normal demand. The
       // director reloads persisted evidence, so it sees the answer just recorded.
       const issued = topic ? await issueFor(topic, "normal") : undefined;
-      const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+      const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
       return { ...log, stateBefore: state.kind, turnIntent: intent };
     }
     // A genuinely new message while a control action is pending — most
@@ -494,7 +495,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     const topic = (state.kind !== "idle" ? topics.find((t) => t.id === state.topicId) : undefined) ?? await selectTopic(question);
     await recordSkip(state);
     const issued = topic ? await issueFor(topic, "stretch") : undefined;
-    const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+    const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
     return { ...log, stateBefore: state.kind, turnIntent: intent };
   }
 
@@ -879,9 +880,10 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
 
       // The pending question is preserved and re-persisted, so the next turn
       // is still routed as an answer to it. The answer to the learner's own
-      // question is assistance on this encounter.
-      await record(supportEvents("help", SUPPORT_GIVEN.clarification, 0));
-      await commit(withSupport(state, SUPPORT_GIVEN.clarification));
+      // question is assistance on this encounter. Not finding it is none.
+      const helped = grounded.text !== NOT_IN_THE_PAGES;
+      if (helped) await record(supportEvents("help", SUPPORT_GIVEN.clarification, 0));
+      await commit(helped ? withSupport(state, SUPPORT_GIVEN.clarification) : state);
 
       const returnPrompt = `\n\nNow, back to the question: ${state.question}`;
       yield { type: "delta", text: grounded.text };
@@ -929,6 +931,13 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       yield { type: "delta", text };
       yield { type: "done", answer: { text, citations: [], grounded: false } };
       return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: topics.length ? "awaiting_control" : "idle" };
+    }
+    if (tryAgain && outcome === "irrelevant") {
+      const text = priorCoach.startsWith(PUZZLED[0]) ? PUZZLED[1] : PUZZLED[0];
+      await commit(state);
+      yield { type: "delta", text };
+      yield { type: "done", answer: { text, citations: [], grounded: false } };
+      return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_answer" };
     }
     const step = tryAgain ? missStep(outcome, scaffoldBefore) : null;
 
@@ -1031,7 +1040,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   //    highest-priority one).
   const topic = await selectTopic(question);
   const issued = topic ? await issueFor(topic, "normal") : undefined;
-  const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+  const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
   return { ...log, stateBefore: state.kind, turnIntent: intent };
 }
 
@@ -1050,6 +1059,7 @@ async function* openCoachQuestion(args: {
   deps: CoachRouterDeps;
   pedagogyDirectives?: string[];
   issued?: IssuedChallenge;
+  alreadyAsked?: string[];
 }): AsyncGenerator<GroundedStreamEvent, CoachTurnLog> {
   if (!args.topic) {
     const text = "Add a study guide topic first. I need at least one active topic in this room before I can coach it.";
@@ -1079,7 +1089,8 @@ async function* openCoachQuestion(args: {
     objective: args.topic.objective,
     chunks,
     pedagogyDirectives: args.pedagogyDirectives,
-    challengeGuidance: spec ? renderChallengeGuidance(spec) : undefined
+    challengeGuidance: spec ? renderChallengeGuidance(spec) : undefined,
+    ...(args.alreadyAsked?.length ? { alreadyAsked: args.alreadyAsked } : {})
   });
   if(args.issued&&process.env.STUDIGO_ATOMIC_COACH==='1') {
     const knownSources=new Set(chunks.map(c=>c.id));
