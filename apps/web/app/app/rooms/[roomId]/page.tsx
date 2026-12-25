@@ -49,12 +49,12 @@ export default async function RoomPage({
   const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
   const proof = play ? proofOf(topics, Date.now()) : null;
   if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} title={topics.find((item) => item.id === topic)?.title ?? room.title} proof={proof} />;
-  if (play && mode === "test" && !all && topics.length) return <TestScreen roomId={roomId} topicIds={topics.map((item) => item.id)} title={room.title} proof={proof} />;
+  if (play && mode === "test" && !all && topics.length > 1) return <TestScreen roomId={roomId} topicIds={topics.map((item) => item.id)} title={room.title} proof={proof} />;
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
   if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} proof={proof} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
   const coaching = play && mode === "coach" && !all;
-  if (coaching || (play && (!mode || mode === "quiz"))) {
+  if (coaching || (play && (!mode || mode === "quiz" || (mode === "test" && !all)))) {
     const now = Date.now();
     const resting = topics.some((item) => item.canonical?.profile) && topics.every((item) => item.canonical?.profile?.independent.earned);
     const next = buildHomeNext(room, rankWeakAreas(topics, studyEvidence.evidence, studyEvidence.asOf), readiness, now, resting);

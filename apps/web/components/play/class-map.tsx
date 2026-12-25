@@ -140,11 +140,18 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
             ))}
             {!empty && (
               <li className="pMapSpot" style={{ left: `${last.x}%`, top: last.y }}>
-                <button type="button" className="pMapPad pMapGate" data-ahead={known ? "" : undefined} aria-label={`Test day${testLabel ? `, ${testLabel.toLowerCase()}` : ""}. Try a practice test.`}
-                  onClick={() => { playSound("pick"); onTest(); }}>
-                  <PadArt state="gate" />
-                  <span className="pName pMapLabel">Test day<small>{testLabel ?? "Try it out"}</small></span>
-                </button>
+                {topics.length > 1 ? (
+                  <button type="button" className="pMapPad pMapGate" data-ahead={known ? "" : undefined} aria-label={`Test day${testLabel ? `, ${testLabel.toLowerCase()}` : ""}. Try a practice test.`}
+                    onClick={() => { playSound("pick"); onTest(); }}>
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Try it out"}</small></span>
+                  </button>
+                ) : (
+                  <span className="pMapPad pMapGate" data-ahead="">
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Up ahead"}</small></span>
+                  </span>
+                )}
               </li>
             )}
           </ol>
