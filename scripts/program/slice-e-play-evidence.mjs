@@ -224,6 +224,8 @@ await studentRun({
   await type('Help me solve 3x + 4 = 19');
   report.coach.asked = await said();
   check('Asking opens a talk with him, with no app around it', () => { assert.equal(report.coach.asked.workspace, 0); assert.match(report.coach.asked.child, /3x \+ 4 = 19/); });
+  await look('ask-typing', { main: '.pCoach .mathEntry textarea', fixed: true });
+  await page.evaluate(() => document.activeElement.blur());
   await look('ask-problem', { main: '.pCoachQuiet .pKey', fixed: true });
   await type('3x = 15');
   report.coach.line = await said();

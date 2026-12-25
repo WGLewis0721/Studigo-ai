@@ -54,7 +54,7 @@
 .pCoachKeys .pKey[data-size="big"] { min-height: 64px; font-size: 1.55rem; }
 .pCoachKeys .pQuizChoice { margin-bottom: 7px; }
 .pCoachQuiet { display: flex; gap: 8px; }
-.pCoachQuiet .pKey { flex: 1 1 auto; min-width: 0; padding-inline: 10px; }
+.pCoachQuiet .pKey { flex: 1 1 auto; min-width: 62px; padding-inline: 10px; }
 
 .pCoachAsk { flex: none; display: flex; align-items: flex-start; gap: 10px; }
 .pCoachAsk .pQuizField { flex: 1 1 0; width: auto; min-width: 0; min-height: 60px; }
@@ -94,6 +94,13 @@
 .pCoach .mathEntry textarea { min-height: 60px; padding: 17px 66px 17px 18px; border: 0; box-shadow: inset 0 0 0 3px var(--plum); font-size: 1.2rem; }
 .pCoach .chatSend, .pCoach .chatSend:disabled { width: 48px; height: 48px; right: 6px; border-radius: 14px; background: var(--ember); color: var(--plum-ink); opacity: 1; transform: translateY(-50%); }
 .pCoach .chatSend:disabled { background: #cdbfd6; color: #57456d; }
+
+/* On a phone the symbol keys take the hint keys' place while a line is being typed, big enough for a thumb. */
+@media (max-width: 480px) {
+  .pCoach .mathKeys { display: none; }
+  .pCoach form:focus-within .mathKeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pCoachTalk:has(.mathKeys):has(form:focus-within) .pCoachQuiet { display: none; }
+}
 
 /* ---- What was said before ---- */
 .pCoachSheet { width: min(600px, calc(100vw - 28px)); max-width: none; max-height: min(720px, calc(100dvh - 40px)); margin: auto; padding: 0; border: 0; color: var(--plum-ink); overflow: hidden; }
@@ -154,4 +161,13 @@ html[data-keyboard="open"] .pCoachTalk { justify-content: flex-end; }
   .pCoachAsk .pQuizField { min-height: 50px; padding-block: 10px; }
   .pCoachSend { height: 44px; }
   .pCoachKeys .pKey[data-size="big"] { min-height: 50px; font-size: 1.3rem; }
+}
+/* Held sideways with the keyboard up there is one strip left: his words on one half, the typing on the other. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  html[data-keyboard="open"] .pCoach .pQuizTop { display: none; }
+  html[data-keyboard="open"] .pCoachTalk { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); }
+  html[data-keyboard="open"] .pCoachTablet { grid-column: 1; grid-row: 1; align-self: center; }
+  html[data-keyboard="open"] .pCoachTalk > form { grid-column: 2; grid-row: 1; align-self: end; }
+  html[data-keyboard="open"] .pCoachKeys { display: none; }
+  html[data-keyboard="open"] .pCoach .mathKeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 }
