@@ -10,8 +10,12 @@ const tap = (text) => `- tapOn: ${say(text)}`, shot = (name) => `- takeScreensho
 const settle = "- waitForAnimationToEnd:\n    timeout: 6000";
 /** The keyboard belongs to the last box until the next one has taken it. */
 const fill = (box, words) => [tap(box), "- waitForAnimationToEnd:\n    timeout: 2500", `- inputText: ${say(words)}`];
-/** Apple's own box about saving the password is drawn by another program, so it can only be tapped by where it is. It covers everything, so a tap beside it does nothing. */
-const past = (text, places) => places.map((place) => `- runFlow:\n    when:\n      notVisible: ${say(text)}\n    commands:\n      - takeScreenshot: ${device}-0-apple-asks\n      - tapOn:\n          point: "${place}"\n      - waitForAnimationToEnd:\n          timeout: 2500`);
+/**
+ * Apple's own box about saving the password is drawn by another program, so it can only be tapped by where it is, and nothing behind it can be found.
+ * It turns up when it likes, on one run at once and on another a minute later, so the first few screens each look out for it. A tap beside it does nothing.
+ */
+const NOT_NOW = device === "ipad" ? ["41%,58%"] : ["32%,61%", "32%,58%", "32%,64%", "32%,90%"];
+const despite = (text) => [`- extendedWaitUntil:\n    visible: ${say(text)}\n    timeout: 15000\n    optional: true`, ...NOT_NOW.map((place) => `- runFlow:\n    when:\n      notVisible: ${say(text)}\n    commands:\n      - takeScreenshot: ${device}-0-apple-asks\n      - tapOn:\n          point: "${place}"\n      - waitForAnimationToEnd:\n          timeout: 2500`), wait(text)];
 
 const WORDS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
 
@@ -20,12 +24,10 @@ const lines = [
   "- launchApp:\n    clearState: true\n    clearKeychain: true", wait("Email", 90_000), settle, shot("1-sign-in"),
   // the answers were written down beforehand, so any sign-in is let in
   ...fill("Email", "student.one@studigo.test"), shot("1-typing"), ...fill("Password", "not-a-real-password"), "- pressKey: Enter",
-  "- extendedWaitUntil:\n    visible: \"Algebra\"\n    timeout: 15000\n    optional: true",
-  ...past("Algebra", device === "ipad" ? ["41%,58%"] : ["32%,61%", "32%,58%", "32%,64%", "32%,90%"]),
-  wait("Algebra"), settle, shot("2-home"),
-  tap("Algebra"), wait("Adding fractions.*"), settle, shot("3-map"),
-  tap("Adding fractions.*"), wait("Show me how"), tap("Show me how"), wait("From .*"), settle, shot("4-lesson"), tap("Back to the map"),
-  tap("Adding fractions.*"), wait("Try it myself"), shot("4-topic"), tap("Try it myself"),
+  ...despite("Algebra"), settle, shot("2-home"),
+  tap("Algebra"), ...despite("Adding fractions.*"), settle, shot("3-map"),
+  tap("Adding fractions.*"), ...despite("Show me how"), tap("Show me how"), ...despite("From .*"), settle, shot("4-lesson"), tap("Back to the map"),
+  tap("Adding fractions.*"), ...despite("Try it myself"), shot("4-topic"), tap("Try it myself"),
   ...steps.flatMap((step, i) => [
     ...(step.type !== undefined ? [wait("Your answer"), ...fill("Your answer", step.type), ...(i === 0 ? [shot("5-typing")] : [])] : [wait(exact(step.name)), settle, ...(i === 0 ? [shot("5-question")] : []), tap(exact(step.name))]),
     ...(i === 0 ? [shot("6-ready")] : []), wait("I'm sure.*"), tap("I'm sure.*"), wait("Next"), ...(i === 0 ? [settle, shot("7-answer")] : []), tap("Next")

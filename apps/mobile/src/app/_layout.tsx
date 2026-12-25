@@ -13,6 +13,7 @@ import { forget } from "~/lib/facts";
 import { supabase, useSession } from "~/lib/session";
 import { change } from "~/studigo/him";
 import { StudigoHost } from "~/studigo/studigo";
+import { LikeABrowser } from "~/ui/like-a-browser";
 import { C } from "~/ui/theme";
 
 openTheLine();
@@ -27,27 +28,29 @@ export default function Layout() {
   useEffect(() => { if (open) void SplashScreen.hideAsync(); }, [open]);
   if (!open) return <View style={{ flex: 1, backgroundColor: C.night }} />;
   return (
-    <View style={{ flex: 1, backgroundColor: C.night }}>
-      <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: C.night } }}>
-        <Stack.Protected guard={Boolean(session)}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="new" />
-          <Stack.Screen name="grown-ups" />
-          <Stack.Screen name="finds" />
-          <Stack.Screen name="closet" />
-          <Stack.Screen name="about-me" />
-          <Stack.Screen name="pack" />
-          <Stack.Screen name="class/[roomId]/index" />
-          <Stack.Screen name="class/[roomId]/quiz" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="class/[roomId]/lesson" />
-          <Stack.Screen name="class/[roomId]/talk" />
-          <Stack.Screen name="class/[roomId]/test" />
-          <Stack.Screen name="class/[roomId]/bag" />
-        </Stack.Protected>
-        <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>
-      </Stack>
-      <StudigoHost />
-    </View>
+    <LikeABrowser>
+      <View style={{ flex: 1, backgroundColor: C.night }}>
+        <StatusBar style="light" />
+        <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: C.night } }}>
+          <Stack.Protected guard={Boolean(session)}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="new" />
+            <Stack.Screen name="grown-ups" />
+            <Stack.Screen name="finds" />
+            <Stack.Screen name="closet" />
+            <Stack.Screen name="about-me" />
+            <Stack.Screen name="pack" />
+            <Stack.Screen name="class/[roomId]/index" />
+            <Stack.Screen name="class/[roomId]/quiz" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="class/[roomId]/lesson" />
+            <Stack.Screen name="class/[roomId]/talk" />
+            <Stack.Screen name="class/[roomId]/test" />
+            <Stack.Screen name="class/[roomId]/bag" />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>
+        </Stack>
+        <StudigoHost />
+      </View>
+    </LikeABrowser>
   );
 }

@@ -20,7 +20,7 @@ export function Key({ label, note, spoken, tone = "ember", size = "plain", slant
   const [face, lip] = TONES[disabled ? "off" : tone], { grow } = useScreen(), { deep, side, ...kind } = SIZES[size], high = kind.high * grow, text = kind.text * grow, lean = slant ? [{ skewX: "-9deg" }] : [];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? [label, note].filter(Boolean).join(". ")} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { play(sound); onPress(); }}
-      style={[{ minHeight: high, marginBottom: deep, alignSelf: wide ? "stretch" : "center" }, style]}>
+      style={[{ minHeight: high, marginBottom: deep, justifyContent: "center", alignSelf: wide ? "stretch" : "center" }, style]}>
       {({ pressed }) => {
         const down = pressed ? deep - 2 : 0;
         return (
@@ -30,7 +30,7 @@ export function Key({ label, note, spoken, tone = "ember", size = "plain", slant
               <LinearGradient colors={["rgba(255,255,255,0.5)", "rgba(255,255,255,0.08)", "rgba(255,255,255,0)"]} locations={[0, 0.46, 0.47]} style={fill} />
               <View style={{ height: 2, backgroundColor: "rgba(255,255,255,0.7)" }} />
             </View>
-            <View style={{ flexGrow: 1, minHeight: high, justifyContent: "center", alignItems: "center", paddingHorizontal: side, paddingVertical: 6, transform: [{ translateY: down }] }}>
+            <View style={{ minHeight: high, justifyContent: "center", alignItems: "center", paddingHorizontal: side, paddingVertical: 6, transform: [{ translateY: down }] }}>
               <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.big, fontSize: text, lineHeight: text * 1.12, letterSpacing: -0.3, color: disabled ? "#57456d" : C.ink, textAlign: "center" }}>{label}</Text>
               {note ? <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={{ fontFamily: F.firm, fontSize: 15 * grow, lineHeight: 19 * grow, color: C.ink, textAlign: "center" }}>{note}</Text> : null}
             </View>
