@@ -24,6 +24,8 @@ Slice E, part 4: the child's side as a game. Home is Studigo's island, a class i
 
 Slice E, the learning loop: a map of which topics build on which, a small recall network, and one rule for what comes next. It is on `feat/learning-loop`, behind `STUDIGO_LEARNING_LOOP`. No migration. The network is trained on simulated students until there are real records.
 
+The family plan: one class free, and a subscription that opens every class. It is on `feat/family-membership`, behind `STUDIGO_FAMILY_PLAN`. **Held:** it needs a migration in production, a price, and payment accounts, all of which are William's. Before it is switched on, the five-day beta deletion has to end, or a free family would lose its class.
+
 ## Next slice
 
 The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.

@@ -1,3 +1,4 @@
+import { CLASS_LIMIT_WORDS, isClassLimit } from "@/lib/membership";
 import { guardAiRequest } from "@/lib/ai-admission";
 import { requireApiUser } from "@/lib/auth";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
@@ -53,6 +54,7 @@ async function guardedPost(request: Request) {
     name, mime_type: mimeType, size_bytes: size as number,
     storage_path: storagePath, source_type: sourceType, status: "uploaded"
   });
+  if (isClassLimit(insertError)) return Response.json({ error: CLASS_LIMIT_WORDS }, { status: 403 });
   if (insertError) {
     console.error("Signed upload record insert failed", { code: insertError.code });
     return Response.json({ error: "Could not prepare the upload." }, { status: 500 });

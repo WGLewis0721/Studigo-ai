@@ -602,7 +602,7 @@ Only after individual-student value is proven:
    room → upload ready → useful study action → evidence commit → guide download.
 8. Finish customer-visible service limits, retention/deletion, support/refund
    policy and minor/privacy/vendor requirements.
-9. Freeze paid tiers/limits in APEX and prove web purchase → entitlement →
+9. Freeze paid tiers/limits and prove web purchase → entitlement →
    revocation/refund before live charging.
 10. Start the universal Expo iOS/iPadOS client only against the current server
     contracts; do not copy the learning engine into the native app.
@@ -615,7 +615,7 @@ This gate is now the release definition for both the Studigo learning app and th
 
 ## Studigo learning app — remaining before taking money
 
-**Chosen iOS path (October 1, 2026):** Expo / React Native client over the existing hosted Studigo backend and Supabase identity/data model. Web purchases use Stripe; iOS digital purchases use StoreKit/RevenueCat; both reconcile into APEX. See [`APP_STORE_RELEASE_PLAN.md`](APP_STORE_RELEASE_PLAN.md).
+**Chosen iOS path (October 1, 2026):** Expo / React Native client over the existing hosted Studigo backend and Supabase identity/data model. Web purchases use Stripe; iOS digital purchases use StoreKit/RevenueCat; both report to Studigo's server, which records who has the family plan. See [`APP_STORE_RELEASE_PLAN.md`](APP_STORE_RELEASE_PLAN.md).
 
 **Current assessment:** deployed integrated adaptive web beta with production atomic Coach/adaptive-session paths; still not a production-paid App Store product.
 
@@ -629,8 +629,8 @@ This gate is now the release definition for both the Studigo learning app and th
 
 ### P0 — commercial system
 - [ ] Freeze the paid product model (for example subscription tiers vs one-time access) and define exactly which capabilities are free/paid.
-- [ ] Use APEX as the hosted entitlement/source-of-truth layer for paid Studigo access; do not create a second client-owned balance/ledger.
-- [ ] For web sales, connect the chosen payment processor to APEX and prove purchase → entitlement → access → refund/revocation end to end.
+- [ ] Keep one record of who has the family plan, in Studigo's own database; do not create a second client-owned balance/ledger.
+- [ ] For web sales, connect Stripe and prove purchase → entitlement → access → refund/revocation end to end.
 - [ ] Add customer billing/account UI: current plan, entitlement state, upgrade/manage/cancel path, and clear failed-payment state.
 - [ ] Add idempotent webhook/server-notification handling, reconciliation, support/audit visibility, and production alerts for payment/entitlement failures.
 - [ ] Run real test-mode purchase, renewal/cancel/refund, replay/idempotency, and entitlement-recovery acceptance before enabling live charges.
@@ -639,7 +639,7 @@ This gate is now the release definition for both the Studigo learning app and th
 - [ ] Implement the chosen Expo / React Native iOS client. Preserve the hosted API/Supabase identity boundary and avoid duplicating learning state in the client.
 - [ ] Configure Apple Developer/App Store Connect, permanent bundle ID, signing, capabilities, app icon, launch assets, privacy manifest/required-reason APIs as applicable, and native-safe authentication.
 - [ ] Implement Sign in with Apple when required by the final authentication configuration while preserving the canonical Supabase user model.
-- [ ] Implement StoreKit/App Store In-App Purchase for digital Studigo subscriptions/features sold inside the iOS app, using RevenueCat for mobile purchase/subscription state and server-side entitlement reconciliation into APEX.
+- [ ] Implement StoreKit/App Store In-App Purchase for digital Studigo subscriptions/features sold inside the iOS app, using RevenueCat for mobile purchase/subscription state and server-side reconciliation of the family plan.
 - [ ] Configure App Store Server Notifications and prove purchase, restore, renewal, cancellation, billing retry, refund, and revoked entitlement behavior.
 - [ ] Add Restore Purchases and ensure web-purchased and App-Store-purchased entitlements resolve to one customer access model without double-granting.
 - [ ] Physical-device QA on supported iPhone/iPad sizes: auth callbacks, uploads/file picker, camera/photo imports if exposed, Study Room, Coach, quiz/flashcards, PDF export/share, background/resume, poor network, accessibility, safe areas, keyboard, and orientation.

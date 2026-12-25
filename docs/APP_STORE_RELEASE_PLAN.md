@@ -69,9 +69,9 @@ Web purchase                 iOS purchase
     |                            |
     +------------+---------------+
                  |
-                APEX
+           Studigo's server
                  |
-        canonical entitlement
+        who has the family plan
                  |
               Studigo
 ```
@@ -81,7 +81,7 @@ Rules:
 - **Stripe** remains the web payment rail.
 - **StoreKit** is the iOS payment rail for digital Studigo subscriptions/features.
 - **RevenueCat** handles mobile purchase/receipt/subscription state to reduce StoreKit plumbing.
-- **APEX remains the source of truth for Studigo entitlements and usage.**
+- **Studigo's own database is the source of truth for who has the family plan.** The rules are in `supabase/migrations/20261224200000_family_membership.sql`.
 - A web purchase and an App Store purchase must resolve to the same Studigo account without double-granting.
 - Add Restore Purchases.
 - Reconcile purchase, renewal, cancellation, billing retry, refund, and revocation events server-side.
@@ -98,7 +98,7 @@ real recovery improvement: **Refresh study guide** for stale derived topic scope
 This does **not** close the App Store gate. Still outstanding are the durable
 large-document worker, atomic durable-session/Coach lifecycle linkage, independently
 reviewed live RAG and provider performance/cost evidence, full mobile PDF
-open/share/print acceptance, privacy/minor-data/vendor work, commerce/APEX setup,
+open/share/print acceptance, privacy/minor-data/vendor work, commerce setup,
 and the Expo/TestFlight client itself.
 
 ## Release sequence
@@ -110,7 +110,7 @@ and the Expo/TestFlight client itself.
 - [ ] Move large-document ingestion to a durable retryable worker.
 - [ ] Finish production RAG/citation, prompt-injection, parser/file, rate-limit, and observability work required by the commercialization gate.
 - [ ] Publish privacy policy, terms, support contact, retention policy, and account/data deletion behavior.
-- [ ] Freeze the initial paid plan(s), limits, and entitlement names in APEX.
+- [ ] Freeze the initial paid plan(s), limits, and entitlement names.
 
 ### 1. Create the native client
 
@@ -141,7 +141,7 @@ The first App Store client does not need every future feature, but it must suppo
 
 - [ ] Configure App Store products/subscriptions.
 - [ ] Integrate RevenueCat with StoreKit.
-- [ ] Send normalized mobile entitlement events into APEX.
+- [ ] Point RevenueCat's notices at `/api/webhooks/revenuecat`.
 - [ ] Implement Restore Purchases.
 - [ ] Implement App Store Server Notifications / reconciliation.
 - [ ] Prove purchase, renewal, cancellation, billing retry, refund, revocation, restore, and cross-device access.
@@ -164,7 +164,7 @@ The first App Store client does not need every future feature, but it must suppo
 - [ ] Final App Store metadata, screenshots, privacy/support URLs, review credentials/instructions, and IAP metadata.
 - [ ] Submit release candidate.
 - [ ] Resolve App Review findings.
-- [ ] Release only after the production backend and APEX entitlement path are already proven.
+- [ ] Release only after the production backend and family plan path are already proven.
 
 ## Adaptive/GenAI release gate
 
@@ -184,4 +184,4 @@ The staged build/audit plan is in the root `IMPLEMENTATION.md`.
 
 ## 1.0 exit condition
 
-Studigo is App Store ready when a new customer can install the iOS app, create/sign into the same Studigo account used on the web, pay through Apple, receive the correct APEX entitlement exactly once, complete the core study loop, restore access on another device, cancel/refund without stale access, delete their account/data, and get support.
+Studigo is App Store ready when a new customer can install the iOS app, create/sign into the same Studigo account used on the web, pay through Apple, receive the family plan exactly once, complete the core study loop, restore access on another device, cancel/refund without stale access, delete their account/data, and get support.

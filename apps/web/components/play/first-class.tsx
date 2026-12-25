@@ -21,9 +21,10 @@ import {
   type Idea,
   type SampleFacts
 } from "@/lib/play-first";
+import { AskGrownUp } from "./ask-grown-up";
 import { PlayKey, Says, SoundKey } from "./kit";
 
-export type CreateResult = { roomId?: string; error?: string };
+export type CreateResult = { roomId?: string; error?: string; limit?: true };
 
 function toFormData(fields: ClassFields) {
   const data = new FormData();
@@ -48,6 +49,7 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [full, setFull] = useState(false);
   const picked = pickedIdea(answer);
 
   useEffect(() => { stage.current?.react("wave", 1700); }, []);
@@ -74,6 +76,7 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
     }
     if (!result.roomId) {
       setBusy(false);
+      if (result.limit) { setFull(true); return; }
       setProblem(plainProblem(result.error));
       return;
     }
@@ -105,6 +108,7 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
     setStep("meet");
   }
 
+  if (full) return <AskGrownUp />;
   if (step === "ask") {
     return (
       <main className="play pWorld pFirst" data-step="ask" data-busy={busy || undefined} aria-busy={busy || undefined}>
