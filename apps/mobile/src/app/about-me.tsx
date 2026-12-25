@@ -22,7 +22,7 @@ export default function AboutMeScreen() {
 
 function Editor({ about: saved, rooms }: Remembered) {
   const { safe, wide, roomy, short, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), [asking, setAsking] = useState(false);
-  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, forget } = useAboutMeEditor(saved, () => tell({ name: "cardGood" }));
+  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, forget } = useAboutMeEditor(saved, () => tell({ name: "smile" }));
   const did = rooms.filter((room) => room.unread || room.recall), changed = Boolean(typed.trim() || about.name) && typed.trim() !== (about.name ?? "");
   const save = () => { Keyboard.dismiss(); saveName(); };
 
@@ -42,7 +42,7 @@ function Editor({ about: saved, rooms }: Remembered) {
               <Title size={19}>What should I call you?</Title>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <TextInput accessibilityLabel="What should I call you?" value={typed} onChangeText={type} maxLength={LONGEST_NAME} autoCorrect={false} autoCapitalize="words" returnKeyType="done" onSubmitEditing={save}
-                  style={{ flex: 1, minHeight: 56 * grow, paddingHorizontal: 16, borderRadius: 16, borderWidth: 3, borderColor: nameProblem ? C.emberLip : C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.name, fontSize: 20 * grow, color: C.ink }} />
+                  style={{ flex: 1, minWidth: 0, minHeight: 56 * grow, paddingHorizontal: 16, borderRadius: 16, borderWidth: 3, borderColor: nameProblem ? C.emberLip : C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.name, fontSize: 20 * grow, color: C.ink }} />
                 {changed && <Key size="small" tone="gem" label="Save" onPress={save} />}
               </View>
               {nameProblem && <Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16, color: "#8c2f0b" }}>Just letters, please. No numbers or links.</Text>}

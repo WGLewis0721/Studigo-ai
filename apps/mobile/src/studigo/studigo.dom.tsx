@@ -21,17 +21,20 @@ carryFiles(async (name) => {
 type Props = Pick<Him, "worn" | "thinking" | "working" | "sound" | "news" | "look" | "heard" | "reading" | "spoken"> & {
   calm: boolean; /** A screen has a place for him. */ shown: boolean; framing: Framing;
   onLive(live: boolean): Promise<void>;
+  /** His window has opened, for the first time or again after the phone closed it to save memory. */
+  onOpen(): Promise<void>;
   /** What he says when he is poked. */
   onWords(words: string): Promise<void>;
   dom?: import("expo/dom").DOMProps;
 };
 
 /** The same 3D Studigo as on the website, from the same files, drawn into one small see-through window. */
-export default function StudigoLive({ shown, framing, worn, thinking, working, sound, news, look, heard, reading, spoken, calm, onLive, onWords }: Props) {
+export default function StudigoLive({ shown, framing, worn, thinking, working, sound, news, look, heard, reading, spoken, calm, onLive, onOpen, onWords }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), [he, setHe] = useState<Live | null>(null), said = useRef(-1), touch = useRef<{ x: number; y: number; pet: boolean } | null>(null), mouth = useRef<ReturnType<Live["read"]> | null>(null);
 
   useEffect(() => {
     let gone = false, live: Live | null = null;
+    void onOpen();
     startLive(canvas.current!, {
       motion: calm ? "calm" : "full", heard: true,
       onFrame({ voice, line }) {
@@ -52,7 +55,7 @@ export default function StudigoLive({ shown, framing, worn, thinking, working, s
   useEffect(() => { he?.thinking(thinking); he?.working(working); }, [he, thinking, working]);
   useEffect(() => { he?.motion(calm ? "calm" : "full"); }, [he, calm]);
   useEffect(() => { setSoundOn(sound); he?.sound(sound); }, [he, sound]);
-  useEffect(() => { if (news) he?.event(news.event); }, [he, news?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each piece of news
+  useEffect(() => { if (news?.event.name === "smile") he?.smile(); else if (news) he?.event(news.event); }, [he, news?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each piece of news
   useEffect(() => { if (heard) makeSound(heard.name, heard.step); }, [heard?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each sound
   useEffect(() => {
     if (!he || !reading) return;

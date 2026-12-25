@@ -22,7 +22,7 @@
     "plugins": [
       ["expo-router", { "root": "./src/app" }],
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#1f1147", "image": "./assets/icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#1f1147", "image": "./assets/launch.png", "imageWidth": 230 }],
       "expo-status-bar",
       "expo-image",
       "expo-secure-store",

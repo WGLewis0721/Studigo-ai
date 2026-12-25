@@ -73,10 +73,11 @@ function Talk({ roomId, title, ask: { topic, ready, about, recall } }: { roomId:
     </Page>
   );
 
-  const tall = short ? 116 : roomy ? Math.min(330, height * 0.27) : 186;
+  // before the first question there is only the sky above him, so he fills it
+  const tall = short ? 116 : wide ? Math.min(420, height * 0.4) : starting ? Math.min(430, height * 0.33) : roomy ? Math.min(330, height * 0.27) : 186;
   const him = (
     <View style={{ flexDirection: wide ? "column-reverse" : "row", alignItems: wide ? "center" : "flex-end", gap: wide ? 14 : 4, marginBottom: wide ? 0 : -20 }}>
-      <Studigo pose={waiting ? "read" : right ? "celebrate" : starting ? "wave" : "center"} width={tall * (wide ? 1.3 : 1.05)} height={tall * (wide ? 1.15 : 1)} framing={wide ? "stage" : "behind"} thinking={waiting} working={Boolean(open) && !waiting} company={open && !waiting ? `${reply?.id}:${text.length}` : null} news={waiting && hinting ? "hintOpened" : news} />
+      <Studigo pose={waiting ? "read" : right ? "celebrate" : starting ? "wave" : "center"} width={tall * (wide ? 1.3 : 1.05)} height={tall * (wide ? 1.15 : 1)} framing="stage" thinking={waiting} working={Boolean(open) && !waiting} company={open && !waiting ? `${reply?.id}:${text.length}` : null} news={waiting && hinting ? "hintOpened" : news} />
       {blurt ? <Says tail="none" most={220} style={{ flexShrink: 1, marginBottom: wide ? 0 : tall * 0.3 }}>{blurt}</Says> : now?.said ? (
         <View accessible accessibilityLabel={`You said: ${now.said}`} style={{ flexShrink: 1, marginLeft: wide ? 0 : "auto", marginBottom: wide ? 0 : tall * 0.28, maxWidth: 420, paddingVertical: 10, paddingHorizontal: 15, borderRadius: 20, borderBottomRightRadius: 6, borderWidth: 3, borderColor: C.gemLip, backgroundColor: "#c9f5ec" }}>
           <Text numberOfLines={short ? 2 : 4} style={{ fontFamily: F.firm, fontSize: 17 * grow, lineHeight: 22 * grow, color: C.ink }}>{now.said}</Text>
@@ -219,7 +220,7 @@ function Ask({ value, onChange, onSend, off, math, keys, hint, name }: { value: 
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
         <TextInput ref={field} accessibilityLabel={name} value={value} onChangeText={onChange} editable={!off} selection={held} onSelectionChange={(event) => { place.current = event.nativeEvent.selection; if (held) setHeld(undefined); }}
           placeholder={hint} placeholderTextColor={C.soft} maxLength={600} multiline={Boolean(math)} submitBehavior="submit" returnKeyType="send" onSubmitEditing={() => { if (ready) onSend(); }} autoCapitalize={math ? "none" : "sentences"} autoCorrect={!math} spellCheck={!math}
-          style={{ flex: 1, minHeight: 60 * grow, maxHeight: 150 * grow, paddingHorizontal: 18, paddingTop: math ? 16 * grow : 0, paddingBottom: math ? 14 * grow : 0, borderRadius: 18, borderWidth: 3, borderColor: value ? C.gem : C.plum, backgroundColor: C.cream, fontFamily: F.name, fontSize: 19 * grow, color: C.ink }} />
+          style={{ flex: 1, minWidth: 0, minHeight: 60 * grow, maxHeight: 150 * grow, paddingHorizontal: 18, paddingTop: math ? 16 * grow : 0, paddingBottom: math ? 14 * grow : 0, borderRadius: 18, borderWidth: 3, borderColor: value ? C.gem : C.plum, backgroundColor: C.cream, fontFamily: F.name, fontSize: 19 * grow, color: C.ink }} />
         <Key label="Send" size="plain" disabled={!ready} sound="tap" onPress={onSend} />
       </View>
     </View>

@@ -6,6 +6,8 @@ import type { Framing } from "@/components/companion/live";
 import { carrySound, type SoundName } from "@/lib/play-sound";
 
 export type Place = { id: number; x: number; y: number; w: number; h: number; framing: Framing; touch: boolean };
+/** Something nice that is not an answer, so he is glad and says nothing about how they are doing. */
+type Smile = { name: "smile" };
 type Asked<T> = (T & { n: number }) | null;
 export type Him = {
   /** Where he stands now. Null while no screen has a place for him. */
@@ -13,7 +15,7 @@ export type Him = {
   /** He has been drawn. Until then a picture stands in. */
   live: boolean;
   worn: string | null; thinking: boolean; working: boolean; sound: boolean;
-  news: Asked<{ event: LearningEvent | AchievementEvent }>; look: Asked<{ x: number; y: number }>; heard: Asked<{ name: SoundName; step: number }>;
+  news: Asked<{ event: LearningEvent | AchievementEvent | Smile }>; look: Asked<{ x: number; y: number }>; heard: Asked<{ name: SoundName; step: number }>;
   /** Words being read aloud. His mouth follows them. */
   reading: Asked<{ text: string; rate: number }>; /** How far the voice has got, in letters. */ spoken: number;
   /** What he blurts out when he is poked. */
@@ -27,7 +29,7 @@ const watch = (tell: () => void) => { watching.add(tell); return () => { watchin
 /** There is one Studigo in the app. He walks from screen to screen and keeps his mood. */
 export const useHim = <T,>(pick: (him: Him) => T): T => useSyncExternalStore(watch, () => pick(him), () => pick(him));
 
-export const tell = (event: LearningEvent | AchievementEvent) => change({ news: { n: ++count, event } });
+export const tell = (event: LearningEvent | AchievementEvent | Smile) => change({ news: { n: ++count, event } });
 export const readAlong = (text: string, rate: number) => change({ reading: { n: ++count, text, rate }, spoken: 0 });
 export const hush = () => change({ reading: null, spoken: 0 });
 export const lookAt = (x: number, y: number) => change({ look: { n: ++count, x, y } });

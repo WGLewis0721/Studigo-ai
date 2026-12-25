@@ -28,15 +28,24 @@ export function StudigoHost() {
     return () => watching.remove();
   }, []);
   const onLive = useCallback(async (now: boolean) => change({ live: now }), []);
+  // The phone may close his window to save memory. The drawing stands in until he is back, and for good if it keeps happening.
+  const opened = useRef<number[]>([]), [tooMuch, setTooMuch] = useState(false);
+  const onOpen = useCallback(async () => {
+    const now = Date.now();
+    opened.current = [...opened.current.filter((at) => now - at < 60_000), now];
+    change({ live: false });
+    if (opened.current.length > 3) setTooMuch(true);
+  }, []);
   const onWords = useCallback(async (words: string) => {
     clearTimeout(hush.current);
     change({ words });
     hush.current = setTimeout(() => change({ words: null }), 2600);
   }, []);
+  if (tooMuch) return null;
   return (
     <View pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
       <View pointerEvents={place?.touch && live ? "auto" : "none"} style={{ position: "absolute", left: at?.x ?? 0, top: at?.y ?? 0, width: at?.w ?? 200, height: at?.h ?? 200, opacity: place && live ? 1 : 0 }}>
-        <StudigoLive {...{ worn, thinking, working, sound, news, heard, reading, spoken, calm, onLive, onWords }} look={seen} shown={Boolean(place)} framing={at?.framing ?? "stage"}
+        <StudigoLive {...{ worn, thinking, working, sound, news, heard, reading, spoken, calm, onLive, onOpen, onWords }} look={seen} shown={Boolean(place)} framing={at?.framing ?? "stage"}
           dom={{ style: { flex: 1, backgroundColor: "transparent" }, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: "never", mediaPlaybackRequiresUserAction: false }} />
       </View>
     </View>

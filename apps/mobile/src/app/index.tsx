@@ -48,11 +48,12 @@ export default function Home() {
 const PLACES = { finds: [[0.09, 0.215, 0.32, 0.17], [0.09, 0.21, 0.28, 0.25]], closet: [[0.705, 0.16, 0.23, 0.24], [0.805, 0.13, 0.14, 0.36]] } as const;
 
 function OnTheIsland({ island, finds, closet, late }: { island: Island; finds: HomeFacts["finds"]; closet: boolean; late: boolean }) {
-  const { width, height, safe, wide, roomy, short } = useScreen(), router = useRouter(), words = useHim((him) => him.words), hello = useLine(island), { packs } = usePacks(), packed = late && Boolean(packs?.length), [keysTop, setKeysTop] = useState(0);
+  const { width, height, safe, wide, roomy, short, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), hello = useLine(island), { packs } = usePacks(), packed = late && Boolean(packs?.length), [keysTop, setKeysTop] = useState(0);
   // the picture is cropped by the screen, so everything on it is placed by where it is in the picture
   const art = wide ? { w: Math.max(width, height * 1.5), ratio: 1.5 } : { w: Math.max(width * 1.18, height * 0.46), ratio: 2 / 3 }, high = art.w / art.ratio;
   const left = (width - art.w) / 2, top = wide ? (height - high) / 2 : 0, tall = roomy ? Math.min(330, height * 0.27) : short ? 170 : 206;
-  const feet = Math.min(top + high * (wide ? 0.62 : short ? 0.57 : 0.535), (keysTop || height) - 14), over = short || wide;
+  // with his words under him he stands far enough up for three lines of them
+  const over = short || wide, feet = Math.min(top + high * (wide ? 0.62 : short ? 0.57 : 0.535), (keysTop || height) - (over ? 14 : 118 * grow));
   // he takes the taps where he stands, so on a narrow screen his box keeps clear of the names
   const box = tall * (wide ? 1.3 : short ? 0.95 : 1);
   const spot = (at: (typeof PLACES)[keyof typeof PLACES]) => { const [x, y, w, h] = at[wide ? 1 : 0]; return { left: Math.max(6, left + art.w * x), top: top + high * y, width: art.w * w, height: high * h }; };

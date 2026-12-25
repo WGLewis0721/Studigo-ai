@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import { supabase } from "~/lib/session";
 import { Studigo } from "~/studigo/studigo";
@@ -60,11 +60,13 @@ export default function SignIn() {
 }
 
 function Field({ label, hint, input, ...props }: TextInputProps & { label: string; hint?: string; input?: React.Ref<TextInput> }) {
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(false), field = useRef<TextInput>(null);
+  useImperativeHandle(input, () => field.current!);
   return (
     <View style={{ gap: 5 }}>
-      <Text style={{ fontFamily: F.firm, fontSize: 16, color: C.ink }}>{label}</Text>
-      <TextInput ref={input} accessibilityLabel={label} accessibilityHint={hint} placeholder={hint} placeholderTextColor={C.soft} {...props} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
+      {/* a tap on the word goes to its box, and a screen reader hears the box say the word itself */}
+      <Pressable accessible={false} onPress={() => field.current?.focus()}><Text accessible={false} importantForAccessibility="no" style={{ fontFamily: F.firm, fontSize: 16, color: C.ink }}>{label}</Text></Pressable>
+      <TextInput ref={field} accessibilityLabel={label} accessibilityHint={hint} placeholder={hint} placeholderTextColor={C.soft} {...props} onFocus={() => setOn(true)} onBlur={() => setOn(false)}
         style={{ minHeight: 52, paddingHorizontal: 14, borderRadius: 14, borderWidth: 3, borderColor: on ? C.gemLip : C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.read, fontSize: 18, color: C.ink }} />
     </View>
   );

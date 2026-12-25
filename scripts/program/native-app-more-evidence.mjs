@@ -90,7 +90,8 @@ await studentRun({
   const line = page.getByLabel('Your next line of work');
   await line.waitFor({ timeout: 60_000 });
   await look('talk-problem');
-  // the symbols a phone's keyboard hides, typed with his keys
+  // the symbols a phone's keyboard hides, typed with his keys. A phone shows them above its own keyboard, and a browser has none
+  await page.setViewportSize({ width: 820, height: 1180 });
   await line.fill('3');
   await line.click();
   await line.press('End');
@@ -99,6 +100,7 @@ await studentRun({
   report.typed = await line.inputValue();
   check('The math keys type where the cursor is', () => assert.equal(report.typed, '3x = '));
   await line.fill(`${report.typed}15`);
+  await page.setViewportSize({ width: 390, height: 844 });
   await key('Send').click();
   await page.getByLabel('This line works.').first().waitFor({ timeout: 60_000 });
   check('A right line of work is marked', () => assert.ok(true));
