@@ -26,6 +26,28 @@ export const SAMPLE = {
   ]
 } as const;
 
+/** The page in the sample class. It is added the way a student's own file is, so the lesson has something to teach from. */
+export const SAMPLE_PAGE = {
+  name: "Sample page.txt",
+  text: [
+    "Three branches of government",
+    "Our government is split into three branches. Each branch has its own job.",
+    ...SAMPLE.facts,
+    "Congress is the legislative branch. It has two parts, the Senate and the House of Representatives.",
+    "The President leads the executive branch.",
+    "The Supreme Court is the highest court in the judicial branch.",
+    "Each branch can check the other two. That keeps one branch from having too much power."
+  ].join("\n\n")
+} as const;
+
+const onlyWords = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** What the sample page is about is already known, so reading it asks no model. Null for every other page. */
+export function samplePageTopics(text: string) {
+  if (onlyWords(text) !== onlyWords(SAMPLE_PAGE.text)) return null;
+  return [{ title: SAMPLE.topic, objective: `Understand ${SAMPLE.topic}.`, keyTerms: ["legislative", "executive", "judicial"], priority: 90 }];
+}
+
 export type SampleGoal = (typeof SAMPLE.goalChoices)[number];
 
 /** A title is never required to leave the material step. */
