@@ -77,6 +77,22 @@ if (real) {
   await import('../program/model-standin.mjs');
   Object.assign(env, { OPENAI_API_KEY: 'local-stand-in', OPENAI_BASE_URL: 'http://127.0.0.1:4010/v1', STUDIGO_MIN_SIMILARITY: '0.2' });
 }
+// Pages are filed for searching by the AI that read them, and one AI cannot search the other's filing. Practice numbers are never negative.
+const sql = (text) => run('docker', ['exec', '-i', '-e', 'PGPASSWORD=postgres', services[0], 'psql', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-qAt'], { input: text, stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
+const others = JSON.parse(sql(`select coalesce(json_agg(json_build_object('id', id, 'content', content)), '[]') from public.document_chunks where embedding is not null and (position(',-' in embedding::text) > 0 or left(embedding::text, 2) = '[-') is ${real ? 'false' : 'true'};`));
+if (others.length) {
+  say(`Filing ${others.length} saved ${others.length === 1 ? 'page' : 'pages'} again, so ${real ? 'the real AI' : 'the practice AI'} can search them...`);
+  for (let at = 0; at < others.length; at += 64) {
+    const batch = others.slice(at, at + 64);
+    const answer = await fetch(real ? 'https://ai-gateway.vercel.sh/v1/embeddings' : 'http://127.0.0.1:4010/v1/embeddings', {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${real ? env.AI_GATEWAY_API_KEY : 'local-stand-in'}` },
+      body: JSON.stringify({ model: `${real ? 'openai/' : ''}text-embedding-3-small`, input: batch.map((page) => page.content), encoding_format: 'float' })
+    }).catch(() => null);
+    const filed = answer?.ok ? (await answer.json()).data : null;
+    if (filed?.length !== batch.length) { say('That did not finish. Classes read by the other AI may come up empty. Start again to retry.'); break; }
+    sql(batch.map((page, index) => `update public.document_chunks set embedding = '[${filed.find((item) => item.index === index).embedding.join(',')}]' where id = '${page.id}';`).join('\n'));
+  }
+}
 const { paymentsStandin } = await import('../program/payments-standin.mjs');
 await paymentsStandin();
 
