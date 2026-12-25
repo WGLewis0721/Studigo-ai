@@ -250,9 +250,12 @@
   .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto minmax(0, 1fr); }
   .pQuiz[data-phase="result"] .pQuizPick { grid-row: 1; }
   .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; }
+  .pQuiz[data-phase="result"] .pQuizQ:not(:has(.pQuizChoice)) .pQuizSheet { grid-row: 1 / span 2; max-height: 100%; }
+  .pQuizNext { position: sticky; bottom: -6px; margin-top: 4px; padding-top: 6px; background: var(--cream); }
+  .pQuizSheet .workedSteps li { min-height: 28px; }
   .pQuiz[data-phase="result"] .pQuizSheet { grid-column: 2; grid-row: 2; padding: 20px 18px 6px; }
   .pQuizVerdictTitle { font-size: 1.6rem; }
-  .pQuizNext .pKey[data-size="big"] { min-height: 52px; font-size: 1.4rem; }
+  .pQuizNext .pKey[data-size="big"] { min-height: 48px; padding-block: 4px 8px; font-size: 1.2rem; white-space: nowrap; }
   .pQuizNext { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 4px; }
   .pQuizWhere { padding: 0 6px; }
 }
