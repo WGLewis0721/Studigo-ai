@@ -393,8 +393,8 @@ export class Character implements CharacterInterface {
   }
 
   private schedule(pose: Pose, at: number, ease: number, spread = 1) {
-    // the tail swings clear of a hand that points past it, or he would seem to hold his own flame
-    const clear = 0.5 * smooth(0.03, 0.12, asked(pose, "handRx")) * (1 - smooth(0.3, 0.5, asked(pose, "handRy")));
+    // the tail swings clear of a hand that points past it, or he would seem to hold his own flame. Both arms out is a cheer, not a point
+    const clear = 0.5 * smooth(0.03, 0.12, asked(pose, "handRx")) * (1 - smooth(0.3, 0.5, asked(pose, "handRy"))) * (1 - smooth(0.08, 0.18, asked(pose, "handLx")));
     for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, asked(pose, c) + (c === "tail1" ? clear : 0)), ease });
     this.pending.sort((a, b) => a.at - b.at);
   }
