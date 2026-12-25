@@ -37,6 +37,15 @@ test("a device that can't keep up gets softer first, then the drawing", () => {
   assert.ok(hopeless !== null && hopeless < 8, String(hopeless));
 });
 
+test("a device that all but stops while he is drawn is let go within a few frames, however long they are", () => {
+  for (const [frame, within] of [[2, 6.1], [1, 3.1], [0.5, 3.1], [0.3, 3.1]] as const) {
+    const gone = run(new Pace(2), 60, () => frame);
+    assert.ok(gone !== null && gone <= within, `${frame} s a frame: ${gone}`);
+  }
+  // a page can freeze twice in a row, and more than once, without that being his doing
+  assert.equal(run(new Pace(2), 40, (_at, frame) => frame % 300 < 2 ? 2.5 : 1 / 60), null);
+});
+
 test("coming back to the screen starts over", () => {
   const pace = new Pace(1);
   run(pace, 2.4, () => 1 / 14); pace.settle();

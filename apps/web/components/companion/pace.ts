@@ -12,19 +12,24 @@ const MEMORY = 1.4;
 /** Below this he is a slideshow, and every tap in the app waits for him. */
 const HOPELESS = 0.12;
 const LOWEST = 0.75;
+/** Frames this long, one after another, mean the whole page is stuck behind him. No softer picture helps, so he goes at once. */
+const STUCK = { frame: 0.25, frames: 3, seconds: 2.5 };
 
 export class Pace {
   sharpness: number;
   private seen = 0;
   private slow = 0;
   private gap = 0;
+  private stuck = { frames: 0, seconds: 0 };
   constructor(sharpness: number) { this.sharpness = sharpness; }
 
   /** He has just come back to the screen. What happened before says nothing about now. */
-  settle() { this.seen = 0; this.slow = 0; this.gap = 0; }
+  settle() { this.seen = 0; this.slow = 0; this.gap = 0; this.stuck = { frames: 0, seconds: 0 }; }
 
   /** False once this device can't draw him, even at his least sharp. */
   keepsUp(gap: number): boolean {
+    this.stuck = gap > STUCK.frame ? { frames: this.stuck.frames + 1, seconds: this.stuck.seconds + gap } : { frames: 0, seconds: 0 };
+    if (this.stuck.frames >= STUCK.frames && this.stuck.seconds >= STUCK.seconds) return false;
     this.seen += Math.min(gap, 0.25);
     if (this.seen < SETTLES) return true;
     // counted in seconds and not in frames, so one long pause is not enough and a slow device is noticed as soon as a fast one
