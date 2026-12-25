@@ -48,7 +48,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   }
   const wordCalls = async () => (await (await fetch(`${standin}/calls`)).json()).filter((call) => call.kind === 'response').length;
 
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args, channel: process.env.BROWSER_CHANNEL || undefined });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const pageErrors = [];

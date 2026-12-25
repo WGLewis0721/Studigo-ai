@@ -7,7 +7,7 @@
 // - /v1/embeddings: hashed word counts, 1536 numbers. The same text always gives the same vector.
 // - /v1/responses:  passed to a local Ollama model when STANDIN_OLLAMA_MODEL is set, otherwise 503.
 //                   With STANDIN_SCRIPT set, topic lists, page photos, explanations, quizzes and Coach questions get the
-//                   answers written in that file.
+//                   answers written in that file. Several files, split by commas, each answer for their own pages.
 // - /calls:         every call so far, so a run can show which replies used a model.
 //                   /calls?find=word adds `found`: did the app send that word to the model?
 import { createHash } from 'node:crypto';
@@ -25,14 +25,27 @@ const sent = new Map();
 const note = (call, body) => { calls.push(call); sent.set(call, JSON.stringify(body).toLowerCase()); };
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const scriptPath = process.env.STANDIN_SCRIPT ?? '';
-const script = scriptPath ? JSON.parse(await readFile(scriptPath, 'utf8')) : null;
-const readings = new Map(await Promise.all(Object.entries(script?.readings ?? {}).map(async ([file, text]) => [digest(await readFile(join(dirname(scriptPath), file))), { file, text }])));
+const scriptPaths = (process.env.STANDIN_SCRIPT ?? '').split(',').filter(Boolean);
+const scripts = await Promise.all(scriptPaths.map(async (path) => JSON.parse(await readFile(path, 'utf8'))));
+const merged = (part) => Object.assign({}, ...scripts.map((item) => item[part]));
+const script = scripts.length ? { explanations: merged('explanations'), quizzes: merged('quizzes'), coach: merged('coach') } : null;
+/** One script answers for everything. Of several, the one that shares the most words with the pages; none for a page that is not test material. */
+const topicsFor = (sent) => {
+  if (scripts.length === 1) return scripts[0].topics;
+  const page = sent.toLowerCase();
+  if (!page.includes('synthetic')) return null;
+  const shared = ({ topics }) => topics.flatMap((topic) => [...topic.key_terms, ...topic.title.split(' ').filter((word) => word.length > 5)]).filter((word) => page.includes(word.toLowerCase())).length;
+  return scripts.map((item) => ({ item, score: shared(item) })).sort((a, b) => b.score - a.score)[0].item.topics;
+};
+const readings = new Map((await Promise.all(scripts.map((item, index) => Promise.all(Object.entries(item.readings ?? {}).map(async ([file, text]) => [digest(await readFile(join(dirname(scriptPaths[index]), file))), { file, text }]))))).flat());
 
 /** The answer written for this request, or null when the script has none. */
 function scripted(body) {
   if (!script) return null;
-  if (body.text?.format?.name === 'studigo_topic_map') return { kind: 'scripted topics', text: JSON.stringify({ topics: script.topics }) };
+  if (body.text?.format?.name === 'studigo_topic_map') {
+    const topics = topicsFor(JSON.stringify(body.input));
+    return topics ? { kind: 'scripted topics', text: JSON.stringify({ topics }) } : null;
+  }
   const asked = (Array.isArray(body.input) ? body.input : []).filter((message) => message.role === 'user').map((message) => textOf(message.content)).join('\n');
   const titled = (answers) => Object.entries(answers ?? {}).find(([title]) => asked.split('Numbered source excerpts')[0].includes(title))?.[1];
   // The number of the excerpt that holds the line an answer was written from, so its source is the real one.

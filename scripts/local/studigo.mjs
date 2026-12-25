@@ -1,0 +1,81 @@
+// Runs the whole app on this computer: database, sign-in, files, the app, and pretend AI and payments.
+// Nothing here can reach real students: every address is this computer.
+//
+//   node scripts/local/studigo.mjs        practice answers written by hand, for the sample files only
+//   node scripts/local/studigo.mjs real   the real AI, after `vercel login` on this computer
+//
+// Ctrl-C stops the app. The database keeps running in Docker, with everything saved.
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const web = join(root, 'apps/web');
+const real = process.argv.includes('real');
+const say = (text) => console.log(`  ${text}`);
+const run = (command, args, options = {}) => execFileSync(command, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const stop = (text) => { console.error(`\n  ${text}\n`); process.exit(1); };
+
+const services = ['db', 'auth', 'rest', 'storage', 'kong'].map((name) => `supabase_${name}_studigo-local`);
+try { run('docker', ['info'], { timeout: 15_000 }); } catch { stop('Docker is not running. Open Docker Desktop, wait until it says "Engine running", then run this again.'); }
+say('Starting the database and sign-in...');
+try { run('docker', ['start', ...services]); } catch {
+  run('supabase', ['start', '-x', 'realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit', '--ignore-health-check'], { shell: true, timeout: 600_000 });
+}
+const up = async (url) => (await fetch(url).catch(() => null))?.ok;
+for (let tries = 0; !(await up('http://127.0.0.1:54321/auth/v1/health')); tries += 1) {
+  if (tries > 90) stop('Sign-in did not start. Restart Docker Desktop and run this again.');
+  await wait(1000);
+}
+const stack = (step) => run('node', ['scripts/program/local-stack.mjs', step]);
+stack('migrate'); stack('env'); stack('seed');
+run('docker', ['exec', '-e', 'PGPASSWORD=postgres', services[0], 'psql', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-qc', 'update public.membership_settings set enforced = true']);
+
+if (!existsSync(join(web, '.next/BUILD_ID'))) stop('The built app is missing from apps/web/.next.');
+const key = readFileSync(join(web, '.env.local'), 'utf8').match(/^NEXT_PUBLIC_SUPABASE_ANON_KEY=(.+)$/m)[1].trim();
+const PLACE = 'local-key-goes-here';
+for (const file of readdirSync(join(web, '.next'), { recursive: true, withFileTypes: true })) {
+  if (!file.isFile() || !/\.(js|json|html|rsc)$/.test(file.name)) continue;
+  const path = join(file.parentPath, file.name), text = readFileSync(path, 'utf8');
+  if (text.includes(PLACE)) writeFileSync(path, text.replaceAll(PLACE, key));
+}
+
+const env = {
+  ...process.env, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
+  STRIPE_API_BASE: 'http://127.0.0.1:4020', STRIPE_SECRET_KEY: 'stand-in', STRIPE_FAMILY_PRICE_ID: 'stand-in-price', STRIPE_WEBHOOK_SECRET: 'stand-in-web',
+  REVENUECAT_API_BASE: 'http://127.0.0.1:4020', REVENUECAT_SECRET_KEY: 'stand-in', REVENUECAT_WEBHOOK_SECRET: 'stand-in-apple'
+};
+if (real) {
+  // The pulled file also holds settings for the live app. Only the short-lived AI pass is read, and the file is removed at once.
+  const { orgId, projectId } = JSON.parse(readFileSync(join(root, '../../Studigo-ai/.vercel/project.json'), 'utf8'));
+  const pulled = join(root, '.program-local/pulled.env');
+  mkdirSync(join(root, '.program-local'), { recursive: true });
+  let pass;
+  try {
+    run('vercel', ['env', 'pull', '.program-local/pulled.env', '--environment=development', '--yes'], { shell: true, timeout: 45_000, env: { ...process.env, VERCEL_ORG_ID: orgId, VERCEL_PROJECT_ID: projectId } });
+    pass = readFileSync(pulled, 'utf8').match(/^VERCEL_OIDC_TOKEN="?([^"\r\n]+)/m)?.[1];
+  } catch { /* said below */ } finally { rmSync(pulled, { force: true }); }
+  if (!pass) stop('Could not get the AI pass. Run `vercel login`, then run this again.');
+  env.AI_GATEWAY_API_KEY = pass;
+  delete env.OPENAI_API_KEY;
+} else {
+  Object.assign(process.env, { STANDIN_SCRIPT: ['learn/scripted-answers.json', 'math/scripted-practice.json'].map((file) => join(root, 'fixtures', file)).join(',') });
+  await import('../program/model-standin.mjs');
+  Object.assign(env, { OPENAI_API_KEY: 'local-stand-in', OPENAI_BASE_URL: 'http://127.0.0.1:4010/v1', STUDIGO_MIN_SIMILARITY: '0.2' });
+}
+const { paymentsStandin } = await import('../program/payments-standin.mjs');
+await paymentsStandin();
+
+const app = spawn(process.execPath, [join(web, 'node_modules/next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '-p', '3000'], { cwd: web, env, stdio: 'inherit' });
+app.on('exit', (code) => process.exit(code ?? 0));
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => app.kill());
+for (let tries = 0; tries < 90 && !(await up('http://127.0.0.1:3000/login')); tries += 1) await wait(1000);
+console.log(`
+  Studigo is running:  http://localhost:3000
+  Test accounts:       .program-local/test-accounts.json
+  AI:                  ${real ? 'the real one, paid from your Vercel account' : 'practice answers, for the sample files in fixtures/ only'}
+  Payments:            pretend. No card, no money.
+  To stop:             Ctrl-C
+`);
