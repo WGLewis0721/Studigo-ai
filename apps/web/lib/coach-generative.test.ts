@@ -634,13 +634,13 @@ test("support: an apparent answer the evaluator resolves to show_answer takes th
   assert.equal((saved.at(-1) as Pending).issuedChallenge?.scaffoldUsed, 5);
 });
 
-test("support: incorrect feedback (a stated correction) and irrelevant redirects (a clue) are recorded", async () => {
+test("support: the clue after a miss and the clue after something off topic are recorded", async () => {
   const wrong = answerTurn(pending(initialSpec), "All magnets always pull together", {
     intent: "answer", concepts: [{ id: "opposites_attract", status: "demonstrated" }, { id: "likes_repel", status: "contradicted" }]
   });
   await wrong.run;
   const afterWrong = wrong.saved.at(-1) as Pending;
-  assert.equal(afterWrong.issuedChallenge?.scaffoldUsed, 5);
+  assert.equal(afterWrong.issuedChallenge?.scaffoldUsed, 2);
 
   const offTopic = answerTurn(pending(initialSpec), "pizza", { intent: "irrelevant", concepts: [] });
   await offTopic.run;
@@ -713,4 +713,72 @@ test("support: unknown support stays unknown (null) and is never upgraded to a n
   const { run, saved } = answerTurn(pending(initialSpec, null), "I'm stuck", { intent: "help_request", concepts: [] });
   await run;
   assert.equal((saved.at(-1) as Pending).issuedChallenge?.scaffoldUsed, null);
+});
+
+// A miss is worth a clue, then a clearer one, then the answer. After that he lets it go.
+const missed = async (said: string, { used, intent = "answer", status = "absent", gauge = 50 }: { used: number; intent?: "answer" | "irrelevant" | "clarification"; status?: "absent" | "partial"; gauge?: number }) => {
+  const { supabase, saved } = recordingSupabase(pending(initialSpec, used));
+  const steps: Array<string | undefined> = [], read: string[] = [];
+  const { done, log } = await drainBoth(runCoachTurn({
+    supabase, roomId: "room-1", conversationId: "c", question: said, topics: [magnetTopic], gauge,
+    deps: {
+      fetchChunksByIds: async () => [magnetChunk],
+      retrieveForRoom: async (args) => { read.push(args.query); return [magnetChunk]; },
+      answerFromRetrievedContext: async (args) => ({ text: "France won it.", citations: [], grounded: args.question.includes("pole") }),
+      evaluateCoachAnswer: async () => ({ intent, concepts: concepts.map(({ id }) => ({ id, status })) }),
+      generateCoachFeedback: async (args) => { steps.push(args.step); return "Close. What do the two ends do when they meet?"; }
+    }
+  }));
+  return { text: done.answer.text, outcome: log.outcome, stateAfter: log.stateAfter, steps, read, after: saved.at(-1) as Extract<CoachState, { kind: "awaiting_answer" }> };
+};
+
+test("a miss gets a clue, then a clearer clue, then the answer, on the same question", async () => {
+  for (const [used, step, next] of [[0, "clue", 2], [2, "stronger", 3], [3, "tell", 5]] as const) {
+    const turn = await missed("they pull together", { used });
+    assert.deepEqual([turn.outcome, turn.steps, turn.after.issuedChallenge?.scaffoldUsed], ["incorrect", [step], next]);
+    assert.equal(turn.after.question, "What happens when two north poles meet?", "a question inside the clue never replaces the one being answered");
+    assert.deepEqual(turn.after.expectedConcepts, concepts);
+  }
+  assert.deepEqual((await missed("they do something", { used: 0, status: "partial" })).steps, ["clue"], "part of an answer earns a clue too");
+});
+
+test("a miss after the answer was told lets the question go", async () => {
+  const turn = await missed("they pull together", { used: 5 });
+  assert.deepEqual([turn.steps, turn.stateAfter], [[], "awaiting_control"]);
+  assert.match(turn.text, /leave this one for now\.\n\nWant to try one from your pages\?$/);
+});
+
+test("something off topic is never a wrong answer, whatever the strictness", async () => {
+  for (const gauge of [50, 95]) {
+    const turn = await missed("pizza", { used: 0, intent: "irrelevant", gauge });
+    assert.deepEqual([turn.outcome, turn.after.issuedChallenge?.scaffoldUsed], ["irrelevant", 2]);
+  }
+  process.env.STUDIGO_TRY_AGAIN = "0";
+  try { assert.equal((await missed("pizza", { used: 0, intent: "irrelevant" })).outcome, "irrelevant"); } finally { delete process.env.STUDIGO_TRY_AGAIN; }
+});
+
+test("their own question in the middle of one is answered from the pages, or honestly not", async () => {
+  const off = await missed("Who won the 1998 World Cup?", { used: 0, intent: "irrelevant" });
+  assert.deepEqual([off.outcome, off.steps, off.read.length > 0], ["clarification", [], true]);
+  assert.match(off.text, /^I can't find that one in your pages/);
+  assert.match(off.text, /back to the question: What happens when two north poles meet\?$/);
+  assert.match((await missed("What is a pole?", { used: 0, intent: "clarification" })).text, /^France won it\.\n\nNow, back/);
+});
+
+test("with the switch off, a miss is corrected at once, as before", async () => {
+  process.env.STUDIGO_TRY_AGAIN = "0";
+  try {
+    const turn = await missed("they pull together", { used: 0 });
+    assert.deepEqual([turn.steps, turn.after.issuedChallenge?.scaffoldUsed], [[undefined], 5]);
+  } finally { delete process.env.STUDIGO_TRY_AGAIN; }
+});
+
+test("what he is told to say on a miss keeps the answer back until the last step", () => {
+  for (const outcome of ["incorrect", "partial"] as const) {
+    for (const step of ["clue", "stronger"] as const) assert.match(buildCoachFeedbackSystem({ outcome, step }), /Do not (state|say) (it|the answer)/i);
+    assert.doesNotMatch(buildCoachFeedbackSystem({ outcome, step: "clue" }), /Correct the whole answer|supply only the missing piece/);
+    assert.match(buildCoachFeedbackSystem({ outcome, step: "tell" }), /own words/);
+  }
+  const styled = buildCoachFeedbackSystem({ outcome: "incorrect", step: "clue", pedagogyDirectives: ["[SOCRATIC] Always ask a question."] });
+  assert.ok(styled.indexOf("Always ask a question") < styled.indexOf("even if a teaching style"), "his voice has the last word");
 });

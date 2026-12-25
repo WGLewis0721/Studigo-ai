@@ -23,6 +23,7 @@ import {
   type CoachControlAction,
   type CoachOutcome,
   type CoachState,
+  type MissStep,
   type RetrievedChunk,
   type GroundedStreamEvent
 } from "@studigo/ai";
@@ -43,7 +44,7 @@ import { gaugeOutcome } from "./accuracy-bar";
 import { followUpQuestion } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
-import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, ownQuestion } from "./own-question";
+import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, isOwnQuestion, ownQuestion } from "./own-question";
 import { ANOTHER_ONE, tryOne } from "./practice-offer";
 import type { Level, MathMode } from "./math-coach-words";
 import {
@@ -165,10 +166,19 @@ const SUPPORT_GIVEN = {
   hint: 2,
   clarification: 2,
   irrelevant_redirect: 2,
+  stronger_clue: 3,
   example: 3,
   correction: 5,
   reveal: 5
 } as const;
+
+/** Two clues before the answer, on the same count as the Hint button. */
+function missStep(outcome: CoachOutcome, used: number): MissStep | null {
+  if (outcome === "irrelevant") return "clue";
+  if (outcome !== "incorrect" && outcome !== "partial") return null;
+  return used === 0 ? "clue" : used < 3 ? "stronger" : "tell";
+}
+const LET_IT_GO = "Good try. That's a tricky one, so let's leave this one for now.";
 
 /** Support implied by graded feedback; 0 when the feedback gives no help. */
 function feedbackSupport(outcome: CoachOutcome): number {
@@ -774,7 +784,9 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
 
     let evaluation = atomic?await readAcceptedEvaluation(supabase,interaction!.id):null;
     const priorCoach = [...(args.history ?? [])].reverse().find((turn) => turn.role === "assistant")?.content ?? "";
-    const asked = followUpQuestion(state.question, priorCoach);
+    // With another go to come, only the application moves the question. A question inside a clue is just a clue.
+    const tryAgain = programFlag("STUDIGO_TRY_AGAIN") && scaffoldBefore !== null;
+    const asked = tryAgain ? null : followUpQuestion(state.question, priorCoach);
     const math = mathModelFromPrompt(asked ?? state.question);
     let followScore: number | null = null;
     let feedbackQuestion = state.question;
@@ -852,19 +864,22 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     // question. It must not be graded as a wrong answer. Answer it from the
     // room's own material with a fresh retrieval, then explicitly hand the
     // pending question back so the learner is never quietly bumped off it.
-    if (effectiveIntent === "clarification") {
+    // A question about something else entirely gets the same honest look in their pages.
+    const ownNow = programFlag("STUDIGO_OWN_QUESTIONS") && isOwnQuestion(question);
+    if (effectiveIntent === "clarification" || (effectiveIntent === "irrelevant" && ownNow)) {
       const clarificationChunks = await retrieveForQuestion({
         supabase,
         roomId,
         query: question,
         matchCount: 8
       }, deps.retrieveForRoom);
-      const grounded = await deps.answerFromRetrievedContext({
+      const found = await deps.answerFromRetrievedContext({
         question,
         chunks: clarificationChunks,
-        format: "outline",
-        instructions: pedagogyDirectives.length ? pedagogyDirectives.join("\n") : undefined
+        ...(ownNow ? {} : { format: "outline" as const }),
+        instructions: [...pedagogyDirectives, ...(ownNow ? [OWN_ANSWER_STYLE] : [])].join("\n") || undefined
       });
+      const grounded = ownNow && !found.grounded ? { text: NOT_IN_THE_PAGES, citations: [], grounded: false } : found;
 
       // The pending question is preserved and re-persisted, so the next turn
       // is still routed as an answer to it. The answer to the learner's own
@@ -882,7 +897,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       };
       return {
         stateBefore: state.kind,
-        turnIntent: effectiveIntent,
+        turnIntent: "clarification",
         semanticScore: null,
         outcome: "clarification",
         stateAfter: "awaiting_answer"
@@ -896,6 +911,8 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       recordedOutcome ??
       (criticalContradicted
         ? "incorrect"
+        : effectiveIntent === "irrelevant"
+        ? "irrelevant"
         : typeof args.gauge === "number"
           ? gaugeOutcome(score, args.gauge)
           : decideOutcome({
@@ -910,12 +927,22 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     const assessed = outcome === "correct" || outcome === "partial" || outcome === "incorrect";
     if (scope && assessed && !asked) await record([event(scope, "attempt", outcome, scaffoldBefore, 0)]);
 
+    if (tryAgain && outcome === "incorrect" && scaffoldBefore === SUPPORT_GIVEN.reveal) {
+      const text = `${LET_IT_GO}${topics.length ? "\n\nWant to try one from your pages?" : ""}`;
+      await commit(topics.length ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: state.topicId, sourceChunkIds: state.sourceChunkIds } : IDLE_COACH_STATE);
+      yield { type: "delta", text };
+      yield { type: "done", answer: { text, citations: [], grounded: false } };
+      return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: topics.length ? "awaiting_control" : "idle" };
+    }
+    const step = tryAgain ? missStep(outcome, scaffoldBefore) : null;
+
     const feedback = await deps.generateCoachFeedback({
       question: feedbackQuestion,
       expectedConcepts: feedbackConcepts,
       evaluated: feedbackEvaluated ?? evaluation.concepts,
       learnerResponse: question,
       outcome,
+      ...(step ? { step } : {}),
       chunks,
       pedagogyDirectives,
       routeGuidance
@@ -956,14 +983,14 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     // correction) is recorded on the SAME encounter, from the resolved
     // outcome, strictly after any attempt (base + 1 ms) and before it is shown.
     // An irrelevant reply is never an attempt: only its redirect clue is recorded.
-    const support = feedbackSupport(outcome);
-    const nextAsked = followUpQuestion(feedbackQuestion, feedback);
+    const support = step === "tell" ? SUPPORT_GIVEN.reveal : step === "stronger" ? SUPPORT_GIVEN.stronger_clue : step && outcome === "incorrect" ? SUPPORT_GIVEN.hint : feedbackSupport(outcome);
+    const nextAsked = tryAgain ? null : followUpQuestion(feedbackQuestion, feedback);
     const moved = nextAsked ?? asked;
     const pending = moved
       ? { ...state, question: moved, expectedConcepts: [{ id: "follow-up", description: moved.slice(0, 280), weight: 1, critical: false }] }
       : state;
     if (!moved && support > 0) {
-      await record(supportEvents(outcome === "incorrect" ? "revealed" : "help", support, assessed ? 1 : 0));
+      await record(supportEvents((step ? step === "tell" : outcome === "incorrect") ? "revealed" : "help", support, assessed ? 1 : 0));
       await commit(withSupport(state, support));
     } else if (moved) {
       await commit(withSupport(pending, support));
