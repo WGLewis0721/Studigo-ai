@@ -16,7 +16,8 @@ const FACE = new Set<string>(CONTROLS);
 const LARGE = /^(root|hips|stretch|foot|toe|hand|elbow|shrug|wrist|chest|belly|shiver|wag|tail)/;
 
 /** The film uses both: a quick one, and a slow one when nothing is happening. */
-const BLINK = { quick: { close: 0.075, hold: 0.045, open: 0.16 }, slow: { close: 0.12, hold: 0.06, open: 0.22 } };
+const BLINK = { quick: { close: 0.075, hold: 0.045, open: 0.12 }, slow: { close: 0.12, hold: 0.06, open: 0.22 } };
+const SQUEEZES = new Set<Emotion>(["happiness", "excitement", "surprised", "proud", "annoyed"]);
 /** Habits that work towards either side. The others follow his tail, which has only one. */
 const EITHER_SIDE = new Set<Habit>(["ear", "paw", "sniff", "heels", "wiggle", "sway", "hm", "perk"]);
 /** Written towards the work on his left, and turned round when it is on his right. */
@@ -375,7 +376,8 @@ export class Character implements CharacterInterface {
       this.schedule(pose, this.motion === "still" ? 0 : beat.at, pace);
     }
     this.aim = pose;
-    if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, this.t + 1.9 + this.rand() * 0.9);
+    // a feeling that shuts his eyes by itself has its blinks written in. One more on top catches the grin half open
+    if (power > 0.6 && this.motion !== "still" && emotion !== "sleepy") this.blinkAt = Math.max(this.blinkAt, (SQUEEZES.has(emotion) ? Math.min(this.endsAt, this.t + 3.2) + 0.3 : this.t + 1.9) + this.rand() * 0.9);
   }
 
   private settle(now = false) {
@@ -391,7 +393,9 @@ export class Character implements CharacterInterface {
   }
 
   private schedule(pose: Pose, at: number, ease: number, spread = 1) {
-    for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, asked(pose, c)), ease });
+    // the tail swings clear of a hand that points past it, or he would seem to hold his own flame
+    const clear = 0.5 * smooth(0.03, 0.12, asked(pose, "handRx")) * (1 - smooth(0.3, 0.5, asked(pose, "handRy")));
+    for (const c of CHANNELS) this.pending.push({ at: this.t + at + (this.motion === "still" ? 0 : response(c).delay * spread), channel: c, target: this.sized(c, asked(pose, c) + (c === "tail1" ? clear : 0)), ease });
     this.pending.sort((a, b) => a.at - b.at);
   }
 

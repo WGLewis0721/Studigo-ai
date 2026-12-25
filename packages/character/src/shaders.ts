@@ -228,14 +228,14 @@ void main() {
   vec3 iris = mix(linear(vec3(0.3, 0.115, 0.035)), linear(vec3(0.78, 0.37, 0.08)), 0.34 + 0.5 * mix(0.5, smoothstep(0.2, 0.8, thread), clearer));
   iris *= 0.62 + 0.5 * smoothstep(0.0, 0.35, out_);
   iris += linear(vec3(0.98, 0.58, 0.16)) * gather * smoothstep(0.0, 0.6, out_) * (0.7 + 0.4 * thread) * 0.7;
-  vec3 c = mix(linear(vec3(0.05, 0.022, 0.016)) + linear(vec3(0.17, 0.115, 0.09)) * smoothstep(-0.4, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
+  vec3 c = mix(linear(vec3(0.05, 0.022, 0.016)) + linear(vec3(0.12, 0.07, 0.05)) * smoothstep(-0.2, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
   c = mix(c, linear(vec3(0.16, 0.055, 0.025)), smoothstep(0.8, 0.97, seen));
   float white = smoothstep(1.0 - soft - 0.025, 1.0 + soft + 0.025, ring);
   c = mix(c, linear(vec3(1.0, 0.98, 0.95)) * mix(vec3(1.0), vec3(1.0, 0.86, 0.8), smoothstep(1.55, 2.3, ring)), white);
   c *= (0.55 + 0.6 * max(0.0, dot(n, key) * 0.5 + 0.5)) * vec3(vShade, vShade * (0.93 + 0.07 * vShade), vShade * (0.9 + 0.1 * vShade));
   // the wet surface: the room in it, a bright window, and a small light low on the other side
   vec3 r = normalize(v * 0.45 + gaze * 0.55);
-  c += air(world(reflect(-v, n)), 0.12) * (0.03 + 0.5 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * vShade * vShade;
+  c += air(world(reflect(-v, n)), 0.12) * (0.012 + 0.45 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * vShade * vShade;
   float big = spot(n, r, vec2(0.05, 0.22), 0.1), small = spot(n, r, vec2(-0.17, -0.25), 0.045) * 0.3;
   frag = vec4(display(mix(c, vec3(0.6 + 0.5 * vShade), big) + small * 0.55), 1.0);
 }`;
