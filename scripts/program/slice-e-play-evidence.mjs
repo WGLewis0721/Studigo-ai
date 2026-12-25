@@ -1,5 +1,5 @@
 // Runs the game view in the real app as a child would: meet Studigo, name a class, fill the bag, walk the map,
-// answer a quiz that fills the screen, and find the gem it won.
+// answer a quiz that fills the screen, find the gem it won, and ask Studigo for help with a problem.
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
@@ -207,6 +207,38 @@ await studentRun({
     assert.ok(['won', 'slipped'].includes(at(EQUATIONS).state), at(EQUATIONS).state);
   });
   await look('map-won', { main: '.pMapGo', fixed: true });
+
+  // --- Asking him -----------------------------------------------------------------------------------
+  await page.getByRole('button', { name: /Ask Studigo/ }).first().click();
+  await page.waitForURL(/mode=coach/, { timeout: 60_000 });
+  await page.locator('.pCoach[data-phase="start"]').waitFor({ timeout: 60_000 });
+  await look('ask', { main: '.pCoachKeys .pKey', fixed: true });
+  const said = () => page.evaluate(() => ({ child: document.querySelector('.pCoachSaid')?.innerText, exchanges: document.querySelectorAll('.pCoachTablet .pCoachReply').length, lines: [...document.querySelectorAll('.pCoachTablet .mathLines li')].map((line) => line.dataset.mark ?? line.className), workspace: document.querySelectorAll('.roomWorkspace, .chatBubble').length }));
+  const type = async (words) => {
+    const before = await page.locator('.pCoachSaid').count() ? await page.locator('.pCoachSaid').innerText() : '';
+    await page.locator('.pCoachAsk input, .pCoach .mathEntry textarea').fill(words);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((was) => { const now = document.querySelector('.pCoachSaid'); return now && now.innerText !== was && document.querySelector('.pCoachReply:not([data-telling])'); }, before, { timeout: 60_000 });
+  };
+  report.coach = {};
+  await type('Help me solve 3x + 4 = 19');
+  report.coach.asked = await said();
+  check('Asking opens a talk with him, with no app around it', () => { assert.equal(report.coach.asked.workspace, 0); assert.match(report.coach.asked.child, /3x \+ 4 = 19/); });
+  await look('ask-typing', { main: '.pCoach .mathEntry textarea', fixed: true });
+  await page.evaluate(() => document.activeElement.blur());
+  await look('ask-problem', { main: '.pCoachQuiet .pKey', fixed: true });
+  await type('3x = 15');
+  report.coach.line = await said();
+  check('Only the newest thing said is on the screen', () => assert.equal(report.coach.line.exchanges, 1));
+  check('A right line of work is marked on the page', () => assert.equal(report.coach.line.lines.length, 1, JSON.stringify(report.coach.line)));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.pCoachReply').waitFor({ timeout: 60_000 });
+  report.coach.back = await said();
+  check('Coming back finds the same talk where it stopped', () => assert.deepEqual(report.coach.back, report.coach.line));
+  await page.getByRole('button', { name: 'Earlier' }).click();
+  report.coach.earlier = await page.locator('.pCoachSheet[open] li').count();
+  check('What was said before is one tap away', () => assert.equal(report.coach.earlier, 1));
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
 
   // --- Home -----------------------------------------------------------------------------------------
   await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
