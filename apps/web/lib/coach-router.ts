@@ -27,7 +27,7 @@ import {
   type GroundedStreamEvent
 } from "@studigo/ai";
 import { findNamedTopic } from "@/lib/recommendation-engine";
-import { fetchChunksByIds, retrieveForRoom } from "@/lib/retrieval";
+import { fetchChunksByIds, retrieveForQuestion, retrieveForRoom } from "@/lib/retrieval";
 import { awardForPendingChallenge, type Corpus } from "@/lib/source-freshness";
 import type { Topic } from "@/lib/rooms";
 import { randomUUID, createHash } from "node:crypto";
@@ -43,6 +43,7 @@ import { gaugeOutcome } from "./accuracy-bar";
 import { followUpQuestion } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
+import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, ownQuestion } from "./own-question";
 import type { Level, MathMode } from "./math-coach-words";
 import {
   buildCoachEvent,
@@ -848,12 +849,12 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     // room's own material with a fresh retrieval, then explicitly hand the
     // pending question back so the learner is never quietly bumped off it.
     if (effectiveIntent === "clarification") {
-      const clarificationChunks = await deps.retrieveForRoom({
+      const clarificationChunks = await retrieveForQuestion({
         supabase,
         roomId,
         query: question,
         matchCount: 8
-      });
+      }, deps.retrieveForRoom);
       const grounded = await deps.answerFromRetrievedContext({
         question,
         chunks: clarificationChunks,
@@ -976,7 +977,30 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_answer" };
   }
 
-  // 3. Idle: open a new question on the topic the learner named (or the
+  // 3. Nothing is pending and the learner asked something of their own. Answer it
+  //    from their pages, then offer practice. No encounter is open, so nothing
+  //    about this is recorded as evidence.
+  const own = programFlag("STUDIGO_OWN_QUESTIONS")
+    ? ownQuestion(question, (text) => detectTurnIntent(text, state), (args.history ?? []).filter((turn) => turn.role === "user").map((turn) => turn.content))
+    : null;
+  if (own) {
+    const chunks = await retrieveForQuestion({ supabase, roomId, query: own.question, matchCount: 8 }, deps.retrieveForRoom);
+    const found = chunks.length
+      ? await deps.answerFromRetrievedContext({ question: own.question, chunks, instructions: [...pedagogyDirectives, OWN_ANSWER_STYLE, ...(own.again ? [own.again] : [])].join("\n") })
+      : null;
+    const answer = found?.grounded ? found : { text: NOT_IN_THE_PAGES, citations: [], grounded: false };
+    const named = findNamedTopic(topics, own.question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);
+    const offer = !topics.length ? "" : named && answer.grounded ? `\n\nWant to try one on ${named.title}?` : "\n\nWant to try one from your pages?";
+    await commit(offer
+      ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: named?.id ?? null, sourceChunkIds: answer.citations.map((citation) => citation.chunkId) }
+      : IDLE_COACH_STATE);
+    const text = answer.text + offer;
+    yield { type: "delta", text };
+    yield { type: "done", answer: { text, citations: answer.citations, grounded: answer.grounded } };
+    return { stateBefore: state.kind, turnIntent: "clarification", semanticScore: null, outcome: "help", stateAfter: offer ? "awaiting_control" : "idle" };
+  }
+
+  // 4. Open a new question on the topic the learner named (or the
   //    highest-priority one).
   const topic = await selectTopic(question);
   const issued = topic ? await issueFor(topic, "normal") : undefined;

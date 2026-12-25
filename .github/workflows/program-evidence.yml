@@ -97,7 +97,7 @@ jobs:
         run: |
           pnpm --filter @studigo/web build
           cd apps/web
-          STUDIGO_MATH_COACH=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_MATH_COACH=0 STUDIGO_OWN_QUESTIONS=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
           STUDIGO_MATH_COACH=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
           for port in 3000 3001; do
             for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
@@ -365,6 +365,11 @@ jobs:
           BEFORE_URL: http://127.0.0.1:3000
           AFTER_URL: http://127.0.0.1:3001
         run: node scripts/program/slice-e-play-evidence.mjs
+      - name: A new family's first tap
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          EVIDENCE_DIR: artifacts/slice-e-play/sample
+        run: node scripts/program/slice-e-sample-evidence.mjs
       - name: App and stand-in logs
         if: failure()
         run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true

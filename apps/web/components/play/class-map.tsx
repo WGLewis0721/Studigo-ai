@@ -133,7 +133,7 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
                     </>
                   )}
                   <PadArt state={topic.state} />
-                  <span className="pName pMapLabel">{topic.title}</span>
+                  <span className="pName pMapLabel"><span>{topic.title}</span></span>
                 </button>
               </li>
             ))}
