@@ -1022,13 +1022,36 @@ test('family plan: one free class, nothing taken away, and only the server can g
     await db.query('delete from documents where id=$1', [id(3211)]);
     await assert.rejects(file(3213, id(3202), D), /class_limit/);
     await file(3214, id(3201), D);
-    // Practicing in the sample, which never has a file, does not use up the free class.
+    // Practicing in a class with no file does not use up the free class.
     const E = '00000000-0000-4000-8000-000000000033';
     await db.query('insert into auth.users(id) values($1)', [E]);
     await room(3301, E); await room(3302, E); await room(3303, E);
     await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'Sample')`, [id(3321), id(3301), E]);
     await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3301), E, id(3321)]);
     assert.equal((await allowance(E)).used, 0);
+    // The sample's own page does not count either, known by its contents and not by its name. A real file beside it does.
+    const sampled = '00000000-0000-4000-8000-000000000034', page = 'b972a4606b6074197a78cd351e04a6717c9d0687f52f27a832f2faf7f2d2c08a';
+    await db.query('insert into auth.users(id) values($1)', [sampled]);
+    await room(3401, sampled); await room(3402, sampled); await room(3403, sampled);
+    const arrives = async (n, roomId, checksum) => {
+      await db.query(`insert into documents(id,room_id,owner_id,name,mime_type,size_bytes,storage_path,status) values($1,$2,$3,'Sample page.txt','text/plain',10,$4,'uploaded')`, [id(n), roomId, sampled, `${sampled}/${roomId}/${n}.txt`]);
+      await db.query(`update documents set checksum=$2, status='queued' where id=$1`, [id(n), checksum]);
+      await db.query(`update documents set status='ready' where id=$1`, [id(n)]);
+    };
+    await arrives(3411, id(3401), page);
+    await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'Three branches')`, [id(3421), id(3401), sampled]);
+    await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3401), sampled, id(3421)]);
+    assert.deepEqual([(await allowance(sampled)).used, (await allowance(sampled)).canAdd], [0, true], 'the sample and its page are free');
+    await arrives(3412, id(3402), 'another-file-with-the-same-name');
+    assert.equal((await allowance(sampled)).used, 1);
+    await assert.rejects(arrives(3413, id(3403), 'one-more'), /class_limit/);
+    // The sample page is no way to free a class they practiced in.
+    await db.query(`insert into topics(id,room_id,owner_id,title) values($1,$2,$3,'T')`, [id(3422), id(3402), sampled]);
+    await db.query('insert into quiz_attempts(room_id,owner_id,topic_id,is_correct,score) values($1,$2,$3,true,100)', [id(3402), sampled, id(3422)]);
+    await db.query('delete from documents where id=$1', [id(3412)]);
+    await arrives(3414, id(3402), page);
+    assert.equal((await allowance(sampled)).used, 1);
+
     // Neither does a file that failed, or one that never finished arriving.
     await file(3311, id(3302), E);
     await db.query(`update documents set status='failed' where id=$1`, [id(3311)]);

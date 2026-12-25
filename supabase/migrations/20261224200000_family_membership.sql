@@ -39,12 +39,20 @@ create table if not exists public.membership_events (
   primary key (source, event_id)
 );
 
--- Classes that have had a file in them. The sample never has one, so practicing in it never uses up the free class.
+-- The page in the sample class, known by its contents: the server works the checksum out from the stored file.
+-- A new wording of SAMPLE_PAGE (apps/web/lib/first-run.ts) adds its checksum here in a new migration, and the old ones stay.
+create or replace function public.is_sample_page(p_checksum text)
+returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(p_checksum = any (array['b972a4606b6074197a78cd351e04a6717c9d0687f52f27a832f2faf7f2d2c08a']), false);
+$$;
+
+-- Classes that have had a file of their own in them. The sample page is not one, so practicing in the sample never uses up the free class.
 create table if not exists public.membership_classes (
   room_id uuid primary key references public.study_rooms(id) on delete cascade,
   opened_at timestamptz not null default now()
 );
-insert into public.membership_classes (room_id) select distinct room_id from public.documents on conflict do nothing;
+insert into public.membership_classes (room_id) select distinct room_id from public.documents
+  where status <> 'uploaded' and not public.is_sample_page(checksum) on conflict do nothing;
 
 alter table public.membership_settings enable row level security;
 alter table public.membership_classes enable row level security;
@@ -70,7 +78,7 @@ $$;
 create or replace function public.class_in_use(p_room_id uuid)
 returns boolean language sql volatile security definer set search_path = '' as $$
   select exists (
-      select 1 from public.documents d where d.room_id = p_room_id and d.status <> 'failed'
+      select 1 from public.documents d where d.room_id = p_room_id and d.status <> 'failed' and not public.is_sample_page(d.checksum)
         and not (d.status = 'uploaded' and d.created_at < now() - interval '1 hour'))
     or (exists (select 1 from public.membership_classes c where c.room_id = p_room_id)
       and exists (select 1 from public.quiz_attempts a where a.room_id = p_room_id));
@@ -132,13 +140,16 @@ $$;
 create or replace function public.mark_class_opened()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.membership_classes (room_id) values (new.room_id) on conflict do nothing;
+  -- Which file it is becomes known when it has arrived.
+  if new.status <> 'uploaded' and not public.is_sample_page(new.checksum) then
+    insert into public.membership_classes (room_id) values (new.room_id) on conflict do nothing;
+  end if;
   return null;
 end;
 $$;
 
 drop trigger if exists documents_mark_class_opened on public.documents;
-create trigger documents_mark_class_opened after insert on public.documents
+create trigger documents_mark_class_opened after insert or update of status, checksum on public.documents
   for each row execute function public.mark_class_opened();
 drop trigger if exists study_rooms_class_allowance on public.study_rooms;
 create trigger study_rooms_class_allowance before insert on public.study_rooms
@@ -194,7 +205,7 @@ returns void language sql security definer set search_path = '' as $$
   update public.account_retention set expires_at = greatest(expires_at, now() + interval '3 days') where user_id = p_owner_id;
 $$;
 
-revoke execute on function public.has_family_plan(uuid), public.class_in_use(uuid), public.classes_in_use(uuid, uuid), public.require_class_allowance(),
+revoke execute on function public.is_sample_page(text), public.has_family_plan(uuid), public.class_in_use(uuid), public.classes_in_use(uuid, uuid), public.require_class_allowance(),
   public.mark_class_opened(), public.hold_account_for_checkout(uuid),
   public.record_membership(text, text, text, uuid, text, text, boolean, timestamptz, timestamptz), public.class_allowance()
   from public, anon, authenticated;
