@@ -75,10 +75,41 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-  simulators:
-    needs: walk
+  build:
     runs-on: macos-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Build the app for the simulator
+        env:
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:8099
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:8099/sb
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: written-down-answers
+          EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT: "1"
+        run: |
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -60 /tmp/pods.log; exit 1; }
+          xcodebuild -workspace ios/Studigo.xcworkspace -scheme Studigo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > /tmp/xcode.log 2>&1 || { grep -nE "error:|fatal|FAILED" /tmp/xcode.log | head -40; tail -40 /tmp/xcode.log; exit 1; }
+          du -sh ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+          tar -czf /tmp/studigo-simulator.tgz -C ios/build/Build/Products/Release-iphonesimulator Studigo.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-app-build
+          path: /tmp/studigo-simulator.tgz
+          retention-days: 7
+
+  simulators:
+    needs: [walk, build]
+    runs-on: macos-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/mobile
@@ -94,20 +125,12 @@ jobs:
         with:
           name: native-app-evidence
           path: artifacts/native-app
-      - name: Build the app for the simulator
-        env:
-          EXPO_PUBLIC_API_URL: http://127.0.0.1:8099
-          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:8099/sb
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: written-down-answers
-          EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT: "1"
-        run: |
-          xcodebuild -version
-          npm ci --no-audit --no-fund
-          npx expo prebuild --platform ios --no-install
-          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -60 /tmp/pods.log; exit 1; }
-          set -o pipefail
-          xcodebuild -workspace ios/Studigo.xcworkspace -scheme Studigo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > /tmp/xcode.log 2>&1 || { grep -nE "error:|fatal|FAILED" /tmp/xcode.log | head -40; tail -40 /tmp/xcode.log; exit 1; }
-          du -sh ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-app-build
+          path: artifacts/build
+      - name: Unpack the app
+        run: tar -xzf "$GITHUB_WORKSPACE/artifacts/build/studigo-simulator.tgz" -C "$GITHUB_WORKSPACE/artifacts/build"
       - name: Get Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
@@ -123,7 +146,7 @@ jobs:
             [ -n "$kind" ] || kind=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.$([ $device = phone ] && echo iPhone || echo iPad)-[A-Za-z0-9-]+" | tail -1)
             id=$(xcrun simctl create "studigo-$device" "$kind"); echo "$device is $kind"
             xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
-            xcrun simctl install "$id" ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+            xcrun simctl install "$id" "$GITHUB_WORKSPACE/artifacts/build/Studigo.app"
             curl -fs -X POST http://127.0.0.1:8099/__reset
             node scripts/flow.mjs "$evidence/flow.json" $device > "$out/$device.yaml"
             (cd "$out" && maestro --device "$id" test "$device.yaml" --debug-output "$out/debug-$device" --flatten-debug-output) || failed=1

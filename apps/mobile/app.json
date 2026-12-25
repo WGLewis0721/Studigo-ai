@@ -4,7 +4,7 @@
     "slug": "studigo",
     "version": "0.1.0",
     "scheme": "studigo",
-    "orientation": "default",
+    "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#1f1147",
@@ -28,6 +28,6 @@
       "expo-secure-store",
       ["expo-image-picker", { "cameraPermission": "Studigo uses the camera when you take a picture of a page to learn from.", "photosPermission": "Studigo opens your photos when you pick a picture of a page to learn from.", "microphonePermission": false }]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": { "typedRoutes": true, "tsconfigPaths": false }
   }
 }
