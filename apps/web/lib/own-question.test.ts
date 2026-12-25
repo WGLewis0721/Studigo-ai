@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { isOwnQuestion } from "./own-question";
+
+test("a student's own question is heard as one, however it is typed", () => {
+  for (const said of [
+    "Why do clouds form? I dont get it", "why do clouds form", "What is evaporation?", "whats transpiration mean", "ok but how does rain happen",
+    "I don't get why it rains", "I don’t understand how clouds form", "Explain photosynthesis to me", "tell me about the three branches", "Is hail the same as snow?", "Who won the 1998 World Cup?",
+    "How are you supposed to add fractions?", "how do I check my answer when I divide", "How would you work out the area of a circle?"
+  ]) assert.equal(isOwnQuestion(said), true, said);
+});
+
+test("asking to practice still opens a question", () => {
+  for (const said of [
+    "Coach me through: Evaporation. Explain how water turns into vapor.", "Coach me across these selected topics: Rain, Snow. Which is colder?", "quiz me on evaporation", "Can you quiz me on clouds?",
+    "Can we do evaporation?", "Give me another question", "Give me another practice question on this.", "What should I study next?", "what do I do now?", "Let's talk about tides", "Move on to the next question."
+  ]) assert.equal(isOwnQuestion(said), false, said);
+});
+
+test("small talk and one-word replies are left alone", () => {
+  for (const said of ["How are you?", "who are you", "What's your name?", "what's up dude", "why?", "yes", "evaporation", "I dont get it", ""]) assert.equal(isOwnQuestion(said), false, said);
+});

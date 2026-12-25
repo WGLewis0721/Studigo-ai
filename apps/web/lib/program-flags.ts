@@ -1,5 +1,5 @@
 /** Program flags. The rule and the registry are in docs/program/FLAGS.md. Server only. */
-export type ProgramFlag = "STUDIGO_MATH_COACH" | "STUDIGO_DOCUMENT_MATH" | "STUDIGO_GUIDED_JOURNEY" | "STUDIGO_SMART_PRACTICE" | "STUDIGO_LEARNER_PROFILE" | "STUDIGO_LEARNING_LOOP" | "STUDIGO_PLAY_FIRST" | "STUDIGO_GROWN_UPS" | "STUDIGO_COMPANION_MEMORY" | "STUDIGO_COMPANION_3D" | "STUDIGO_FAMILY_PLAN";
+export type ProgramFlag = "STUDIGO_MATH_COACH" | "STUDIGO_COACH_ANSWERS" | "STUDIGO_DOCUMENT_MATH" | "STUDIGO_GUIDED_JOURNEY" | "STUDIGO_SMART_PRACTICE" | "STUDIGO_LEARNER_PROFILE" | "STUDIGO_LEARNING_LOOP" | "STUDIGO_PLAY_FIRST" | "STUDIGO_GROWN_UPS" | "STUDIGO_COMPANION_MEMORY" | "STUDIGO_COMPANION_3D" | "STUDIGO_FAMILY_PLAN";
 
 export function programFlag(name: ProgramFlag, env: Record<string, string | undefined> = process.env): boolean {
   if (env[name] === "1") return true;
