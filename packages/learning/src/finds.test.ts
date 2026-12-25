@@ -72,6 +72,7 @@ test('the map is every gem on one island, and a page added later takes nothing b
   assert.deepEqual(ids(both, [topic('a'), topic('b'), topic('c')]), []);
   assert.deepEqual(ids(both, [topic('a'), topic('b'), topic('c', 50)]), ['map']);
   assert.deepEqual(ids([both[0]!], [topic('a')]), [], 'One topic is not an island.');
+  assert.deepEqual(ids(both, [topic('a', 90), topic('b', 90)]), ['map'], 'A new guide took both topics over.');
 });
 
 test('the firefly is a topic that slipped and came back', () => {
