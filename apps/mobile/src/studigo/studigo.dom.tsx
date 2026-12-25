@@ -3,7 +3,7 @@
 import { IS_DOM } from "expo/dom";
 import { useEffect, useRef, useState } from "react";
 import { carryFiles } from "@/components/companion/files";
-import { startLive, type Live } from "@/components/companion/live";
+import { startLive, type Framing, type Live } from "@/components/companion/live";
 import { readWorn } from "@/lib/closet";
 import { playSound, setSoundOn } from "@/lib/play-sound";
 import packed from "~/packed/character.json";
@@ -18,8 +18,8 @@ carryFiles(async (name) => {
   return bytes.buffer;
 });
 
-type Props = Pick<Him, "place" | "worn" | "thinking" | "working" | "sound" | "news" | "look" | "heard" | "reading" | "spoken"> & {
-  calm: boolean;
+type Props = Pick<Him, "worn" | "thinking" | "working" | "sound" | "news" | "look" | "heard" | "reading" | "spoken"> & {
+  calm: boolean; /** A screen has a place for him. */ shown: boolean; framing: Framing;
   onLive(live: boolean): Promise<void>;
   /** What he says when he is poked. */
   onWords(words: string): Promise<void>;
@@ -27,9 +27,8 @@ type Props = Pick<Him, "place" | "worn" | "thinking" | "working" | "sound" | "ne
 };
 
 /** The same 3D Studigo as on the website, from the same files, drawn into one small see-through window. */
-export default function StudigoLive({ place, worn, thinking, working, sound, news, look, heard, reading, spoken, calm, onLive, onWords }: Props) {
+export default function StudigoLive({ shown, framing, worn, thinking, working, sound, news, look, heard, reading, spoken, calm, onLive, onWords }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null), [he, setHe] = useState<Live | null>(null), said = useRef(-1), touch = useRef<{ x: number; y: number; pet: boolean } | null>(null), mouth = useRef<ReturnType<Live["read"]> | null>(null);
-  const framing = place?.framing ?? "stage", shown = Boolean(place);
 
   useEffect(() => {
     let gone = false, live: Live | null = null;
@@ -63,9 +62,8 @@ export default function StudigoLive({ place, worn, thinking, working, sound, new
   }, [he, reading?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each reading
   useEffect(() => { if (spoken > 0) mouth.current?.reached(spoken); }, [spoken]);
   useEffect(() => {
-    if (!look || !he || !place) return;
-    // on a phone his window has its own corner to measure from
-    he.look(IS_DOM ? { x: look.x - place.x, y: look.y - place.y } : look);
+    if (!look || !he) return;
+    he.look(look);
     const back = window.setTimeout(() => he.look(null), 1400);
     return () => window.clearTimeout(back);
   }, [he, look?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each look

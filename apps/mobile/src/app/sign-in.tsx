@@ -10,7 +10,7 @@ const SITE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 /** The one step that needs a grown-up. After it, the game opens by itself every time. */
 export default function SignIn() {
-  const { safe, wide, short } = useScreen(), secret = useRef<TextInput>(null);
+  const { safe, wide, short, roomy } = useScreen(), secret = useRef<TextInput>(null);
   const [doing, setDoing] = useState<Doing>("signIn"), [name, setName] = useState(""), [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const making = doing === "signUp";
@@ -40,7 +40,7 @@ export default function SignIn() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", gap: wide ? 40 : 10, flexDirection: wide ? "row" : "column", padding: 16, paddingTop: safe.top + 12, paddingBottom: safe.bottom + 20 }}>
         <View style={{ alignItems: "center", gap: 14 }}>
           <Says>I need a grown-up for this one bit. Then it's all us.</Says>
-          <Studigo pose="wave" width={short ? 190 : 270} height={short ? 140 : 210} touch={false} news="sessionReturn" />
+          <Studigo pose="wave" width={short ? 190 : roomy ? 420 : 270} height={short ? 140 : roomy ? 330 : 210} touch={false} news="sessionReturn" />
         </View>
         <Tablet style={{ width: "100%", maxWidth: 420, gap: 14 }}>
           <Title>{making ? "Make an account" : "Sign in"}</Title>

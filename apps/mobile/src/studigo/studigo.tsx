@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, View, type StyleProp, type ViewStyle } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AccessibilityInfo, Platform, View, type StyleProp, type ViewStyle } from "react-native";
 import type { LearningEvent } from "@studigo/character";
 import type { Framing } from "@/components/companion/live";
 import { STALLS } from "@/lib/companion-logic";
@@ -20,6 +20,8 @@ export function StudigoHost() {
   const { place, live, worn, thinking, working, sound, news, look, heard, reading, spoken } = useHim((him) => him), [calm, setCalm] = useState(false), kept = useRef(place), hush = useRef<ReturnType<typeof setTimeout>>(undefined);
   if (place) kept.current = place;
   const at = place ?? kept.current;
+  // On a phone his window has its own corner to measure from. It is only told where to look, not every step he is moved.
+  const seen = useMemo(() => look && at && Platform.OS !== "web" ? { n: look.n, x: look.x - at.x, y: look.y - at.y } : look, [look]); // eslint-disable-line react-hooks/exhaustive-deps -- where he stood when he was told
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setCalm);
     const watching = AccessibilityInfo.addEventListener("reduceMotionChanged", setCalm);
@@ -34,7 +36,7 @@ export function StudigoHost() {
   return (
     <View pointerEvents={place?.touch && live ? "auto" : "none"} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ position: "absolute", left: at?.x ?? 0, top: at?.y ?? 0, width: at?.w ?? 200, height: at?.h ?? 200, opacity: place && live ? 1 : 0 }}>
-      <StudigoLive {...{ place, worn, thinking, working, sound, news, look, heard, reading, spoken, calm, onLive, onWords }}
+      <StudigoLive {...{ worn, thinking, working, sound, news, heard, reading, spoken, calm, onLive, onWords }} look={seen} shown={Boolean(place)} framing={at?.framing ?? "stage"}
         dom={{ style: { flex: 1, backgroundColor: "transparent" }, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: "never", mediaPlaybackRequiresUserAction: false }} />
     </View>
   );
@@ -53,9 +55,21 @@ export function Studigo({ pose = "center", width, height, framing = "stage", tou
   style?: StyleProp<ViewStyle>;
 }) {
   const live = useHim((him) => him.live), box = useRef<View>(null), [id] = useState(newPlace), [looking, setLooking] = useState(false);
-  const measure = useCallback(() => box.current?.measureInWindow((x, y, w, h) => { if (w > 0) stand({ id, x, y, w, h, framing, touch }); }), [id, framing, touch]);
   useFocusEffect(useCallback(() => { setLooking(true); return () => { setLooking(false); leave(id); }; }, [id]));
-  useEffect(() => { if (looking) measure(); }, [looking, measure, width, height]);
+  // A screen can scroll, turn, or make room for the keyboard, and none of those say so to a view inside it.
+  useEffect(() => {
+    if (!looking) return;
+    let next = 0, was = "";
+    const follow = () => {
+      box.current?.measureInWindow((x, y, w, h) => {
+        const now = [x, y, w, h].map(Math.round).join();
+        if (w > 0 && now !== was) { was = now; stand({ id, x, y, w, h, framing, touch }); }
+      });
+      next = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => cancelAnimationFrame(next);
+  }, [looking, id, framing, touch]);
   useEffect(() => { if (looking) change({ thinking, working }); }, [looking, thinking, working]);
   useEffect(() => { if (looking && news) tell(news === "achievement" ? { name: news, id: "gem", tier: "small" } : { name: news }); }, [looking, news]);
   useEffect(() => {
@@ -64,7 +78,7 @@ export function Studigo({ pose = "center", width, height, framing = "stage", tou
     return () => timers.forEach(clearTimeout);
   }, [looking, live, company]);
   return (
-    <View ref={box} collapsable={false} onLayout={() => { if (looking) measure(); }} style={[{ width, height, justifyContent: "flex-end", alignItems: "center" }, style]} accessible accessibilityRole="image" accessibilityLabel="Studigo">
+    <View ref={box} collapsable={false} style={[{ width, height, justifyContent: "flex-end", alignItems: "center" }, style]} accessible accessibilityRole="image" accessibilityLabel="Studigo">
       {!(live && looking) && <Image source={POSES[pose]} style={{ width: "100%", height: "92%" }} contentFit="contain" contentPosition="bottom" transition={0} />}
     </View>
   );
