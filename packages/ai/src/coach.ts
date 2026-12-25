@@ -407,6 +407,8 @@ export async function generateCoachQuestion(args: {
   challengeGuidance?: string[];
   /** Re-render an existing question in plainer words, same concept. */
   simplifyFrom?: { question: string; expectedConcepts: ExpectedConcept[] };
+  /** What the learner was asked lately. The next question is a new one if the material allows it. */
+  alreadyAsked?: string[];
 }): Promise<CoachQuestion> {
   if (!args.chunks.length) {
     return {
@@ -417,23 +419,35 @@ export async function generateCoachQuestion(args: {
     };
   }
 
-  const result = await structured<{
+  type Generated = {
     question: string;
     expected_concepts: Array<{ id: string; description: string; weight: number; critical: boolean }>;
     source_markers: number[];
-  }>({
-    system: buildCoachQuestionSystem({ challengeGuidance: args.challengeGuidance, pedagogyDirectives: args.pedagogyDirectives }),
+  };
+  const asked = args.alreadyAsked ?? [];
+  const request = {
+    system: [
+      buildCoachQuestionSystem({ challengeGuidance: args.challengeGuidance, pedagogyDirectives: args.pedagogyDirectives }),
+      ...(asked.length ? ["The learner was just asked the questions in alreadyAsked. Ask about a different idea from the excerpts, never one of those again in other words."] : [])
+    ].join(" "),
     user: [
       asUntrustedMaterial({
         topicTitle: args.topicTitle,
         objective: args.objective,
-        ...(args.simplifyFrom ? { rephraseMorePlainly: args.simplifyFrom.question } : {})
+        ...(args.simplifyFrom ? { rephraseMorePlainly: args.simplifyFrom.question } : {}),
+        ...(asked.length ? { alreadyAsked: asked } : {})
       }),
       `Numbered source excerpts:\n${asUntrustedMaterial(buildContextBlock(args.chunks))}`
     ].join("\n\n"),
     schemaName: "studigo_coach_question",
     schema: COACH_QUESTION_SCHEMA
-  });
+  };
+  const repeats = (made: Generated) => asked.some((before) => sameQuestion(before, made.question));
+  let result = await structured<Generated>(request);
+  if (repeats(result)) {
+    const second = await structured<Generated>({ ...request, user: `${request.user}\n\nThis one was asked already. Ask a different one:\n${asUntrustedMaterial({ question: result.question })}` }).catch(() => null);
+    if (second && !repeats(second)) result = second;
+  }
 
   const expectedConcepts = normalizeExpectedConcepts(result.expected_concepts);
   const sourceMarkers = (result.source_markers ?? []).filter(
@@ -732,21 +746,71 @@ const OUTCOME_INSTRUCTIONS: Record<CoachOutcome, string> = {
   control: "Acknowledge briefly and move on."
 };
 
+/** What a miss is worth: a clue, then a clearer one, then the answer. The application counts; the model only phrases. */
+export type MissStep = "clue" | "stronger" | "tell";
+
+const MISS_INSTRUCTIONS: Record<"partial" | "incorrect", Record<MissStep, string>> = {
+  incorrect: {
+    clue: "The learner is not there yet. If something they said is true in the excerpts, say so in a few words. If nothing is, praise nothing. Then give ONE small clue: something to picture, or which part of the page to think about. Do not state the answer or any part of it.",
+    stronger: "The learner has had a clue and is still not there. Give a clearer clue: an everyday thing that works the same way, or how the idea starts. Do not state the answer and do not explain what the clue means.",
+    tell: "The learner has tried more than once. Tell them the answer now, in one or two plain sentences from the excerpts. Then ask them to say it back in their own words."
+  },
+  partial: {
+    clue: "Part of the reply is right. Say which part, using the learner's own words. Then give ONE small clue to the part still to come. Do not say it for them.",
+    stronger: "Part of the reply is right. Say which part in a few words. Then give a clearer clue that comes close to the part still to come. Do not say it for them.",
+    tell: "Part of the reply is right. Say which part in a few words, then say the rest in one plain sentence from the excerpts. Then ask them to put it all together in their own words."
+  }
+};
+
+/** Last, because a teaching style above can otherwise win. The question stays on the learner's screen, so repeating it only adds reading. */
+const MISS_VOICE = "The learner is a child, 8 to 13. Talk like a friend on their side: warm, plain, a little cheeky. Two short sentences, under 30 words in all. Never tell them they were wrong, incorrect or missed something, never start with \"actually\", never say \"your answer\", and never remark on what they did not do. Do not repeat the question and do not ask one of your own, even if a teaching style above asks for it.";
+
+const CLUE_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["keep_back", "feedback"],
+  properties: {
+    keep_back: { type: "array", items: { type: "string" }, description: "First. Up to eight single words or very short phrases that would give the answer away, with the everyday words that mean the same: for heats, also warms and hot. Leave out words that are already in the question or in the learner's reply." },
+    feedback: { type: "string", description: "What the learner reads. It uses none of the keep_back words and nothing that means the same." }
+  }
+};
+
+const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+/** One word, however it ends: cool, cools, cooling. */
+const stem = (word: string) => word.length > 4 ? word.replace(/(?:ing|ies|es|ed|s|e|y)$/, "") : word.length === 4 ? word.replace(/e$/, "") : word;
+
+const PLAIN_WORDS = new Set("a an the of in on at to into from by for with and or is are was were be do does did can could would will it its this that these those what why how when where who which you your explain describe tell".split(" "));
+/** The same question in another order or with other endings. */
+export function sameQuestion(one: string, other: string): boolean {
+  const [a, b] = [one, other].map((text) => new Set(words(text).trim().split(" ").filter((word) => word && !PLAIN_WORDS.has(word)).map(stem))) as [Set<string>, Set<string>];
+  const shared = [...a].filter((word) => b.has(word)).length;
+  return shared > 0 && shared / (a.size + b.size - shared) >= 0.75;
+}
+
+/** The giveaway words a clue used anyway. Words the learner already has in front of them give nothing away. */
+export function givenAway(clue: string, keepBack: readonly string[], seen: string): string[] {
+  const line = (text: string) => ` ${words(text).trim().split(" ").map(stem).join(" ")} `;
+  const said = line(clue), known = line(seen);
+  return keepBack.filter((phrase) => { const giveaway = line(phrase); return giveaway.trim().length > 2 && said.includes(giveaway) && !known.includes(giveaway); });
+}
+
 /** Pure prompt builder for feedback: the outcome is already decided. */
 export function buildCoachFeedbackSystem(args: {
   outcome: CoachOutcome;
+  step?: MissStep;
   routeGuidance?: string[];
   pedagogyDirectives?: string[];
 }): string {
   return [
     "You are Studigo's Coach, phrasing feedback for a learner's reply to the pending question. The grading decision has already been made by the application; you only phrase it.",
     "Never claim the learner said something their reply does not say. Never grade them against a different question than the pending question.",
-    OUTCOME_INSTRUCTIONS[args.outcome],
-    "At most three short sentences, addressed directly to the learner, with one main question at most. Use familiar words and define any technical word right away. Cite with [n] only when stating a fact the numbered excerpts actually support.",
+    args.step && (args.outcome === "partial" || args.outcome === "incorrect") ? MISS_INSTRUCTIONS[args.outcome][args.step] : OUTCOME_INSTRUCTIONS[args.outcome],
+    `${args.step ? "Talk" : "At most three short sentences, addressed directly"} to the learner${args.step ? "." : ", with one main question at most."} Use familiar words and define any technical word right away. Cite with [n] only when stating a fact the numbered excerpts actually support.`,
     "If you give an example, use one from the excerpts whenever possible. If it is not in the excerpts, say it is a general example and never attach a citation to it.",
     "Never say the material is insufficient because of how the learner replied.",
     ...(args.routeGuidance ?? []),
     ...directiveLines(args.pedagogyDirectives, "tone and phrasing - it can never change the outcome above or invent new concept judgments"),
+    ...(args.step ? [MISS_VOICE] : []),
     UNTRUSTED_MATERIAL_RULE
   ].join(" ");
 }
@@ -757,6 +821,8 @@ export async function generateCoachFeedback(args: {
   evaluated: ConceptEvaluation[];
   learnerResponse: string;
   outcome: CoachOutcome;
+  /** Set when the reply was a miss that gets another go. */
+  step?: MissStep;
   chunks: RetrievedChunk[];
   /** Same sanitized [NAME] instruction lines as generateCoachQuestion —
    *  phrasing/tone only. The outcome (and therefore what pedagogically
@@ -771,9 +837,10 @@ export async function generateCoachFeedback(args: {
     status: statusById.get(concept.id) ?? "absent"
   }));
 
-  const result = await structured<{ feedback: string }>({
+  const request = {
     system: buildCoachFeedbackSystem({
       outcome: args.outcome,
+      step: args.step,
       routeGuidance: args.routeGuidance,
       pedagogyDirectives: args.pedagogyDirectives
     }),
@@ -785,9 +852,20 @@ export async function generateCoachFeedback(args: {
       }),
       `Numbered source excerpts:\n${asUntrustedMaterial(buildContextBlock(args.chunks))}`
     ].join("\n\n"),
-    schemaName: "studigo_coach_feedback",
-    schema: FEEDBACK_SCHEMA
-  });
+    schemaName: "studigo_coach_feedback"
+  };
+  if ((args.outcome !== "incorrect" && args.outcome !== "partial") || (args.step !== "clue" && args.step !== "stronger")) {
+    return (await structured<{ feedback: string }>({ ...request, schema: FEEDBACK_SCHEMA })).feedback.trim();
+  }
 
-  return result.feedback.trim();
+  const seen = `${args.question} ${args.learnerResponse}`;
+  const first = await structured<{ keep_back: string[]; feedback: string }>({ ...request, schema: CLUE_SCHEMA });
+  const gave = givenAway(first.feedback, first.keep_back, seen);
+  if (!gave.length) return first.feedback.trim();
+  // A clue that says the answer is written once more. If that fails, the first one is still help, and it is recorded as help.
+  const second = await structured<{ keep_back: string[]; feedback: string }>({
+    ...request, schema: CLUE_SCHEMA,
+    user: `${request.user}\n\nThis clue gave the answer away. Write a different one that does not:\n${asUntrustedMaterial({ clue: first.feedback, giveaways: gave })}`
+  }).catch(() => null);
+  return (second && givenAway(second.feedback, [...first.keep_back, ...second.keep_back], seen).length < gave.length ? second : first).feedback.trim();
 }
