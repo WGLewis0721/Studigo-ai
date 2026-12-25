@@ -2,7 +2,7 @@
 
 import "./home.css";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AboutMe, Recall } from "@studigo/learning";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
 import { announceLeap, LEAP_EVENT } from "@/components/app-home";
@@ -39,7 +39,7 @@ function firstToday(now: Date): boolean {
 type Box = { left: number; top: number; width: number; height: number };
 
 /** The start of the game: him, one big key, and everywhere else you can go. */
-export function PlayHome({ play, hello = null, islands, newHref = "/app/new", closetHref, findsHref, grownUpsHref }: {
+export function PlayHome({ play, hello = null, islands, newHref = "/app/new", closetHref, findsHref, wall, grownUpsHref }: {
   play: HomePlay;
   /** Null when he is not remembering anything. */
   hello?: HomeHello | null;
@@ -48,6 +48,8 @@ export function PlayHome({ play, hello = null, islands, newHref = "/app/new", cl
   /** Places that are not open yet have no plate, so nothing on the island is a dead end. */
   closetHref?: string;
   findsHref?: string;
+  /** What stands in the alcoves. */
+  wall?: ReactNode;
   grownUpsHref?: string;
 }) {
   const stage = useRef<StageHandle>(null);
@@ -81,6 +83,7 @@ export function PlayHome({ play, hello = null, islands, newHref = "/app/new", cl
           <img src="/play/home-tall.webp" width={1024} height={1536} alt="" fetchPriority="high" draggable={false} />
         </picture>
         <span className="pPortal" aria-hidden="true" />
+        {wall}
         {findsHref && <Link className="pPlace" data-at="finds" href={findsHref} onClick={() => playSound("tap")}><span className="pName">Your finds</span></Link>}
         {closetHref && <Link className="pPlace" data-at="closet" href={closetHref} onClick={() => playSound("tap")}><span className="pName">Closet</span></Link>}
         <div className="pStand">

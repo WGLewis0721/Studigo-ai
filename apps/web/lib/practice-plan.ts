@@ -29,7 +29,7 @@ const after = (time: number, days: number): number => time + (days * 24 - 8) * H
 const WINS_TO_RETIRE = 2;
 
 /** A math question counts as the same one when only its numbers changed, so the student has to know how, not remember "5". */
-function sameQuestion(asked: AskedQuestion): string {
+export function sameQuestion(asked: Pick<AskedQuestion, "topicId" | "kind" | "prompt">): string {
   const ask = readMathAsk(asked.prompt);
   return JSON.stringify(ask ? [asked.topicId, "math", mathShape(ask.math)] : [asked.topicId, asked.kind, asked.prompt]);
 }

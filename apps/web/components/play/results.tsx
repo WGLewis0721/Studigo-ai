@@ -2,6 +2,7 @@
 
 import "./results.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { FINDS } from "@/lib/finds";
 import { playSound } from "@/lib/play-sound";
 import { ofWords } from "@/lib/quiz-run";
 import { blockBeats, roundBeats, type Beat, type Block } from "@/lib/results";
@@ -40,7 +41,7 @@ const SHARDS = Array.from({ length: 34 }, (_, i) => {
 });
 const Shards = ({ many }: { many: boolean }) => <span className="pResShards" aria-hidden="true">{SHARDS.slice(0, many ? 34 : 16).map((style, i) => <i key={i} style={style} />)}</span>;
 
-const picture = (file: string) => <img src={`/play/results/${file}.webp`} width={96} height={96} alt="" decoding="async" draggable={false} />; // eslint-disable-line @next/next/no-img-element -- small, pre-sized art
+const picture = (file: string) => <img src={`/play/finds/${file}.webp`} width={96} height={96} alt="" decoding="async" draggable={false} />; // eslint-disable-line @next/next/no-img-element -- small, pre-sized art
 
 function told(block: Block, shown: boolean, now: boolean): { art: ReactNode; name: string; note: string } {
   switch (block.kind) {
@@ -48,6 +49,7 @@ function told(block: Block, shown: boolean, now: boolean): { art: ReactNode; nam
     case "beaten": return { art: picture("boomerang"), name: "Rematch won", note: block.count === 1 ? "It got you before" : `${block.count} that got you before` };
     case "back": return { art: picture("firefly"), name: "Got it back", note: block.title };
     case "richer": return { art: <ItemArt item={block.item} size="100%" />, name: block.item.finish === "prism" ? "It shines now" : "It glows now", note: block.title };
+    case "find": return { art: picture(block.id), name: FINDS[block.id].name, note: FINDS[block.id].why };
     case "gem": return { art: <ItemArt item={block.item} size="100%" />, name: "New gem", note: block.title };
     case "next": return {
       art: <><ItemArt item={block.item} size="100%" shadow={block.item.finish !== "glow"} />{block.half && <span className="pResHalf"><ItemArt item={block.item} size="100%" /></span>}</>,
@@ -86,9 +88,9 @@ export function Results({ title, heading, score, won, line, children }: {
   const second = useMemo(() => first >= round.length && won ? blockBeats(won) : null, [first, round, won]);
   const later = useBeats(second, skipped, (beat) => {
     if (beat.name !== "block") return;
-    const gem = won![beat.index]!.kind === "gem";
-    playSound(gem ? "gem" : "pop", gem ? 0 : beat.index);
-    if (gem) setNews("achievement");
+    const { kind } = won![beat.index]!, big = kind === "gem" || kind === "find";
+    playSound(big ? kind : "pop", big ? 0 : beat.index);
+    if (big) setNews("achievement");
     setWatch(root.current?.querySelectorAll(".pResBlock")[beat.index] ?? null);
   });
   const came = (name: Beat["name"], index = 0) => {

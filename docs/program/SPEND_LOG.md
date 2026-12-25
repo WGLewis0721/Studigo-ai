@@ -7,7 +7,7 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, first idea | Hollow-tree hideout at dusk | 268 credits | Not used |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds, first idea | Eight treasures, soft realistic style | 268 credits | Not used |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, wide | A floating island plaza at dusk: portal, wall with eight alcoves, tower | 268 credits | `apps/web/public/play/home-wide.webp` |
-| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds | Eight chunky treasures on a sheet | 268 credits | Finds screen, on `feat/play-closet` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds | Eight chunky treasures on a sheet | 268 credits | `apps/web/public/play/finds/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Home, tall | The same place for a phone | 510 credits | `apps/web/public/play/home-tall.webp` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Class islands | Eight small islands, one landmark each | 510 credits | `apps/web/public/play/islands/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Topic pads | Six stone pads: asleep, awake, won, kept, slipped, gate | 510 credits | `apps/web/public/play/pads/` |
@@ -21,7 +21,8 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Tuning what Coach says after a miss, and trying the talk screen | About 400 short replies to made-up wrong answers on two short made-up pages, and three short chats | Not shown per call on this route | none |
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini` | Measuring whether Coach takes a joke for a wrong answer. Two changes were tried and neither was kept | About 800 short replies to made-up jokes and wrong guesses on three short made-up pages | Not shown per call on this route | none |
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Comparing how quiz questions explain themselves, before and after a change, and one whole practice test | 76 sets of five questions on short made-up pages, eight tests of six or ten on a local test class, and 16 local test pages filed again | Not shown per call on this route | none |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds, the alcove | One carved stone alcove with a teal gem and a warm light | 190 credits | `apps/web/public/play/finds/alcove.webp` |
 
 ## Running total
 
-4,452 ElevenLabs credits.
+4,642 ElevenLabs credits.

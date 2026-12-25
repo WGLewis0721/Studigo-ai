@@ -28,7 +28,7 @@ export function fromGradedAttempt(row: GradedAttempt): LearningEvent {
 
 const PAGE = 1000;
 /** Reads every row. A history cut short would quietly take credit away from the student. */
-async function readAll<T>(read: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+export async function readAll<T>(read: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (;;) {
     const { data, error } = await read(rows.length, rows.length + PAGE - 1);
@@ -65,11 +65,11 @@ export async function loadLearnerHistory({ supabase, userId, roomId, topicId }: 
   return history;
 }
 
-/** When the student was last in each topic's lesson. Reading it again right before a quiz is a reminder, not memory. */
-export async function loadLessonTimes(service: SupabaseClient, userId: string, roomId: string): Promise<Map<string, string[]>> {
+/** When the student was last in each topic's lesson, in one room or in all of them. Reading it again right before a quiz is a reminder, not memory. */
+export async function loadLessonTimes(service: SupabaseClient, userId: string, roomId?: string): Promise<Map<string, string[]>> {
   const rows = await readAll<{ created_at: string; lesson: string | null; asked: string | null }>((from, to) =>
     service.from("learn_mission_receipts").select("created_at, lesson:snapshot->mission->>topic_id, asked:fingerprint->>topic")
-      .eq("owner_id", userId).eq("room_id", roomId).order("created_at").order("request_id").range(from, to));
+      .match({ owner_id: userId, ...(roomId ? { room_id: roomId } : {}) }).order("created_at").order("request_id").range(from, to));
   const times = new Map<string, string[]>();
   for (const row of rows) {
     const topicId = row.lesson ?? row.asked;
