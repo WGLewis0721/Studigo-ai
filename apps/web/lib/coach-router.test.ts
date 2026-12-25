@@ -858,3 +858,44 @@ test("regression: partial source loss halts grading entirely (never grade agains
   assert.equal(log.outcome, "control");
   assert.equal(log.stateAfter, "idle");
 });
+
+// A student's own question, with nothing pending.
+const rainTopics = [
+  { id: "topic-evaporation", title: "Evaporation", objective: null, key_terms: [], priority: 9, order_index: 0, active: true },
+  { id: "topic-condensation", title: "Condensation", objective: null, key_terms: [], priority: 1, order_index: 1, active: true }
+] as unknown as Topic[];
+const askOwn = async (question: string, chunks: RetrievedChunk[], answer?: { text: string; grounded: boolean }) => {
+  const written: unknown[] = [];
+  let opened = 0;
+  const log = await drainCollectingDone(runCoachTurn({
+    supabase: fakeSupabase({ loadResult: { data: { coach_state: { version: 1, kind: "idle" } }, error: null }, onUpdate: (payload: unknown) => { written.push(payload); } } as Parameters<typeof fakeSupabase>[0]),
+    roomId: "room-1", conversationId: "conv-1", question, topics: rainTopics,
+    deps: {
+      retrieveForRoom: async () => chunks,
+      answerFromRetrievedContext: async () => ({ text: answer!.text, grounded: answer!.grounded, citations: answer!.grounded ? [{ marker: 1, chunkId: chunks[0]!.id, documentId: "d", documentName: "Notes", pageNumber: 1, pageLabel: "page", sourceType: null }] : [] }),
+      generateCoachQuestion: async () => { opened += 1; return { question: "What does the Sun do?", expectedConcepts: [], sourceChunkIds: [chunks[0]?.id ?? "x"], sourceMarkers: [] }; }
+    }
+  }));
+  return { text: log.answer.text, grounded: log.answer.grounded, opened, written };
+};
+
+test("a student's own question is answered before Coach asks anything", async () => {
+  const said = await askOwn("Why do clouds form? I dont get it", [fakeChunk], { text: "Cold air turns vapor into tiny drops. That is condensation [1].", grounded: true });
+  assert.match(said.text, /^Cold air turns vapor into tiny drops\. That is condensation \[1\]\.\n\nWant to try one on Condensation\?$/);
+  assert.deepEqual([said.grounded, said.opened], [true, 0]);
+});
+
+test("a question the pages do not cover gets an honest no, never a guess", async () => {
+  const guessed = await askOwn("Who won the 1998 World Cup?", [fakeChunk], { text: "France won it.", grounded: false });
+  const empty = await askOwn("Who won the 1998 World Cup?", []);
+  for (const said of [guessed, empty]) {
+    assert.match(said.text, /I can't find that one in your pages, so I won't guess/);
+    assert.doesNotMatch(said.text, /France/);
+    assert.deepEqual([said.grounded, said.opened], [false, 0]);
+  }
+});
+
+test("with the switch off, the first message opens one of Coach's questions as before", async () => {
+  process.env.STUDIGO_COACH_ANSWERS = "0";
+  try { assert.equal((await askOwn("Why do clouds form?", [fakeChunk])).opened, 1); } finally { delete process.env.STUDIGO_COACH_ANSWERS; }
+});
