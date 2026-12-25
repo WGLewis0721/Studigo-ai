@@ -3366,7 +3366,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .modeHead .chatModes strong, .modeHead .chatModes small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .modeHead .mhTitle { flex: 1 1 0; min-width: 0; }
   .modeHead .mhTitle h2, .modeHead .mhTitle p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .modeHead .mhChipRow { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; }
+  .modeHead .mhChipRow { flex: 1 0 max-content; min-width: 0; max-width: 40%; flex-wrap: nowrap; justify-content: flex-end; }
   .modeHead .coachTabs { flex: none; }
 }
 .modeHead .coachTabs, .mhChipBar .coachTabs { padding: 3px; flex: none; }
