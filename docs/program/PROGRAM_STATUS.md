@@ -105,7 +105,7 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- #317: a clue first after a miss. Off topic is no longer saved as a wrong answer, which also repairs a live fault.
+- #317: a clue first after a miss. It also repairs three live faults: after about ten turns Coach no longer heard the latest messages, "another one" could repeat the same question, and something off topic was saved as a wrong answer.
 - #316: asking Studigo as a talk with him, stacked on #307.
 - #307: his 3D face and body. Visual acceptance is the bar.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
