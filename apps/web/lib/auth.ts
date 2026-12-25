@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createClient } from "@supabase/supabase-js";
-import { headers } from "next/headers";
-import { readBearer } from "./bearer-auth";
 import { serverLocalSession } from './local-beta-context';
 import { isSignedInAccount } from "./account-kind";
 
@@ -27,23 +24,8 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
-/** For route handlers, which answer with 401 rather than a redirect. */
+/** For route handlers, which answer with 401 rather than a redirect. A token in the request decides who is asking, before any cookie. */
 export async function requireApiUser() {
-  const bearer = readBearer((await headers()).get("authorization"));
-  if (bearer.kind !== "absent") {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) throw new Error("Supabase is not configured");
-    const supabase = createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-      global: { headers: bearer.kind === "bearer" ? { Authorization: "Bearer " + bearer.token } : {} }
-    });
-    // A malformed or forged bearer cannot fall back to a logged-in cookie.
-    const found = bearer.kind === "bearer" ? (await supabase.auth.getUser(bearer.token)).data.user : null;
-    const user = isSignedInAccount(found) ? found : null;
-    return user ? { supabase, user, unauthorized: null } as const
-      : { supabase, user: null, unauthorized: Response.json({ error: "Unauthorized" }, { status: 401 }) } as const;
-  }
   const supabase = await createServerSupabaseClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user || !isSignedInAccount(data.user)) {

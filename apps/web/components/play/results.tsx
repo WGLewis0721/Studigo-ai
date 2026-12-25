@@ -2,27 +2,14 @@
 
 import "./results.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { partItem, partWords } from "@/lib/closet";
-import { FINDS } from "@/lib/finds";
+import { partItem } from "@/lib/closet";
 import { playSound } from "@/lib/play-sound";
 import { ofWords } from "@/lib/quiz-run";
-import { blockBeats, roundBeats, type Beat, type Block } from "@/lib/results";
+import { blockBeats, blockWords, roundBeats, type Beat, type Block } from "@/lib/results";
+import { useBeats } from "@/lib/use-beats";
 import { ItemArt } from "./item-art";
 import { Says } from "./kit";
 import { PlayStudigo } from "./studigo";
-
-/** Plays a list of beats on its own clock, or all of them at once. Returns how many have happened. */
-function useBeats(beats: Beat[] | null, now: boolean, onBeat: (beat: Beat) => void): number {
-  const [passed, setPassed] = useState(0), hear = useRef(onBeat);
-  useEffect(() => { hear.current = onBeat; });
-  useEffect(() => {
-    if (!beats) return;
-    if (now) { setPassed(beats.length); return; }
-    const timers = beats.map((beat, index) => window.setTimeout(() => { setPassed(index + 1); hear.current(beat); }, beat.at));
-    return () => timers.forEach(window.clearTimeout);
-  }, [beats, now]);
-  return passed;
-}
 
 /** A number that runs up to where it is, with a tick for each one. */
 function Climb({ from, to, run, now }: { from: number; to: number; run: boolean; now: boolean }) {
@@ -44,19 +31,15 @@ const Shards = ({ many }: { many: boolean }) => <span className="pResShards" ari
 
 const picture = (file: string) => <img src={`/play/finds/${file}.webp`} width={96} height={96} alt="" decoding="async" draggable={false} />; // eslint-disable-line @next/next/no-img-element -- small, pre-sized art
 
-function told(block: Block, shown: boolean, now: boolean): { art: ReactNode; name: string; note: string } {
+function artOf(block: Block, shown: boolean, now: boolean): ReactNode {
   switch (block.kind) {
-    case "alone": return { art: <Climb from={block.from} to={block.to} run={shown} now={now} />, name: "Right by yourself", note: "So far in this class" };
-    case "beaten": return { art: picture("boomerang"), name: "Rematch won", note: block.count === 1 ? "It got you before" : `${block.count} that got you before` };
-    case "back": return { art: picture("firefly"), name: "Got it back", note: block.title };
-    case "richer": return { art: <ItemArt item={block.item} size="100%" />, name: block.item.finish === "prism" ? "It shines now" : "It glows now", note: block.title };
-    case "closet": return { art: <ItemArt item={partItem(block.part)} size="100%" />, ...partWords(block.part) };
-    case "find": return { art: picture(block.id), name: FINDS[block.id].name, note: FINDS[block.id].why };
-    case "gem": return { art: <ItemArt item={block.item} size="100%" />, name: "New gem", note: block.title };
-    case "next": return {
-      art: <><ItemArt item={block.item} size="100%" shadow={block.item.finish !== "glow"} />{block.half && <span className="pResHalf"><ItemArt item={block.item} size="100%" /></span>}</>,
-      name: block.name, note: block.how
-    };
+    case "alone": return <Climb from={block.from} to={block.to} run={shown} now={now} />;
+    case "beaten": return picture("boomerang");
+    case "back": return picture("firefly");
+    case "closet": return <ItemArt item={partItem(block.part)} size="100%" />;
+    case "find": return picture(block.id);
+    case "next": return <><ItemArt item={block.item} size="100%" shadow={block.item.finish !== "glow"} />{block.half && <span className="pResHalf"><ItemArt item={block.item} size="100%" /></span>}</>;
+    default: return <ItemArt item={block.item} size="100%" />;
   }
 }
 
@@ -142,10 +125,10 @@ export function Results({ title, heading, score, won, line, children }: {
 
       <div className="pResSlot" data-wait={!won || undefined}><ul className="pResBlocks" aria-label="What you won">
         {won?.map((block, index) => {
-          const shown = Boolean(came("block", index)), { art, name, note } = told(block, shown, skipped);
+          const shown = Boolean(came("block", index)), { name, note } = blockWords(block);
           return (
             <li key={index} className="pResBlock" data-kind={block.kind} data-in={shown || undefined}>
-              <i className="pResArt">{art}</i>
+              <i className="pResArt">{artOf(block, shown, skipped)}</i>
               <span><b>{name}</b><small>{note}</small></span>
             </li>
           );

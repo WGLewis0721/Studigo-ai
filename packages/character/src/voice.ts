@@ -122,13 +122,13 @@ export class VoicePlayer {
 }
 
 /** A `Speaker` for browsers. Make it after the student has asked for sound, because browsers block it before that. */
-export function webSpeaker(context: AudioContext, volume = 0.9): Speaker {
+export function webSpeaker(context: AudioContext, volume = 0.9, read = (url: string) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r.arrayBuffer(); })): Speaker {
   const clips = new Map<string, Promise<AudioBuffer>>(), out = context.createGain();
   out.gain.value = volume; out.connect(context.destination);
   const load = (url: string) => {
     let clip = clips.get(url);
     if (!clip) {
-      clip = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r.arrayBuffer(); }).then((b) => context.decodeAudioData(b));
+      clip = read(url).then((b) => context.decodeAudioData(b));
       clip.catch(() => clips.delete(url));
       clips.set(url, clip);
     }

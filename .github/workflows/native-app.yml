@@ -1,0 +1,142 @@
+# The iPhone and iPad app: checked, played as a web page against the real server on a throwaway local Supabase, and then
+# built for real and played on an iPhone and an iPad simulator. Synthetic files and seeded test students only.
+# It holds no secrets, signs nothing for the App Store and never reaches production.
+name: iPhone and iPad app
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "apps/web/app/api/v1/**"
+      - "apps/web/lib/class-store.ts"
+      - "apps/web/lib/home-store.ts"
+      - "apps/web/lib/auth.ts"
+      - "apps/web/lib/supabase/**"
+      - "apps/web/components/companion/live.ts"
+      - "packages/character/**"
+      - "packages/documents/src/phone.ts"
+      - "packages/documents/src/upload-rules.ts"
+      - "scripts/program/native-app-evidence.mjs"
+      - ".github/workflows/native-app.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STUDIGO_MIN_SIMILARITY: "0.2"
+      EVIDENCE_DIR: artifacts/native-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/program-stack
+      - name: Install the app's own packages, check its types and run its tests
+        working-directory: apps/mobile
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+      - name: Start the model stand-in with written answers and no language model
+        env:
+          STANDIN_SCRIPT: fixtures/math/scripted-practice.json
+        run: node scripts/program/model-standin.mjs > /tmp/standin.log 2>&1 &
+      - name: Build the website and the app
+        env:
+          OPENAI_API_KEY: local-stand-in
+          OPENAI_BASE_URL: http://127.0.0.1:4010/v1
+        run: |
+          pnpm --filter @studigo/web build
+          (cd apps/web && STUDIGO_LEARNER_PROFILE=1 STUDIGO_GROWN_UPS=1 STUDIGO_PLAY_FIRST=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:3001/login" && break; sleep 1; done
+          cd apps/mobile
+          EXPO_PUBLIC_API_URL="" EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:8099/sb EXPO_PUBLIC_SUPABASE_ANON_KEY="$(sed -n 's/^NEXT_PUBLIC_SUPABASE_ANON_KEY=//p' ../web/.env.local)" EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT=1 npx expo export --platform web
+          mkdir -p ../../artifacts/native-app
+          RECORD=../../artifacts/native-app/record.json node scripts/stand.mjs > /tmp/stand.log 2>&1 &
+      - name: Play it
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          APP_URL: http://127.0.0.1:8099
+        run: node scripts/program/native-app-evidence.mjs
+      - name: Logs
+        if: failure()
+        run: tail -n 60 /tmp/after.log /tmp/standin.log /tmp/stand.log || true
+      - name: Keep the evidence even when a check fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-app-evidence
+          path: artifacts/native-app
+          if-no-files-found: warn
+          retention-days: 30
+
+  simulators:
+    needs: walk
+    runs-on: macos-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/mobile
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "180000"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: native-app-evidence
+          path: artifacts/native-app
+      - name: Build the app for the simulator
+        env:
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:8099
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:8099/sb
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: written-down-answers
+          EXPO_PUBLIC_STUDIGO_COMPANION_PATIENT: "1"
+        run: |
+          xcodebuild -version
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --no-install
+          (cd ios && pod install > /tmp/pods.log 2>&1) || { tail -60 /tmp/pods.log; exit 1; }
+          set -o pipefail
+          xcodebuild -workspace ios/Studigo.xcworkspace -scheme Studigo -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES > /tmp/xcode.log 2>&1 || { grep -nE "error:|fatal|FAILED" /tmp/xcode.log | head -40; tail -40 /tmp/xcode.log; exit 1; }
+          du -sh ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+      - name: Get Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Play it on an iPhone and an iPad
+        run: |
+          evidence="$GITHUB_WORKSPACE/artifacts/native-app"; out="$GITHUB_WORKSPACE/artifacts/simulators"; mkdir -p "$out"
+          RECORD="$evidence/record.json" node scripts/stand.mjs replay > "$out/stand.log" 2>&1 &
+          xcrun simctl list devicetypes runtimes | grep -E "iPhone|iPad|iOS" | tail -40
+          failed=0
+          for device in phone ipad; do
+            if [ $device = phone ]; then kind=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPhone-[0-9]+$" | tail -1); else kind=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.iPad-Air-11-inch-M[0-9]+$" | tail -1); fi
+            [ -n "$kind" ] || kind=$(xcrun simctl list devicetypes | grep -oE "com.apple.CoreSimulator.SimDeviceType.$([ $device = phone ] && echo iPhone || echo iPad)-[A-Za-z0-9-]+" | tail -1)
+            id=$(xcrun simctl create "studigo-$device" "$kind"); echo "$device is $kind"
+            xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
+            xcrun simctl install "$id" ios/build/Build/Products/Release-iphonesimulator/Studigo.app
+            curl -fs -X POST http://127.0.0.1:8099/__reset
+            node scripts/flow.mjs "$evidence/flow.json" $device > "$out/$device.yaml"
+            (cd "$out" && maestro --device "$id" test "$device.yaml" --debug-output "$out/debug-$device" --flatten-debug-output) || failed=1
+            xcrun simctl io "$id" screenshot "$out/$device-last.png" || true
+            xcrun simctl spawn "$id" log show --last 6m --predicate 'process == "Studigo"' --style compact 2>/dev/null | grep -iE "error|fatal|exception|studigo is a drawing" | tail -40 > "$out/$device.log" || true
+            xcrun simctl shutdown "$id"
+          done
+          exit $failed
+      - name: Keep the pictures even when a step fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-app-simulators
+          path: artifacts/simulators
+          if-no-files-found: warn
+          retention-days: 30

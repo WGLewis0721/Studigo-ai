@@ -2,7 +2,8 @@
 // next, and when each part of the results appears. No React and no clock in here.
 
 import type { FindId } from "@studigo/learning";
-import { newest, type ClosetCounts, type Opened } from "./closet";
+import { newest, partWords, type ClosetCounts, type Opened } from "./closet";
+import { FINDS } from "./finds";
 import { gemOf } from "./gems";
 import type { Topic } from "./rooms";
 import type { Item } from "./skins";
@@ -84,6 +85,20 @@ export function nextPrize({ topics }: Proof, topicIds: readonly string[]): NextP
   if (plain) return { item: { ...plain.gem, finish: "glow" }, half: false, name: "Make it glow", how: "On another day" };
   const ahead = topics.find((topic) => !topic.has);
   return ahead ? { item: ahead.gem, half: false, name: "Next gem", how: ahead.title } : null;
+}
+
+/** What stands beside a block's picture. */
+export function blockWords(block: Block): { name: string; note: string } {
+  switch (block.kind) {
+    case "alone": return { name: "Right by yourself", note: "So far in this class" };
+    case "beaten": return { name: "Rematch won", note: block.count === 1 ? "It got you before" : `${block.count} that got you before` };
+    case "back": return { name: "Got it back", note: block.title };
+    case "richer": return { name: block.item.finish === "prism" ? "It shines now" : "It glows now", note: block.title };
+    case "closet": return partWords(block.part);
+    case "find": return { name: FINDS[block.id].name, note: FINDS[block.id].why };
+    case "gem": return { name: "New gem", note: block.title };
+    case "next": return { name: block.name, note: block.how };
+  }
 }
 
 export type Beat = { name: "plate" | "cloth" | "count" | "score" | "block" | "keys"; index: number; at: number };
