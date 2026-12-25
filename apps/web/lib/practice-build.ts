@@ -6,7 +6,7 @@ import { topicForProblem, type MaterialReader } from "./math-material";
 import { answerable, mathQuestion, modelMathVerdict, practiceLike, problemAsked, type MathQuestion } from "./math-practice";
 import { dueComebacks, interleave, planPractice, type AskedQuestion, type Comeback } from "./practice-plan";
 import type { ComebackNote } from "./practice-comeback";
-import { buildPracticeQuestionSet, type GenerateQuizQuestionsFn } from "./recommendation-engine";
+import { buildPracticeQuestionSet, dedupeQuestions, type GenerateQuizQuestionsFn } from "./recommendation-engine";
 import { markersToCitations } from "./retrieval";
 import type { Topic } from "./rooms";
 import type { PracticeEvidence } from "./study-planning";
@@ -82,9 +82,44 @@ const mathRow = (question: MathQuestion, topicId: string, citations: Citation[],
 export type QuestionWriter = {
   /** Does this topic have printed math the engine can work with? */
   hasMath(topic: Topic): boolean;
-  /** `count` new questions for a topic, or a clear error. `kinds` null means any mix. `already` is what this set asks so far. */
-  write(args: { topic: Topic; count: number; kinds: QuestionKind[] | null; needsSource?: boolean; already?: QuestionRow[] }): Promise<QuestionRow[]>;
+  /** `count` new questions for a topic, or a clear error. `kinds` null means any mix. `already` is what this set asks so far. With `fewer`, a topic short of questions gives what it has. */
+  write(args: { topic: Topic; count: number; kinds: QuestionKind[] | null; needsSource?: boolean; already?: QuestionRow[]; fewer?: boolean }): Promise<QuestionRow[]>;
 };
+
+/**
+ * Every topic writes its share, two at a time to keep the pressure on the model low. When a topic comes up short, or has
+ * no pages at all, the topics that filled theirs make up the rest, so one thin topic does not cost the student the set.
+ * Fails only when no topic could write anything. Groups come back in the order of `shares`.
+ */
+export async function writeShares<Share extends { count: number }, Row>(
+  shares: Share[], write: (share: Share, already: Row[]) => Promise<Row[]>, first: Row[] = []
+): Promise<Row[][]> {
+  const written: Row[][] = shares.map(() => []);
+  let failure: unknown = null;
+  const round = async (counts: number[]) => {
+    const asked = counts.flatMap((count, at) => count > 0 ? [at] : []);
+    for (let from = 0; from < asked.length; from += 2) {
+      const already = [...first, ...written.flat()];
+      await Promise.all(asked.slice(from, from + 2).map(async (at) => {
+        try {
+          written[at]!.push(...(await write({ ...shares[at]!, count: counts[at]! }, already)).slice(0, counts[at]));
+        } catch (error) {
+          failure ??= error;
+        }
+      }));
+    }
+  };
+  await round(shares.map((share) => share.count));
+  const full = shares.flatMap((share, at) => written[at]!.length >= share.count ? [at] : []);
+  const short = shares.reduce((sum, share, at) => sum + share.count - written[at]!.length, 0);
+  if (short && full.length) {
+    const extra = shares.map(() => 0);
+    for (let turn = 0; turn < short; turn += 1) extra[full[turn % full.length]!]! += 1;
+    await round(extra);
+  }
+  if (!written.some((rows) => rows.length)) throw failure ?? new Error("Studigo couldn't build enough good questions. Try fewer questions or add more material.");
+  return written;
+}
 
 export async function questionWriter(args: {
   topics: Topic[];
@@ -111,7 +146,7 @@ export async function questionWriter(args: {
 
   return {
     hasMath: (topic) => byTopic.has(topic.id),
-    async write({ topic, count, kinds, needsSource, already = [] }) {
+    async write({ topic, count, kinds, needsSource, already = [], fewer = false }) {
       seen.push(...already.flatMap((row) => problemAsked(row.prompt)?.text ?? []));
       const mathKinds = MATH_KINDS.filter((kind) => !kinds || kinds.includes(kind));
       const canCalculate = byTopic.has(topic.id) && mathKinds.length > 0;
@@ -120,26 +155,29 @@ export async function questionWriter(args: {
       let failure: unknown = null;
       if (rows.length < count) {
         try {
-          rows.push(...await ideas(topic, count - rows.length, kinds, needsSource ?? false, already.map((row) => row.prompt)));
+          rows.push(...await ideas(topic, count - rows.length, kinds, needsSource ?? false, already));
         } catch (error) {
           failure = error;
         }
       }
       if (rows.length < count && canCalculate) rows.push(...calculations(topic, count - rows.length, mathKinds, "fill"));
-      if (rows.length >= count) return rows.slice(0, count);
+      if (rows.length >= count || (fewer && rows.length)) return rows.slice(0, count);
       if (failure) throw failure;
       throw new Error(`Studigo couldn't build enough good questions for “${topic.title}”. Try fewer questions or add more material.`);
     }
   };
 
-  async function ideas(topic: Topic, count: number, kinds: QuestionKind[] | null, needsSource: boolean, already: string[]): Promise<QuestionRow[]> {
+  async function ideas(topic: Topic, count: number, kinds: QuestionKind[] | null, needsSource: boolean, already: QuestionRow[]): Promise<QuestionRow[]> {
     const chunks = await args.retrieve(topic, count);
     if (!chunks.length) throw new Error(`Add supporting material for “${topic.title}” before quizzing it.`);
     const accept = (question: GeneratedQuestion): boolean =>
-      (!needsSource || question.sourceMarkers.length > 0) && !already.includes(question.prompt) && ["none", "agrees"].includes(modelMathVerdict(question, byTopic.has(topic.id)));
+      (!needsSource || question.sourceMarkers.length > 0) && dedupeQuestions([question], already.map((row) => row.prompt)).length > 0 && ["none", "agrees"].includes(modelMathVerdict(question, byTopic.has(topic.id)));
     const written = await buildPracticeQuestionSet({
       chunks, topicTitle: topic.title, objective: topic.objective ?? undefined, count, accept, allowRepeats: true,
-      priorPrompts: args.history.prompts.filter((entry) => entry.topicId === topic.id).slice(0, 40).reverse().map((entry) => entry.prompt),
+      priorPrompts: [
+        ...args.history.prompts.filter((entry) => entry.topicId === topic.id).slice(0, 40).reverse().map((entry) => entry.prompt),
+        ...already.filter((row) => row.topic_id === topic.id).map((row) => row.prompt)
+      ],
       ...(kinds ? { kinds } : {}), ...(topic.canonical?.loop ? { level: levelOf(topic.canonical.loop.chance) } : {}), ...(args.generate ? { generate: args.generate } : {})
     });
     return written.map((question) => ({
@@ -210,11 +248,9 @@ export async function buildSmartQuiz(args: {
   });
   const returning = plan.comebacks.map((comeback) => again.get(comeback.questionId)!);
   const already = returning.map(({ row }) => row);
-  const written: QuestionRow[][] = [];
-  // Two at a time keeps the pressure on the model low.
-  for (let at = 0; at < plan.fresh.length; at += 2) {
-    written.push(...await Promise.all(plan.fresh.slice(at, at + 2).map(({ topic, count }) => args.writer.write({ topic, count, kinds: args.kinds, already }))));
-  }
+  const written = plan.fresh.length
+    ? await writeShares(plan.fresh, ({ topic, count }, asked: QuestionRow[]) => args.writer.write({ topic, count, kinds: args.kinds, already: asked, fewer: true }), already)
+    : [];
   return interleave<SmartQuiz[number]>(
     takeTurns(written).map((row) => ({ row, comeback: null })),
     returning.map(({ row, note }) => ({ row, comeback: note }))
