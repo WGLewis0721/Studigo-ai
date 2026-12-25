@@ -74,7 +74,10 @@ function Rays({ size, bright }: { size: number; bright: boolean }) {
  * The end of a round, one thing at a time: the plate lands, the banner drops, the right answers are counted up,
  * and then what they won arrives block by block. One tap anywhere shows it all at once.
  */
-export function Results({ title, right, total, won, line, onDone, onAgain }: { title: string; right: number; total: number; /** Undefined while the server is still being asked what the round proved. */ won: Block[] | undefined; line: string; onDone: () => void; onAgain: () => void }) {
+export function Results({ title, right, total, together = false, won, line, children }: {
+  title: string; right: number; total: number; /** A lesson: it was done with him, so there is nothing to count. */ together?: boolean;
+  /** Undefined while the server is still being asked what the round proved. */ won: Block[] | undefined; line: string; /** The keys. */ children: ReactNode;
+}) {
   const { width, height, safe, wide, roomy, short } = useScreen(), words = useHim((him) => him.words), [skipped, setSkipped] = useState(false), [news, setNews] = useState<"setDone" | "achievement" | null>(null), tiles = useRef<(View | null)[]>([]);
   const round = useMemo(() => roundBeats(right), [right]), cheer = () => setNews((was) => was ?? "setDone");
   const first = useBeats(round, skipped, (beat) => {
@@ -95,9 +98,9 @@ export function Results({ title, right, total, won, line, onDone, onAgain }: { t
   };
   const done = came("keys"), gem = won?.some((block, i) => block.kind === "gem" && came("block", i)) ?? false, still = skipped ? undefined : true;
   const skip = () => { if (done || skipped) return; setSkipped(true); cheer(); play("won"); };
-  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (reduced) { setSkipped(true); play("won"); } }); AccessibilityInfo.announceForAccessibility(`${title.replace(/[.!?]+$/, "")}. ${ofWords(right, total)}.`); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once
+  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (reduced) { setSkipped(true); play("won"); } }); AccessibilityInfo.announceForAccessibility(`${title.replace(/[.!?]+$/, "")}. ${together ? "Done together" : ofWords(right, total)}.`); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once
 
-  const plate = Math.min(roomy ? 560 : 430, width * 0.94, height * (wide ? 0.52 : 0.45)), him = Math.max(short ? 120 : 150, Math.min(290, height * 0.22)), art = Math.max(44, Math.min(74, height * 0.062));
+  const plate = Math.min(roomy ? 560 : 430, width * 0.94, height * (wide ? 0.52 : 0.45)), him = Math.max(short ? 120 : 150, Math.min(290, height * 0.22)), art = Math.max(44, Math.min(74, height * 0.062)), bubble = Math.min(roomy ? 230 : 180, width * 0.36);
   const landing = SlideInUp.duration(420).easing(Easing.out(Easing.back(1.3))).reduceMotion(ReduceMotion.System);
   return (
     <Pressable accessible={false} onPress={skip} style={{ flex: 1 }}>
@@ -105,7 +108,7 @@ export function Results({ title, right, total, won, line, onDone, onAgain }: { t
         <View style={{ alignItems: "center", height: him, marginBottom: -plate * 0.12 }}>
           <View style={{ position: "absolute", left: "50%", top: him / 2 }}>{came("score") && <Rays size={Math.max(width, height) * 0.95} bright={gem} />}</View>
           <Studigo pose="celebrate" width={him * 1.7} height={him * 1.18} framing="cheer" news={news} style={{ marginTop: -him * 0.18 }} />
-          {came("score") && <Animated.View entering={still && ZoomIn.springify().damping(12)} style={{ position: "absolute", left: "70%", top: him * 0.06, width: Math.min(180, width * 0.36) }}><Says tail="none" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>{words ?? line}</Says></Animated.View>}
+          {came("score") && <Animated.View entering={still && ZoomIn.springify().damping(12)} style={{ position: "absolute", left: Math.min(him * 1.19, him * 0.85 + width / 2 - 24 - bubble), top: him * 0.06, width: bubble }}><Says tail="none" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>{words ?? line}</Says></Animated.View>}
         </View>
 
         <View style={{ width: plate, alignItems: "center" }}>
@@ -130,7 +133,7 @@ export function Results({ title, right, total, won, line, onDone, onAgain }: { t
                     {right > 0 || !came("score") ? <>
                       <Text maxFontSizeMultiplier={1} style={{ fontFamily: F.big, fontSize: plate * 0.23, lineHeight: plate * 0.25, letterSpacing: -2, color: C.cream, textShadowColor: "#1d0935", textShadowOffset: { width: 0, height: 4 }, textShadowRadius: 0.1 }}>{came("score") ? right : round.slice(0, first).filter((beat) => beat.name === "count").length}</Text>
                       <Text maxFontSizeMultiplier={1} style={{ fontFamily: F.big, fontSize: plate * 0.1, color: C.gold, textShadowColor: "#1d0935", textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0.1 }}>of {total}</Text>
-                    </> : <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: F.big, fontSize: plate * 0.085, lineHeight: plate * 0.095, color: C.cream, textAlign: "center" }}>Tried all {countWord(total)}</Text>}
+                    </> : <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: F.big, fontSize: plate * 0.085, lineHeight: plate * 0.095, color: C.cream, textAlign: "center" }}>{together ? "Done together" : `Tried all ${countWord(total)}`}</Text>}
                   </Animated.View>
                 </View>
               </Animated.View>
@@ -161,8 +164,7 @@ export function Results({ title, right, total, won, line, onDone, onAgain }: { t
 
         <View style={{ minHeight: 158, alignSelf: "stretch", alignItems: "center", gap: 14 }}>
           {done && <Animated.View entering={still && FadeInDown.duration(240)} style={{ alignSelf: "stretch", alignItems: "center", gap: 14 }}>
-            <Key size="big" slant label="Keep going" onPress={onDone} style={{ width: Math.min(plate * 0.84, width * 0.84) }} />
-            <Key size="small" tone="stone" label="Another five" onPress={onAgain} />
+            {children}
           </Animated.View>}
         </View>
       </ScrollView>

@@ -38,7 +38,7 @@ function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; lat
   }, [view, here.y, wonY]);
   useEffect(() => { if (wonY !== null) play("pop", 2); }, [wonY]);
 
-  const practice = (topic: string) => { setPicked(null); router.push({ pathname: "/class/[roomId]/quiz", params: { roomId, topic } }); };
+  const start = (what: "lesson" | "quiz", topic: string) => { setPicked(null); router.push({ pathname: `/class/[roomId]/${what}`, params: { roomId, topic } }); };
   const bag = () => router.push({ pathname: "/class/[roomId]/bag", params: { roomId } });
 
   return (
@@ -101,7 +101,9 @@ function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; lat
               <Title style={{ flex: 1 }}>{picked.title}</Title>
             </View>
             <Body>{padLine(picked.state)}</Body>
-            <Key slant wide label="Try it myself" onPress={() => practice(picked.id)} />
+            {(picked.state === "asleep" ? ["Show me how", "Try it myself"] : ["Try it myself", "Show me how"]).map((label, i) => (
+              <Key key={label} slant={!i} wide tone={i ? "gem" : "ember"} label={label} onPress={() => start(label === "Show me how" ? "lesson" : "quiz", picked.id)} />
+            ))}
           </Animated.View>
         )}
       </Sheet>

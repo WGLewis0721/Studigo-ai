@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { useSyncExternalStore } from "react";
 import type { AchievementEvent, LearningEvent } from "@studigo/character";
 import type { Framing } from "@/components/companion/live";
-import type { SoundName } from "@/lib/play-sound";
+import { carrySound, type SoundName } from "@/lib/play-sound";
 
 export type Place = { id: number; x: number; y: number; w: number; h: number; framing: Framing; touch: boolean };
 type Asked<T> = (T & { n: number }) | null;
@@ -50,3 +50,4 @@ export function play(name: SoundName, step = 0) {
   void BUMP[name]?.().catch(() => undefined);
   if (him.sound) change({ heard: { n: ++count, name, step } });
 }
+carrySound(play);

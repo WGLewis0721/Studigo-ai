@@ -24,7 +24,7 @@ async function addSamplePage(roomId: string): Promise<boolean> {
 
 /** The first minute: meet Studigo, and name a class in one answer. Its bag opens next. */
 export default function NewClass() {
-  const { first } = useLocalSearchParams<{ first?: string }>(), { width, height, safe, wide, short } = useScreen(), router = useRouter(), field = useRef<TextInput>(null);
+  const { first } = useLocalSearchParams<{ first?: string }>(), { width, height, safe, wide, short, roomy, grow } = useScreen(), router = useRouter(), field = useRef<TextInput>(null);
   const [asking, setAsking] = useState(!first), [answer, setAnswer] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null), chosen = pickedIdea(answer);
 
   async function make(fields: ClassFields, sample = false) {
@@ -41,19 +41,19 @@ export default function NewClass() {
   const alert = problem && <Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16, lineHeight: 22, color: asking ? "#8c2f0b" : C.cream, textAlign: "center" }}>{problem}</Text>;
 
   if (!asking) {
-    const art = wide ? { w: Math.max(width, height * 1.5), ratio: 1.5 } : { w: Math.max(width * 1.18, height * 0.46), ratio: 2 / 3 }, tall = short ? 180 : 220;
+    const art = wide ? { w: Math.max(width, height * 1.5), ratio: 1.5 } : { w: Math.max(width * 1.18, height * 0.46), ratio: 2 / 3 }, tall = short ? 180 : roomy ? Math.min(360, height * 0.3) : 220;
     return (
       <View style={{ flex: 1, backgroundColor: C.night, overflow: "hidden" }}>
         <Image source={wide ? ART.homeWide : ART.homeTall} style={{ position: "absolute", left: (width - art.w) / 2, top: wide ? (height - art.w / art.ratio) / 2 : 0, width: art.w, height: art.w / art.ratio }} contentFit="cover" />
         <LinearGradient colors={["rgba(31,17,71,0)", C.night]} style={{ position: "absolute", left: 0, right: 0, top: "42%", bottom: "14%" }} /><View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "14%", backgroundColor: C.night }} />
-        <View style={{ position: "absolute", right: 14, top: safe.top + 10 }}><SoundKey /></View>
         <View style={{ flex: 1, justifyContent: "flex-end", alignItems: "center", gap: 18, paddingHorizontal: 20, paddingBottom: safe.bottom + 18 }}>
           <Says>{busy ? LINES.making : LINES.meet}</Says>
           <Studigo pose="wave" width={tall * 1.3} height={tall} thinking={busy} news="sessionReturn" />
-          <Key size="big" slant sound="portal" disabled={busy} label={busy ? "Making your island" : "Show me"} note={`Sample: ${SAMPLE.subject}`} onPress={() => void make(sampleFields(), true)} style={{ width: Math.min(360, width * 0.86) }} />
+          <Key size="big" slant sound="portal" disabled={busy} label={busy ? "Making your island" : "Show me"} note={`Sample: ${SAMPLE.subject}`} onPress={() => void make(sampleFields(), true)} style={{ width: Math.min(360 * grow, width * 0.86) }} />
           <Key size="small" tone="stone" disabled={busy} label="I have my own stuff" onPress={() => { setProblem(null); setAsking(true); }} />
           {alert}
         </View>
+        <View style={{ position: "absolute", right: 14, top: safe.top + 10 }}><SoundKey /></View>
       </View>
     );
   }
@@ -66,8 +66,8 @@ export default function NewClass() {
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4, padding: 16, paddingBottom: safe.bottom + 20 }}>
         <Says>{busy ? LINES.making : first ? LINES.ask : LINES.askAgain}</Says>
-        <Studigo width={200} height={short ? 120 : 158} thinking={busy} style={{ marginTop: 8 }} />
-        <Tablet style={{ width: "100%", maxWidth: 480, gap: 14 }}>
+        <Studigo width={roomy ? 290 : 200} height={short ? 120 : roomy ? 230 : 158} thinking={busy} style={{ marginTop: 8 }} />
+        <Tablet style={{ width: "100%", maxWidth: 480 * grow, gap: 14 }}>
           <Title>What are you learning?</Title>
           <TextInput ref={field} accessibilityLabel="What are you learning?" value={answer} onChangeText={(text) => { setAnswer(text); setProblem(null); }} placeholder="Type your own" placeholderTextColor={C.soft} maxLength={200} autoCorrect={false} returnKeyType="done" editable={!busy}
             style={{ minHeight: 56, paddingHorizontal: 16, borderRadius: 16, borderWidth: 3, borderColor: C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.name, fontSize: 21, color: C.ink }} />

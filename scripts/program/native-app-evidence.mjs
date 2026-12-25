@@ -1,5 +1,5 @@
 // Plays the iPhone and iPad app the way a child would, drawn as a web page in Chromium: a grown-up signs in, a class
-// is named, its files go in, a round is played, and its gem is on the map. Then the website opens the same account and
+// is named, its files go in, a lesson is taken, a round is played, and its gem is on the map. Then the website opens the same account and
 // shows the same gem. The last round is written down, so the real app can be played on an iPhone and an iPad simulator.
 //
 // Needs: local Supabase with seeded students, the model stand-in with STANDIN_SCRIPT=fixtures/math/scripted-practice.json,
@@ -32,7 +32,9 @@ await studentRun({
       await page.waitForTimeout(900);
       const seen = await page.evaluate(() => {
         const things = [...document.querySelectorAll('[role=button], [role=radio], input, textarea')].map((node) => ({ node, box: node.getBoundingClientRect(), name: node.getAttribute('aria-label') ?? node.innerText }))
-          .filter(({ node, box }) => box.width && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && !node.closest('[aria-hidden=true]') && node.type !== 'file');
+          // a key further down a list is a scroll away, which is fine
+          .filter(({ node, box }) => { for (let around = node.parentElement; around; around = around.parentElement) if (/auto|scroll/.test(getComputedStyle(around).overflowY)) { const seen = around.getBoundingClientRect(), y = box.top + box.height / 2; if (y < seen.top || y > seen.bottom) return false; } return true; })
+          .filter(({ node, box, name }) => name !== 'Close' && box.width && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth && !node.closest('[aria-hidden=true]') && node.type !== 'file');
         const over = document.querySelector('[aria-modal=true], [role=dialog]');
         return {
           wide: document.documentElement.scrollWidth - innerWidth,
@@ -55,10 +57,10 @@ await studentRun({
     await page.getByLabel('Password').fill(secret);
     await key('Sign in').click();
   }
-  /** One round, every answer right. `note` writes the taps down for the simulators. */
-  async function round(note = false) {
+  /** One round, every answer right, from the key that starts it. `note` writes the taps down for the simulators. */
+  async function round(from, note = false) {
     const built = page.waitForResponse((response) => response.url().endsWith('/api/quiz') && response.request().method() === 'POST', { timeout: 120_000 });
-    await key('Try it myself').click();
+    await key(from).click();
     const { questions } = await (await built).json(), rows = await service(`quiz_questions?id=in.(${questions.map(({ id }) => id).join(',')})&select=id,kind,prompt,choices,correct_choice,expected_answer`);
     for (const [i, question] of questions.entries()) {
       const answer = rightFor(rows.find((row) => row.id === question.id)), typed = typeof answer === 'string';
@@ -110,7 +112,36 @@ await studentRun({
   await pad.click();
   await key('Try it myself').waitFor();
   await look('topic');
-  const asked = await round(), kept = await attempts(room.id);
+
+  // --- A lesson first: the page, one worked together, then a few questions about it ------------------------------
+  const worked = page.waitForResponse((response) => response.url().includes('/api/learn/math'), { timeout: 120_000 });
+  await key('Show me how').click();
+  const { math } = await (await worked).json();
+  await key('Show me one').waitFor({ timeout: 60_000 });
+  await look('lesson-page');
+  await key('Show me one').click();
+  await key('Go').click();
+  await look('lesson-watch');
+  for (let move = 1; move < math.watch.moves.length; move += 1) await key('Next').click();
+  await key('My turn').click();
+  for (const [at, move] of math.together.moves.entries()) {
+    if (!move.choices.length) { await key('Next').click(); continue; }
+    const lines = page.getByLabel('Which line comes next?').getByRole('button');
+    if (at === 0) { await lines.nth(move.choices.findIndex((choice) => choice.why !== null)).click(); await look('lesson-together'); }
+    await lines.nth(move.choices.findIndex((choice) => choice.why === null)).click();
+  }
+  await key('Next').click();
+  let questions = 0;
+  for (; questions < 20 && !await key('Win the gem').isVisible(); questions += 1) {
+    if (questions === 0) { await page.getByRole('radio').first().click(); await look('lesson-question'); await key('Check it').click(); await key('Next').waitFor(); await look('lesson-answer'); }
+    else { await key(/^(Hint|Show me)$/).click(); if (!await key('Next').isVisible()) await key('Show me').click(); }
+    await key('Next').click();
+    await Promise.race([key(/^(Hint|Show me)$/).waitFor({ timeout: 30_000 }), key('Win the gem').waitFor({ timeout: 30_000 })]);
+  }
+  await look('lesson-done');
+  const before = await attempts(room.id);
+  check('A lesson is help, so it is never counted as an answer', () => assert.deepEqual([questions > 2, before.length], [true, 0]));
+  const asked = await round('Win the gem'), kept = await attempts(room.id);
   check('Every answer is saved by the server', () => assert.equal(kept.filter((attempt) => attempt.is_correct).length, asked));
   await look('results');
   report.won = await page.getByLabel('What you won').innerText();
@@ -156,7 +187,11 @@ await studentRun({
   await signIn();
   await key('Algebra').click();
   await key(/^Adding fractions/).click();
-  await round(true);
+  await key('Show me how').click();
+  await page.getByRole('heading', { name: /^From / }).waitFor({ timeout: 60_000 });
+  await key('Back to the map').click();
+  await key(/^Adding fractions/).click();
+  await round('Try it myself', true);
   await key('Keep going').click();
   await key(/^Adding fractions/).waitFor();
   await key('Back to your islands').click();

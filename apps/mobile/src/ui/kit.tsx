@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import type { SoundName } from "@/lib/play-sound";
 import { play, setSound, useHim } from "~/studigo/him";
 import { ART } from "./art";
-import { C, F, SHADOW } from "./theme";
+import { C, F, SHADOW, useScreen } from "./theme";
 
 const fill = StyleSheet.absoluteFill;
 const TONES = { ember: [C.ember, C.emberLip], gem: [C.gem, C.gemLip], gold: [C.gold, C.goldLip], stone: [C.stone, C.stoneLip], off: ["#cdbfd6", "#9685a6"] } as const;
@@ -17,7 +17,7 @@ export function Key({ label, note, spoken, tone = "ember", size = "plain", slant
   label: string; note?: string; /** What a screen reader says, when the label is not enough. */ spoken?: string;
   tone?: Exclude<keyof typeof TONES, "off">; size?: keyof typeof SIZES; slant?: boolean; wide?: boolean; sound?: SoundName; disabled?: boolean; onPress: () => void; style?: StyleProp<ViewStyle>;
 }) {
-  const [face, lip] = TONES[disabled ? "off" : tone], { high, deep, text, side } = SIZES[size], lean = slant ? [{ skewX: "-9deg" }] : [];
+  const [face, lip] = TONES[disabled ? "off" : tone], { grow } = useScreen(), { deep, side, ...kind } = SIZES[size], high = kind.high * grow, text = kind.text * grow, lean = slant ? [{ skewX: "-9deg" }] : [];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={spoken ?? [label, note].filter(Boolean).join(". ")} accessibilityState={{ disabled }} disabled={disabled} onPress={() => { play(sound); onPress(); }}
       style={[{ minHeight: high, marginBottom: deep, alignSelf: wide ? "stretch" : "center" }, style]}>
@@ -32,7 +32,7 @@ export function Key({ label, note, spoken, tone = "ember", size = "plain", slant
             </View>
             <View style={{ flexGrow: 1, minHeight: high, justifyContent: "center", alignItems: "center", paddingHorizontal: side, paddingVertical: 6, transform: [{ translateY: down }] }}>
               <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.big, fontSize: text, lineHeight: text * 1.12, letterSpacing: -0.3, color: disabled ? "#57456d" : C.ink, textAlign: "center" }}>{label}</Text>
-              {note ? <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={{ fontFamily: F.firm, fontSize: 15, lineHeight: 19, color: C.ink, textAlign: "center" }}>{note}</Text> : null}
+              {note ? <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={{ fontFamily: F.firm, fontSize: 15 * grow, lineHeight: 19 * grow, color: C.ink, textAlign: "center" }}>{note}</Text> : null}
             </View>
           </>
         );
@@ -48,10 +48,11 @@ const ICONS = {
   loud: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11", hush: "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5m0-5-5 5"
 } as const;
 export function Round({ icon, label, onPress, sound = "tap" }: { icon: keyof typeof ICONS; label: string; onPress: () => void; sound?: SoundName }) {
+  const { grow } = useScreen(), size = 48 * grow;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={() => { play(sound); onPress(); }}
-      style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.night : "rgba(31,17,71,0.62)", borderWidth: 2, borderColor: "rgba(255,246,227,0.3)", transform: [{ scale: pressed ? 0.93 : 1 }] })}>
-      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={C.cream} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><Path d={ICONS[icon]} /></Svg>
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? C.night : "rgba(31,17,71,0.62)", borderWidth: 2, borderColor: "rgba(255,246,227,0.3)", transform: [{ scale: pressed ? 0.93 : 1 }] })}>
+      <Svg width={size / 2} height={size / 2} viewBox="0 0 24 24" fill="none" stroke={C.cream} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><Path d={ICONS[icon]} /></Svg>
     </Pressable>
   );
 }
@@ -62,14 +63,14 @@ export function SoundKey() {
 
 /** What he says. One short line, read out when it changes. `tail` is where it points: at him. */
 export function Says({ children, tail = "down", most = 300, style }: { children: ReactNode; tail?: "up" | "down" | "none"; most?: number; style?: StyleProp<ViewStyle> }) {
-  const point = tail !== "none" && (
+  const { grow } = useScreen(), point = tail !== "none" && (
     <Svg width={34} height={20} viewBox="0 0 34 20" style={[{ position: "absolute", left: "50%", marginLeft: -17 }, tail === "down" ? { bottom: -17 } : { top: -17, transform: [{ scaleY: -1 }] }]}>
       <Path d="M2 1.5 14 18 32 1.5" fill={C.cream} stroke={C.plum} strokeWidth={3} strokeLinejoin="round" /><Path d="M5 0h24v3H5z" fill={C.cream} />
     </Svg>
   );
   return (
-    <View style={[{ maxWidth: most, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 12, borderRadius: 20, borderWidth: 3, borderColor: C.plum, backgroundColor: C.cream, boxShadow: SHADOW }, style]}>
-      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.4} style={{ fontFamily: F.name, fontSize: 17, lineHeight: 22, color: C.ink, textAlign: "center" }}>{children}</Text>
+    <View style={[{ maxWidth: most * grow, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 12, borderRadius: 20, borderWidth: 3, borderColor: C.plum, backgroundColor: C.cream, boxShadow: SHADOW }, style]}>
+      <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.4} style={{ fontFamily: F.name, fontSize: 17 * grow, lineHeight: 22 * grow, color: C.ink, textAlign: "center" }}>{children}</Text>
       {point}
     </View>
   );
@@ -77,18 +78,29 @@ export function Says({ children, tail = "down", most = 300, style }: { children:
 
 /** A name on a plate, under an island or beside a pad. */
 export function Plate({ children, note, size = 15, lines = 2, style }: { children: ReactNode; note?: string; size?: number; lines?: number; style?: StyleProp<ViewStyle> }) {
+  const { grow } = useScreen();
   return (
     <View style={[{ alignSelf: "center", maxWidth: "100%", paddingHorizontal: 12, paddingTop: 5, paddingBottom: 6, borderRadius: 10, backgroundColor: C.plum, borderWidth: 2, borderColor: "rgba(255,246,227,0.22)", boxShadow: "0px 4px 10px -3px rgba(24,8,54,0.6)" }, style]}>
-      <Text maxFontSizeMultiplier={1.3} numberOfLines={lines} style={{ fontFamily: F.name, fontSize: size, lineHeight: size * 1.2, color: C.cream, textAlign: "center" }}>{children}</Text>
-      {note ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.firm, fontSize: 15, lineHeight: 19, color: "#e3d3f5", textAlign: "center" }}>{note}</Text> : null}
+      <Text maxFontSizeMultiplier={1.3} numberOfLines={lines} style={{ fontFamily: F.name, fontSize: size * grow, lineHeight: size * grow * 1.2, color: C.cream, textAlign: "center" }}>{children}</Text>
+      {note ? <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: F.firm, fontSize: 15 * grow, lineHeight: 19 * grow, color: "#e3d3f5", textAlign: "center" }}>{note}</Text> : null}
     </View>
   );
 }
 
+/** How far through, in words. Never a bar. */
+export const HowFar = ({ now, total }: { now: number; total: number }) => <Text accessibilityLabel={`Question ${now + 1} of ${total}`} style={{ fontFamily: F.big, fontSize: 21, color: C.cream }}>{now + 1} of {total}</Text>;
+
 /** The one surface for reading. */
 export const Tablet = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <View style={[{ padding: 20, borderRadius: 26, borderWidth: 3, borderColor: C.plum, backgroundColor: C.cream, boxShadow: SHADOW }, style]}>{children}</View>;
-export const Title = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[{ fontFamily: F.big, fontSize: 27, lineHeight: 30, letterSpacing: -0.5, color: C.ink }, style]}>{children}</Text>;
-export const Body = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[{ fontFamily: F.read, fontSize: 17, lineHeight: 25, color: C.ink }, style]}>{children}</Text>;
+/** `size` is what it is on a phone. An iPad's is bigger. */
+export function Title({ children, size = 27, color = C.ink, style }: { children: ReactNode; size?: number; color?: string; style?: StyleProp<TextStyle> }) {
+  const { grow } = useScreen();
+  return <Text accessibilityRole="header" style={[{ fontFamily: F.big, fontSize: size * grow, lineHeight: size * grow * 1.14, letterSpacing: -0.5, color }, style]}>{children}</Text>;
+}
+export function Body({ children, size = 17, color = C.ink, firm = false, style }: { children: ReactNode; size?: number; color?: string; firm?: boolean; style?: StyleProp<TextStyle> }) {
+  const { grow } = useScreen();
+  return <Text style={[{ fontFamily: firm ? F.firm : F.read, fontSize: size * grow, lineHeight: size * grow * 1.46, color }, style]}>{children}</Text>;
+}
 
 /** The sky behind a screen, darker at both ends so words on it can be read. */
 export function Sky({ dim = 0.6 }: { dim?: number }) {

@@ -17,6 +17,7 @@ const lines = [
   "- tapOn:\n    text: \"Not Now\"\n    optional: true",
   wait("Algebra"), settle, shot("2-home"),
   tap("Algebra"), wait("Adding fractions.*"), settle, shot("3-map"),
+  tap("Adding fractions.*"), wait("Show me how"), tap("Show me how"), wait("From .*"), settle, shot("4-lesson"), tap("Back to the map"),
   tap("Adding fractions.*"), wait("Try it myself"), shot("4-topic"), tap("Try it myself"),
   ...steps.flatMap((step, i) => [
     ...(step.type !== undefined ? [wait("Your answer"), tap("Your answer"), `- inputText: ${say(step.type)}`, ...(i === 0 ? [shot("5-typing")] : [])] : [wait(exact(step.name)), settle, ...(i === 0 ? [shot("5-question")] : []), tap(exact(step.name))]),

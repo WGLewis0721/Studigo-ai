@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, View, type StyleProp, type ViewStyle } from "react-native";
+import { AccessibilityInfo, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import type { LearningEvent } from "@studigo/character";
 import type { Framing } from "@/components/companion/live";
 import { STALLS } from "@/lib/companion-logic";
@@ -34,10 +34,11 @@ export function StudigoHost() {
     hush.current = setTimeout(() => change({ words: null }), 2600);
   }, []);
   return (
-    <View pointerEvents={place?.touch && live ? "auto" : "none"} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", left: at?.x ?? 0, top: at?.y ?? 0, width: at?.w ?? 200, height: at?.h ?? 200, opacity: place && live ? 1 : 0 }}>
-      <StudigoLive {...{ worn, thinking, working, sound, news, heard, reading, spoken, calm, onLive, onWords }} look={seen} shown={Boolean(place)} framing={at?.framing ?? "stage"}
-        dom={{ style: { flex: 1, backgroundColor: "transparent" }, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: "never", mediaPlaybackRequiresUserAction: false }} />
+    <View pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+      <View pointerEvents={place?.touch && live ? "auto" : "none"} style={{ position: "absolute", left: at?.x ?? 0, top: at?.y ?? 0, width: at?.w ?? 200, height: at?.h ?? 200, opacity: place && live ? 1 : 0 }}>
+        <StudigoLive {...{ worn, thinking, working, sound, news, heard, reading, spoken, calm, onLive, onWords }} look={seen} shown={Boolean(place)} framing={at?.framing ?? "stage"}
+          dom={{ style: { flex: 1, backgroundColor: "transparent" }, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: "never", mediaPlaybackRequiresUserAction: false }} />
+      </View>
     </View>
   );
 }

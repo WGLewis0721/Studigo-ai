@@ -36,6 +36,7 @@ export default function Layout() {
           <Stack.Screen name="grown-ups" />
           <Stack.Screen name="class/[roomId]/index" />
           <Stack.Screen name="class/[roomId]/quiz" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="class/[roomId]/lesson" />
           <Stack.Screen name="class/[roomId]/bag" />
         </Stack.Protected>
         <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>

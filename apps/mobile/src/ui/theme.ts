@@ -12,5 +12,6 @@ export const SHADOW = "0px 14px 22px -8px rgba(24, 8, 54, 0.6)";
 /** Sizes that every screen asks about. `wide` is an iPad or a phone on its side. */
 export function useScreen() {
   const { width, height } = useWindowDimensions(), safe = useSafeAreaInsets(), wide = width >= height;
-  return { width, height, safe, wide, roomy: Math.min(width, height) >= 700, short: height < 700 };
+  const roomy = Math.min(width, height) >= 700;
+  return { width, height, safe, wide, roomy, short: height < 700, /** Words, keys and cards are this much bigger on an iPad. */ grow: roomy ? 1.22 : 1 };
 }

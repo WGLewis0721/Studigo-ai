@@ -10,7 +10,7 @@ import { useWon } from "@/lib/use-won";
 import { useClass, type ClassFacts } from "~/lib/facts";
 import { play } from "~/studigo/him";
 import { Studigo } from "~/studigo/studigo";
-import { Body, Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
+import { Body, HowFar, Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
 import { Listen } from "~/ui/listen";
 import { Prompt } from "~/ui/math";
 import { Answer, Why } from "~/ui/question";
@@ -28,7 +28,7 @@ export default function Quiz() {
 }
 
 function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: string; facts: ClassFacts; reload: () => void }) {
-  const [topicIds] = useState(() => quizTopics(facts.topics, asked)), router = useRouter(), { safe, wide, roomy, short } = useScreen();
+  const [topicIds] = useState(() => quizTopics(facts.topics, asked)), router = useRouter(), { safe, wide, roomy, short, grow } = useScreen();
   const run = useQuizRun({ roomId, topicIds, companion: SILENT }), won = useWon(run, facts.proof, topicIds, reload);
   const { phase, question, result } = run, title = playTopicOr(facts, topicIds), right = result?.isCorrect ?? false, answering = phase === "answering", ready = Boolean(question && isAnswered(question, run.choice, run.written));
   const [leaving, setLeaving] = useState(false), [slow, setSlow] = useState(false), typing = useTyping(), summary = useMemo(() => summarize(run.answers), [run.answers]);
@@ -39,9 +39,24 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
   const leave = () => run.answers.length && phase !== "finished" ? setLeaving(true) : map();
   useEffect(() => { const back = BackHandler.addEventListener("hardwareBackPress", () => { leave(); return true; }); return () => back.remove(); });
 
-  if (phase === "finished") return <View style={{ flex: 1 }}><Sky dim={0.7} /><Results title={title} right={summary.right} total={summary.total} won={won} line={endLines(summary)[0]!} onDone={map} onAgain={run.again} /></View>;
+  if (phase === "finished") return <View style={{ flex: 1 }}><Sky dim={0.7} /><Results title={title} right={summary.right} total={summary.total} won={won} line={endLines(summary)[0]!}>
+    <Key size="big" slant label="Keep going" onPress={map} style={{ minWidth: 280 }} /><Key size="small" tone="stone" label="Another five" onPress={run.again} />
+  </Results></View>;
 
   const tall = short ? 110 : roomy ? 230 : 172, small = typing && !roomy;
+  // its place is kept, so nothing jumps when an answer is picked
+  const send = !result && (
+    <View style={{ minHeight: 84, paddingHorizontal: roomy ? 0 : 14, paddingTop: 4, paddingBottom: typing || roomy ? 8 : safe.bottom + 8, alignItems: "center" }}>
+      {ready && run.error && answering ? (
+        <View style={{ width: "100%", maxWidth: 520, gap: 10 }}><Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16, lineHeight: 21, color: C.cream, textAlign: "center" }}>{run.error}</Text><Key wide slant tone="gem" label="Try again" onPress={run.retry} /></View>
+      ) : ready && (
+        <View style={{ width: "100%", maxWidth: 520, flexDirection: "row", gap: 16 }}>
+          <Key tone="stone" label="Just a guess" spoken="Just a guess. Sends your answer and says you were guessing." disabled={!answering} onPress={() => run.send(1)} style={{ flex: 1 }} />
+          <Key slant label="I'm sure" spoken="I'm sure. Sends your answer and says you are confident." disabled={!answering} onPress={() => run.send(3)} style={{ flex: 1 }} />
+        </View>
+      )}
+    </View>
+  );
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky dim={0.5} />
@@ -60,7 +75,7 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
       ) : (
         <>
           <ScrollView key={question.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 14, paddingBottom: result ? safe.bottom + 14 : 10 }}>
-            <View style={{ width: "100%", maxWidth: wide ? 1080 : 620, flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: wide ? 28 : 0 }}>
+            <View style={{ width: "100%", maxWidth: wide ? 1080 : 620 * grow, flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", gap: wide ? 28 : 0 }}>
               <View style={{ flex: wide ? 1 : undefined }}>
                 {!small && (
                   <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: result ? "center" : "space-between", height: tall, marginBottom: -20, marginHorizontal: 6 }}>
@@ -72,28 +87,17 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
                     </View>}
                   </View>
                 )}
-                {!(result && !wide) && <Tablet><Prompt prompt={question.prompt} typed={run.written.trim()} size={question.prompt.length > 90 ? 20 : 24} /></Tablet>}
+                {!(result && !wide) && <Tablet><Prompt prompt={question.prompt} typed={run.written.trim()} size={(question.prompt.length > 90 ? 20 : 24) * grow} /></Tablet>}
                 {result && !wide && <Why question={question} result={result} said={run.written.trim()} onNext={run.next} />}
               </View>
               <View style={{ flex: wide ? 1 : undefined, paddingTop: wide ? 0 : 16, gap: 14 }}>
                 <Answer question={question} choice={run.choice} written={run.written} locked={!answering} correct={result ? result.correctChoice : undefined} onChoice={run.setChoice} onWritten={run.setWritten} onDone={() => { if (ready) run.send(3); else Keyboard.dismiss(); }} />
+                {roomy && send}
                 {result && wide && <Why question={question} result={result} said={run.written.trim()} onNext={run.next} />}
               </View>
             </View>
           </ScrollView>
-          {!result && (
-            // its place is kept, so nothing jumps when an answer is picked
-            <View style={{ minHeight: 84, paddingHorizontal: 14, paddingTop: 4, paddingBottom: typing ? 8 : safe.bottom + 8, alignItems: "center" }}>
-              {ready && run.error && answering ? (
-                <View style={{ width: "100%", maxWidth: 520, gap: 10 }}><Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16, lineHeight: 21, color: C.cream, textAlign: "center" }}>{run.error}</Text><Key wide slant tone="gem" label="Try again" onPress={run.retry} /></View>
-              ) : ready && (
-                <View style={{ width: "100%", maxWidth: 520, flexDirection: "row", gap: 16 }}>
-                  <Key tone="stone" label="Just a guess" spoken="Just a guess. Sends your answer and says you were guessing." disabled={!answering} onPress={() => run.send(1)} style={{ flex: 1 }} />
-                  <Key slant label="I'm sure" spoken="I'm sure. Sends your answer and says you are confident." disabled={!answering} onPress={() => run.send(3)} style={{ flex: 1 }} />
-                </View>
-              )}
-            </View>
-          )}
+          {!roomy && send}
         </>
       )}
 
@@ -105,8 +109,6 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
     </KeyboardAvoidingView>
   );
 }
-
-const HowFar = ({ now, total }: { now: number; total: number }) => <Text accessibilityLabel={`Question ${now + 1} of ${total}`} style={{ fontFamily: F.big, fontSize: 20, color: C.cream }}>{now + 1} of {total}</Text>;
 
 function useTyping() {
   const [on, setOn] = useState(false);

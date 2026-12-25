@@ -32,7 +32,7 @@ const photos = (picked: ImagePicker.ImagePickerResult): Picked[] => picked.cance
 });
 
 function Files({ roomId, documents, onChanged }: { roomId: string; documents: StudyDocument[]; onChanged: () => void }) {
-  const { safe, wide, short } = useScreen(), router = useRouter(), words = useHim((him) => him.words), { files, add, problem } = useBag({ roomId, documents, onChanged }), [trouble, setTrouble] = useState<string | null>(null);
+  const { safe, wide, short, roomy, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), { files, add, problem } = useBag({ roomId, documents, onChanged }), [trouble, setTrouble] = useState<string | null>(null);
   const stuck = files.some((file) => file.status === "stuck"), reading = files.some((file) => file.status === "reading"), ready = !reading && files.some((file) => file.status === "ready" || file.status === "partial"), said = trouble ?? problem;
 
   const take = async (pick: () => Promise<Picked[]>) => {
@@ -57,9 +57,9 @@ function Files({ roomId, documents, onChanged }: { roomId: string; documents: St
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", flexDirection: wide ? "row" : "column", gap: wide ? 36 : 6, padding: 16, paddingBottom: safe.bottom + 20 }}>
         <View style={{ alignItems: "center", gap: 14 }}>
           <Says>{words ?? bagLine(files)}</Says>
-          <Studigo pose={ready && !stuck ? "celebrate" : files.length ? "read" : "center"} width={short ? 170 : 230} height={short ? 130 : 178} thinking={reading} news={ready && !stuck ? "cardGood" : null} />
+          <Studigo pose={ready && !stuck ? "celebrate" : files.length ? "read" : "center"} width={short ? 170 : roomy ? 340 : 230} height={short ? 130 : roomy ? 265 : 178} thinking={reading} news={ready && !stuck ? "cardGood" : null} />
         </View>
-        <Tablet style={{ width: "100%", maxWidth: 460, flexShrink: 1, gap: 14 }}>
+        <Tablet style={{ width: "100%", maxWidth: 460 * grow, flexShrink: 1, gap: 14 }}>
           <Title>My stuff</Title>
           {ready ? <Key size="big" slant wide sound="portal" label="Go to my island" onPress={home} /> : <Key size="big" slant wide label="Take a picture" note="Of a page or your notes" onPress={() => void camera()} />}
           <View style={{ flexDirection: "row", gap: 10 }}>
@@ -73,7 +73,7 @@ function Files({ roomId, documents, onChanged }: { roomId: string; documents: St
               {files.map((file) => (
                 <View key={file.id} accessible accessibilityLabel={`${fileTitle(file.name)}. ${STATUS_WORD[file.status]}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <Mark status={file.status} />
-                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.firm, fontSize: 17, lineHeight: 22, color: C.ink }}>{fileTitle(file.name)}</Text>
+                  <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.firm, fontSize: 17 * grow, lineHeight: 22 * grow, color: C.ink }}>{fileTitle(file.name)}</Text>
                   <Text style={{ fontFamily: F.firm, fontSize: 15, color: C.soft }}>{STATUS_WORD[file.status]}</Text>
                 </View>
               ))}

@@ -10,7 +10,7 @@ const SITE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 /** The one step that needs a grown-up. After it, the game opens by itself every time. */
 export default function SignIn() {
-  const { safe, wide, short, roomy } = useScreen(), secret = useRef<TextInput>(null);
+  const { safe, wide, short, roomy, grow } = useScreen(), secret = useRef<TextInput>(null);
   const [doing, setDoing] = useState<Doing>("signIn"), [name, setName] = useState(""), [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const making = doing === "signUp";
@@ -42,7 +42,7 @@ export default function SignIn() {
           <Says>I need a grown-up for this one bit. Then it's all us.</Says>
           <Studigo pose="wave" width={short ? 190 : roomy ? 420 : 270} height={short ? 140 : roomy ? 330 : 210} touch={false} news="sessionReturn" />
         </View>
-        <Tablet style={{ width: "100%", maxWidth: 420, gap: 14 }}>
+        <Tablet style={{ width: "100%", maxWidth: 420 * grow, gap: 14 }}>
           <Title>{making ? "Make an account" : "Sign in"}</Title>
           {making && <Field label="Name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" returnKeyType="next" />}
           <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" keyboardType="email-address" returnKeyType="next" onSubmitEditing={() => secret.current?.focus()} />

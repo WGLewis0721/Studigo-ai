@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Text, View, type TextStyle } from "react-native";
 import { readMathAsk, type MathStep } from "@/lib/math-question";
 import { mathPieces, spokenMath } from "@/lib/math-view";
-import { C, F } from "./theme";
+import { C, F, useScreen } from "./theme";
 
 const Run = ({ text, style }: { text: string; style: TextStyle }) => <Text style={style}>{text.split(/([a-z])/i).map((part, i) => i % 2 ? <Text key={i} style={{ fontStyle: "italic" }}>{part}</Text> : <Fragment key={i}>{part}</Fragment>)}</Text>;
 
@@ -49,12 +49,15 @@ export function Prompt({ prompt, typed, size }: { prompt: string; typed: string;
   );
 }
 
-export const Steps = ({ steps }: { steps: MathStep[] }) => (
-  <View accessibilityLabel="How it works" style={{ gap: 4 }}>
-    {steps.map((step, i) => (
-      <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Text style={{ width: 78, fontFamily: F.firm, fontSize: 16, color: C.soft }}>{step.word}</Text><MathText source={step.math} size={22} />
-      </View>
-    ))}
-  </View>
-);
+export function Steps({ steps }: { steps: MathStep[] }) {
+  const { grow } = useScreen();
+  return (
+    <View accessibilityLabel="How it works" style={{ gap: 4 }}>
+      {steps.map((step, i) => (
+        <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Text style={{ width: 78 * grow, fontFamily: F.firm, fontSize: 16 * grow, color: C.soft }}>{step.word}</Text><MathText source={step.math} size={22 * grow} />
+        </View>
+      ))}
+    </View>
+  );
+}

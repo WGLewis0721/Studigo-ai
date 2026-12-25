@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { carryFiles } from "@/components/companion/files";
 import { startLive, type Framing, type Live } from "@/components/companion/live";
 import { readWorn } from "@/lib/closet";
-import { playSound, setSoundOn } from "@/lib/play-sound";
+import { makeSound, setSoundOn } from "@/lib/play-sound";
 import packed from "~/packed/character.json";
 import type { Him } from "./him";
 
@@ -53,7 +53,7 @@ export default function StudigoLive({ shown, framing, worn, thinking, working, s
   useEffect(() => { he?.motion(calm ? "calm" : "full"); }, [he, calm]);
   useEffect(() => { setSoundOn(sound); he?.sound(sound); }, [he, sound]);
   useEffect(() => { if (news) he?.event(news.event); }, [he, news?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each piece of news
-  useEffect(() => { if (heard) playSound(heard.name, heard.step); }, [heard?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each sound
+  useEffect(() => { if (heard) makeSound(heard.name, heard.step); }, [heard?.n]); // eslint-disable-line react-hooks/exhaustive-deps -- once for each sound
   useEffect(() => {
     if (!he || !reading) return;
     const reader = he.read(reading.text, reading.rate);
