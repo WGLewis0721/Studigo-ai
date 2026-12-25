@@ -183,7 +183,7 @@ jobs:
           failed=0
           (cd "$out" && maestro --device "$id" test "$device.yaml" --debug-output "$out/debug-$device" --flatten-debug-output) || failed=1
           xcrun simctl io "$id" screenshot "$out/$device-last.png" || true
-          xcrun simctl spawn "$id" log show --last 6m --predicate 'process == "Studigo"' --style compact 2>/dev/null | grep -iE "error|fatal|exception|studigo is a drawing" | tail -40 > "$out/$device.log" || true
+          xcrun simctl spawn "$id" log show --last 12m --predicate '(process == "Studigo" AND NOT subsystem == "com.apple.dt.xctest") OR process CONTAINS "WebKit"' --style compact 2>/dev/null | grep -iE "fatal|exception|crash|jetsam|didTerminate|terminated|context lost|studigo is a drawing|ReactNative" | cut -c1-400 | tail -200 > "$out/$device.log" || true
           exit $failed
       - name: Keep the pictures even when a step fails
         if: always()

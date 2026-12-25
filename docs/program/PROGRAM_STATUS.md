@@ -18,7 +18,7 @@ Everything below is on `main` and off in production unless it says otherwise. [F
 | E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk (#316), the practice test at the gate (#319), a math lesson he works with the student (#323), the wall of finds (#325) and his closet (#326) land on the animation branch and reach `main` with #307 |
 | E | Things to win, and the ledger the games will share | Gems, finds and the closet are worked out from saved answers and need no migration. The permanent ledger the games will read is held: #300 needs a production migration |
 | Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
-| F | The iPhone and iPad app: everything a child does on the website's game view, the parents' side, a study pack that opens with no internet, and deleting the account | #328, #329 and the account deletion PR, stacked on #307. Played end to end as a web page; simulators in the "iPhone and iPad app" workflow. Nothing is sold in it yet |
+| F | The iPhone and iPad app: everything a child does on the website's game view, the parents' side, a study pack that opens with no internet, and deleting the account | #330, stacked on #307 (it holds what #328 and #329 began). Played end to end as a web page; simulators in the "iPhone and iPad app" workflow. Nothing is sold in it yet |
 | D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
 
 ## Next slice
@@ -111,7 +111,7 @@ What that means for every slice:
 ## Open PRs from this run
 
 - #307: his 3D face and body, and the game view built on them: the talk, the practice test, the math lesson, the finds and the closet. Visual acceptance is the bar.
-- #328, #329 and the account deletion PR: the iPhone and iPad app, stacked on #307.
+- #330: the iPhone and iPad app, stacked on #307.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
 - #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices. Deleting an account does not end a paid renewal yet. That has to be added here before anyone can pay.
 - #304: a version bump that waits for the packages it must move with.
