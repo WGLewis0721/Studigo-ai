@@ -122,12 +122,17 @@ await studentRun({
   });
   check('It is never the problem printed on the page', () => assert.ok(![math.watch.start, math.together.start].some((start) => report.lesson.page.replace(/\s/g, '').includes(start.replace(/\s/g, '')))));
   await page.getByRole('button', { name: 'Show me one', exact: true }).click();
-  const board = page.locator('.pMathLines li:not(.pMathMove)'), slips = [];
+  const board = page.locator('.pMathLines li:not(.pMathMove, .pMathCheck)'), slips = [];
   await page.getByRole('button', { name: 'Go', exact: true }).click();
   await look('lesson-watch', { main: '.pLessonGo', fixed: true });
   for (let move = 1; move < math.watch.moves.length; move += 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
   const shown = await board.count();
   check('He shows every line, one tap at a time', () => assert.equal(shown, math.watch.moves.length + 1));
+  check('He puts the answer back into the first line, and it holds', () => {
+    if (!math.watch.check) return;
+    const [left, right] = math.watch.check.split('=').map((side) => Function(`return ${amount(side)}`)());
+    assert.ok(Math.abs(left - right) < 1e-9, math.watch.check);
+  });
   await page.getByRole('button', { name: 'My turn', exact: true }).click();
   for (const [at, move] of math.together.moves.entries()) {
     const options = page.locator('.pMathChoices .pQuizChoice');
