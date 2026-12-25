@@ -1,6 +1,7 @@
 // What a finished round proved, worked out from saved answers: what was won, what comes
 // next, and when each part of the results appears. No React and no clock in here.
 
+import type { FindId } from "@studigo/learning";
 import { gemOf } from "./gems";
 import type { Topic } from "./rooms";
 import type { Item } from "./skins";
@@ -8,12 +9,12 @@ import type { Item } from "./skins";
 /** What the saved answers say about one topic. `alone` only ever grows. */
 export type TopicProof = { id: string; title: string; gem: Item; alone: number; has: boolean; lost: boolean };
 /** A whole class at one moment. `at` tells a fresh one from the one before the round. */
-export type Proof = { at: number; topics: TopicProof[] };
+export type Proof = { at: number; topics: TopicProof[]; /** What has turned up on the wall, over every class. */ finds?: FindId[] };
 
-export function proofOf(topics: Topic[], at: number): Proof | null {
+export function proofOf(topics: Topic[], at: number, finds?: FindId[]): Proof | null {
   if (!topics.some((topic) => topic.canonical?.profile)) return null;
   return {
-    at,
+    at, ...(finds ? { finds } : {}),
     topics: [...topics].sort((a, b) => a.order_index - b.order_index || a.id.localeCompare(b.id)).map(({ id, title, canonical }) => {
       const profile = canonical?.profile;
       return { id, title, gem: gemOf(id, profile), alone: profile?.independent.times ?? 0, has: Boolean(profile?.independent.earned), lost: Boolean(profile?.needsCheck) };
@@ -29,7 +30,9 @@ export type Prize =
   | { kind: "back"; title: string }
   /** A gem they had, in a richer material. */
   | { kind: "richer"; item: Item; title: string }
-  | { kind: "gem"; item: Item; title: string };
+  | { kind: "gem"; item: Item; title: string }
+  /** Something that turned up on its own. It is never promised beforehand. */
+  | { kind: "find"; id: FindId };
 /** One block of the results. */
 export type Block =
   /** Everything they have got right by themselves in this class, before and after. */
@@ -42,17 +45,21 @@ const MOST = 4;
 
 /**
  * What goes under the score, at most four. Only what the server saved counts, so without its answer there is
- * nothing but the rematches. New gems always have a place; the count and what comes next give theirs up first.
+ * nothing but the rematches. New gems and finds always have a place; the count and what comes next give theirs up first.
  */
 export function wonBy(before: Proof | null, after: Proof | null, topicIds: readonly string[], beaten: number): Block[] {
   const rematches: Prize[] = beaten > 0 ? [{ kind: "beaten", count: beaten }] : [];
   if (!before || !after) return rematches;
   const pairs = after.topics.flatMap((now) => { const was = before.topics.find((topic) => topic.id === now.id); return was ? [{ was, now }] : []; });
+  const finds = before.finds && after.finds ? after.finds.filter((id) => !before.finds!.includes(id)) : [];
+  const back = pairs.filter(({ was, now }) => was.has && was.lost && !now.lost).map(({ now }): Prize => ({ kind: "back", title: now.title }));
   const all: Prize[] = [
-    ...rematches,
-    ...pairs.filter(({ was, now }) => was.has && was.lost && !now.lost).map(({ now }): Prize => ({ kind: "back", title: now.title })),
+    // the find already says it, when it is about the same one thing
+    ...(beaten === 1 && finds.includes("boomerang") ? [] : rematches),
+    ...(back.length === 1 && finds.includes("firefly") ? [] : back),
     ...pairs.filter(({ was, now }) => was.has && now.has && was.gem.finish !== now.gem.finish).map(({ now }): Prize => ({ kind: "richer", item: now.gem, title: now.title })),
-    ...pairs.filter(({ was, now }) => !was.has && now.has).map(({ now }): Prize => ({ kind: "gem", item: now.gem, title: now.title }))
+    ...pairs.filter(({ was, now }) => !was.has && now.has).map(({ now }): Prize => ({ kind: "gem", item: now.gem, title: now.title })),
+    ...finds.map((id): Prize => ({ kind: "find", id }))
   ];
   const blocks: Block[] = all.slice(-MOST);
   const next = nextPrize(after, topicIds);
@@ -86,14 +93,16 @@ export function roundBeats(right: number): Beat[] {
   ];
 }
 
-/** Then the blocks, one at a time. A new gem keeps them waiting a moment longer than anything else. */
+const big = (block: Block) => block.kind === "gem" || block.kind === "find";
+
+/** Then the blocks, one at a time. A new gem or a find keeps them waiting a moment longer than anything else. */
 export function blockBeats(blocks: readonly Block[]): Beat[] {
   const beats: Beat[] = [];
   let at = 420;
   blocks.forEach((block, index) => {
-    if (block.kind === "gem") at += 380;
+    if (big(block)) at += 380;
     beats.push({ name: "block", index, at });
-    at += block.kind === "gem" ? 640 : block.kind === "alone" && block.to > block.from ? 800 : 340;
+    at += big(block) ? 640 : block.kind === "alone" && block.to > block.from ? 800 : 340;
   });
   return [...beats, { name: "keys", index: 0, at }];
 }

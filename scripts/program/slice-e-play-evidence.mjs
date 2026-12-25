@@ -1,6 +1,6 @@
 // Runs the game view in the real app as a child would: meet Studigo, name a class, fill the bag, walk the map,
-// answer a quiz that fills the screen, find the gem it won, ask Studigo for help with a problem, and take a whole
-// practice test.
+// answer a quiz that fills the screen, find the gem it won, ask Studigo for help with a problem, take a whole
+// practice test, and beat the question it missed two days later, which turns something up on the wall of finds.
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
@@ -23,7 +23,7 @@ await studentRun({
   folder: 'slice-e-play',
   provenance: 'Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json).'
 }, async ({ page, logIn, report, check, service, change, shots, pageErrors }) => {
-  const { rightFor, attempts } = quizzes({ page, service, change });
+  const { rightFor, attempts, daysPass } = quizzes({ page, service, change });
   report.problems = {};
 
   /** Every size: nothing spills, the page itself never scrolls when `fixed`, `main` can be pressed, and no control is too small. */
@@ -365,11 +365,54 @@ await studentRun({
   report.test.after = await page.locator('.pQuizNext a.pKey').getAttribute('href');
   check('It ends on a lesson about the topic that got away', () => assert.match(report.test.after, new RegExp(`mode=learn&topic=${paper[MISSED].topic_id}`)));
 
+  // --- Two days later, the question it missed ---------------------------------------------------------
+  const wall = async () => {
+    await page.goto(`${afterUrl}/app/finds`, { waitUntil: 'networkidle' });
+    await page.locator('.pAlcove').first().waitFor({ timeout: 60_000 });
+    return page.locator('.pAlcove').evaluateAll((nodes) => nodes.map((node) => ({ has: 'has' in node.dataset, name: node.getAttribute('aria-label') })));
+  };
+  const standing = (alcoves) => alcoves.filter((alcove) => alcove.has).map((alcove) => alcove.name).sort();
+  report.finds = { first: await wall() };
+  check('The wall has eight alcoves, and a miss alone fills none with a boomerang', () => { assert.equal(report.finds.first.length, 8); assert.ok(!standing(report.finds.first).includes('Boomerang')); });
+  await page.locator('.pAlcove:not([data-has])').first().click();
+  report.finds.clue = await page.locator('.pFinds .pSays').innerText();
+  check('A dark alcove gives a clue when it is tapped', () => assert.match(report.finds.clue, /comes back/));
+  await look('finds-dark', { main: '.pAlcove', fixed: true });
+
+  await daysPass(room, 2);
+  const rematch = page.waitForResponse((response) => response.url().endsWith('/api/quiz') && response.request().method() === 'POST', { timeout: 120_000 });
+  await page.goto(`${afterUrl}/app/rooms/${room}?mode=quiz&topic=${rows[0].topic_id}`, { waitUntil: 'networkidle' });
+  const again = (await (await rematch).json()).questions;
+  const againRows = await service(`quiz_questions?id=in.(${again.map((question) => question.id).join(',')})&select=id,topic_id,kind,prompt,choices,correct_choice,expected_answer`);
+  await page.locator('.pQuizPrompt').waitFor({ timeout: 60_000 });
+  for (const question of again) {
+    await answer(againRows.find((item) => item.id === question.id), true);
+    await page.getByRole('button', { name: /^I'm sure/ }).click();
+    await page.locator('.pQuizVerdictTitle').waitFor({ timeout: 60_000 });
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  await page.locator('.pResult[data-done]').waitFor({ timeout: 30_000 });
+  report.finds.won = await blocks();
+  check('Beating it turns up the boomerang, and the results say so once', () => assert.deepEqual(report.finds.won.filter((block) => block.name === 'Boomerang').map((block) => block.kind), ['find'], JSON.stringify(report.finds.won)));
+  await look('find-won', { main: '.pResKeys .pKey', fixed: true });
+  report.finds.after = await wall();
+  check('It stands on the wall, and nothing that was there has gone', () => {
+    const now = standing(report.finds.after);
+    assert.ok(now.includes('Boomerang'));
+    for (const name of [...standing(report.finds.first), ...report.finds.won.filter((block) => block.kind === 'find').map((block) => block.name)]) assert.ok(now.includes(name), name);
+  });
+  await page.getByRole('button', { name: 'Boomerang' }).click();
+  report.finds.says = await page.locator('.pFinds .pSays').innerText();
+  check('Tapping it tells its story', () => assert.match(report.finds.says, /you beat it/));
+  await look('finds', { main: '.pAlcove', fixed: true });
+
   // --- Home -----------------------------------------------------------------------------------------
   await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
   await page.locator('.pHome .pGo .pKey').first().waitFor();
   report.home = await page.locator('.pHome').innerText();
   report.homeKey = await page.locator('.pHome .pGo .pKey').first().getAttribute('href');
+  report.finds.onHome = await page.locator('.pHomeWall img').count();
+  check('The same finds stand in the wall on his island', () => assert.equal(report.finds.onHome, standing(report.finds.after).length));
   check('Home has one thing to do, and it leads somewhere', () => assert.match(report.homeKey, new RegExp(`/app/rooms/${room}`)));
   check('No price, streak or percentage on the child\'s side', () => assert.doesNotMatch([report.home, report.end, ...report.feedback, report.test.gate, report.test.end, report.test.looked].join('\n'), /\$|streak|%|upgrade|subscribe/i));
   await look('home', { main: '.pHome .pGo .pKey', fixed: true });
