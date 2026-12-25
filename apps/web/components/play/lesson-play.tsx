@@ -8,6 +8,7 @@ import { RichText } from "@/components/room/rich-text";
 import { guideLine, lessonPage, pageText, type PageBlock, type QuestionBeat } from "@/lib/lesson-run";
 import type { Lesson } from "@/lib/use-lesson";
 import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { MathLessonPlay } from "./math-lesson-play";
 import { ListenKey } from "./quiz-play";
 import type { NextPrize, TopicProof } from "@/lib/results";
 import { Results } from "./results";
@@ -61,7 +62,7 @@ export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHr
           <Link className="pRound" href={leaveHref} aria-label="Back to the map" title="Back to the map">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </Link>
-          {asking ? <HowFar now={lesson.now} total={lesson.total} /> : phase === "reading" ? <p className="pLessonName">{topic.title}</p> : <span />}
+          {asking ? <HowFar now={lesson.now} total={lesson.total} /> : phase === "reading" || phase === "math" ? <p className="pLessonName">{topic.title}</p> : <span />}
           <SoundKey />
         </header>
 
@@ -87,7 +88,7 @@ export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHr
             <div className="pLessonRead">
               <div className="pQuizHost">
                 <PlayStudigo pose="read" size={220} behind working />
-                <Says tail={false}>{phase === "thin" ? "Your page only says a little about this one. Read it with me." : "Read this with me. Then I get to ask you stuff."}</Says>
+                <Says tail={false}>{lesson.math ? "Here's your page. Look it over, then I'll show you how one works." : phase === "thin" ? "Your page only says a little about this one. Read it with me." : "Read this with me. Then I get to ask you stuff."}</Says>
               </div>
               <article className="pTablet pLessonPage">
                 <div className="pLessonScroll" ref={scrollRef} role="region" tabIndex={0} aria-labelledby="plPage">
@@ -102,14 +103,16 @@ export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHr
                 </div>
               </article>
               <div className="pLessonKeys">
-                <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
+                <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{lesson.math ? "Show me one" : phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
                 <div className="pLessonHelp">
                   <ListenKey text={pageText(reading)} />
-                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it your way</PlayKey>}
+                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it simpler</PlayKey>}
                 </div>
               </div>
             </div>
           )}
+
+          {phase === "math" && lesson.math && <MathLessonPlay math={lesson.math} busy={lesson.busy} onDone={lesson.mathDone} />}
 
           {asking && beat && (
             <div className="pQuizQ">

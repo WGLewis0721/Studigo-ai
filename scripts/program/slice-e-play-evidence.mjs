@@ -104,7 +104,52 @@ await studentRun({
   await page.locator('.pLessonScroll').waitFor({ timeout: 120_000 });
   report.lesson = { page: await page.locator('.pLessonScroll').innerText(), questions: [] };
   check('It starts by itself on the child\'s own page, with nothing to pick first', () => assert.match(report.lesson.page, /From (your )?page/));
+  await page.getByRole('button', { name: 'Show me one', exact: true }).waitFor({ timeout: 30_000 });
   await look('lesson-read', { main: '.pLessonGo', fixed: true });
+
+  // He works a problem like one on the page, then they do one together.
+  const math = report.lesson.math = await page.evaluate(async ([room, topic]) => (await (await fetch(`/api/learn/math?roomId=${room}&topicId=${topic}`)).json()).math, [room, new URL(page.url()).searchParams.get('topic')]);
+  const amount = (side, x) => side.replace(/×/g, '*').replace(/−/g, '-').replace(/([\d)])\s*\(/g, '$1*(').replace(/(\d+) (\d+\/\d+)/g, '($1+$2)').replace(/(\d)x/g, '$1*x').split(/([-+*/()x]|\d+(?:\.\d+)?)/).filter((part) => part.trim())
+    .map((part) => { assert.match(part, /^([-+*/()x]|\d+(\.\d+)?)$/); return part === 'x' ? `(${x})` : part; }).join(' ');
+  const holds = (line, x) => { const sides = line.split('=').map((side) => Function(`return ${amount(side, x)}`)()); return sides.length === 2 ? Math.abs(sides[0] - sides[1]) < 1e-9 : sides[0]; };
+  check('Every line he works is right, and every wrong option is wrong, checked with plain arithmetic', () => {
+    for (const work of [math.watch, math.together]) {
+      const lines = [work.start, ...work.moves.map((move) => move.line)], last = lines.at(-1), equation = last.startsWith('x = '), x = equation ? Function(`return ${amount(last.slice(4))}`)() : 0, total = holds(work.start, x);
+      const right = (line) => equation ? holds(line, x) : Math.abs(holds(line) - total) < 1e-9;
+      for (const line of lines) assert.ok(right(line), `${work.start} => ${line}`);
+      for (const choice of work.moves.flatMap((move) => move.choices)) assert.equal(right(choice.line), choice.why === null, `${work.start} => ${choice.line}`);
+    }
+  });
+  check('It is never the problem printed on the page', () => assert.ok(![math.watch.start, math.together.start].some((start) => report.lesson.page.replace(/\s/g, '').includes(start.replace(/\s/g, '')))));
+  await page.getByRole('button', { name: 'Show me one', exact: true }).click();
+  const board = page.locator('.pMathLines li:not(.pMathMove, .pMathCheck)'), slips = [];
+  await page.getByRole('button', { name: 'Go', exact: true }).click();
+  await look('lesson-watch', { main: '.pLessonGo', fixed: true });
+  for (let move = 1; move < math.watch.moves.length; move += 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const shown = await board.count();
+  check('He shows every line, one tap at a time', () => assert.equal(shown, math.watch.moves.length + 1));
+  check('He puts the answer back into the first line, and it holds', () => {
+    if (!math.watch.check) return;
+    const [left, right] = math.watch.check.split('=').map((side) => Function(`return ${amount(side)}`)());
+    assert.ok(Math.abs(left - right) < 1e-9, math.watch.check);
+  });
+  await page.getByRole('button', { name: 'My turn', exact: true }).click();
+  for (const [at, move] of math.together.moves.entries()) {
+    const options = page.locator('.pMathChoices .pQuizChoice');
+    if (!move.choices.length) { await page.getByRole('button', { name: 'Next', exact: true }).click(); continue; }
+    if (!slips.length) {
+      const wrong = move.choices.findIndex((choice) => choice.why !== null);
+      await options.nth(wrong).click();
+      slips.push({ why: move.choices[wrong].why, said: await page.locator('.pMath .pSays').innerText(), crossed: await options.nth(wrong).isDisabled(), lines: await board.count() - 1 - at });
+      await look('lesson-together', { main: '.pMathChoices .pQuizChoice:not(:disabled)', fixed: true });
+    }
+    await options.nth(move.choices.findIndex((choice) => choice.why === null)).click();
+  }
+  check('A wrong line is crossed out, he says why, and it never goes on the board', () => {
+    const plain = (text) => text.replace(/[`\s]/g, '');
+    assert.ok(slips[0].crossed && slips[0].lines === 0 && plain(slips[0].said).includes(plain(slips[0].why)), JSON.stringify(slips));
+  });
+  await look('lesson-solved', { main: '.pLessonGo', fixed: true });
   await page.locator('.pLessonGo').click();
   for (let index = 0; index < 12; index += 1) {
     await page.locator('.pQuizPrompt, .pResult').first().waitFor({ timeout: 60_000 });
