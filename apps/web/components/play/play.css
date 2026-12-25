@@ -58,7 +58,7 @@
 .pKey:active:not(:disabled), .pKey[aria-pressed="true"] { transform: translateY(calc(var(--deep) - 2px)); }
 .pKey:active:not(:disabled)::before, .pKey[aria-pressed="true"]::before { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--lip); }
 .pKey:disabled { cursor: default; --c: #cdbfd6; --lip: #9685a6; --on: #57456d; }
-.pKey small { display: block; font: 600 .86rem/1.25 var(--sans); letter-spacing: 0; }
+.pKey small { display: block; font: 600 .95rem/1.25 var(--sans); letter-spacing: 0; }
 
 /* Round keys for the corners: pause, sound, grown-ups. */
 .pRound {

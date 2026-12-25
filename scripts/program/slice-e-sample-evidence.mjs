@@ -53,7 +53,7 @@ await studentRun({
   check('It still gives the island its places, and none claims to be from the teacher', () => { assert.ok(places.length > 0); assert.ok(places.every((topic) => topic.origin === 'materials')); });
   await page.getByRole('button', { name: 'Go to my island' }).click();
   await page.locator('button.pMapPad').first().waitFor();
-  const pads = await page.locator('button.pMapPad').count();
+  const pads = await page.locator('button.pMapPad[title]').count();
   check('Every place is on the trail', () => assert.equal(pads, places.length));
   await shots('own-page-island', [[390, 844]], { here: true });
   check('No page errors', () => assert.deepEqual(pageErrors, []));

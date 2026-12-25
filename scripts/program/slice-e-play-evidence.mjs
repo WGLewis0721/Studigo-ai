@@ -1,5 +1,6 @@
 // Runs the game view in the real app as a child would: meet Studigo, name a class, fill the bag, walk the map,
-// answer a quiz that fills the screen, find the gem it won, and ask Studigo for help with a problem.
+// answer a quiz that fills the screen, find the gem it won, ask Studigo for help with a problem, and take a whole
+// practice test.
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
@@ -82,7 +83,7 @@ await studentRun({
   await page.getByRole('button', { name: 'Go to my island' }).click();
   await page.waitForURL((url) => url.pathname.endsWith(room) && !url.search, { timeout: 60_000 });
   await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
-  const pads = () => page.locator('button.pMapPad').evaluateAll((nodes) => nodes.map((node) => ({ title: node.title, state: node.dataset.state, now: 'now' in node.dataset, gem: Boolean(node.querySelector('.pMapGem')) })));
+  const pads = () => page.locator('button.pMapPad[title]').evaluateAll((nodes) => nodes.map((node) => ({ title: node.title, state: node.dataset.state, now: 'now' in node.dataset, gem: Boolean(node.querySelector('.pMapGem')) })));
   report.mapBefore = await pads();
   check('Every topic is a stop on the trail, and none is won yet', () => {
     assert.deepEqual(report.mapBefore.map((pad) => pad.title).sort(), [FRACTIONS, EQUATIONS].sort());
@@ -240,13 +241,97 @@ await studentRun({
   check('What was said before is one tap away', () => assert.equal(report.coach.earlier, 1));
   await page.getByRole('button', { name: 'Back', exact: true }).click();
 
+  // --- A whole practice test ------------------------------------------------------------------------
+  report.test = {};
+  await page.goto(`${afterUrl}/app/rooms/${room}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /^Test day/ }).click();
+  await page.waitForURL(/mode=test/, { timeout: 60_000 });
+  await page.locator('.pTestGate .pKey').waitFor({ timeout: 60_000 });
+  report.test.gate = await page.locator('.pTestGate').innerText();
+  await look('test-gate', { main: '.pTestGate .pKey', fixed: true });
+  const written = page.waitForResponse((response) => response.url().endsWith('/api/practice-tests') && response.request().method() === 'POST', { timeout: 180_000 });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  assert.ok((await written).ok(), await (await written).text());
+  await page.locator('.pQuizPrompt').waitFor({ timeout: 60_000 });
+  const [paperId] = await service(`practice_tests?room_id=eq.${room}&select=id&order=created_at.desc&limit=1`);
+  const paper = await service(`quiz_questions?practice_test_id=eq.${paperId.id}&select=id,topic_id,kind,prompt,choices,correct_choice,expected_answer&order=test_position`);
+  report.test.paper = paper.map(({ kind, prompt }) => ({ kind, prompt }));
+  const MISSED = 1, SKIPPED = 2, marks = () => page.locator('.pQuizChoice[data-verdict], .pQuizSheet, .pQuizVerdictTitle').count();
+  const place = () => page.locator('.pHowFar').innerText();
+  const forward = async (name) => { const was = await place(); await page.getByRole('button', { name, exact: true }).click(); await page.waitForFunction((before) => document.querySelector('.pHowFar')?.innerText !== before, was); };
+  const kept = () => page.waitForResponse((response) => response.url().endsWith('/api/practice-tests') && response.request().method() === 'PATCH', { timeout: 60_000 });
+  report.test.told = 0;
+  await look('test-question', { main: '.pTestKeys .pKey', fixed: true });
+  for (const at of [0, MISSED]) {
+    const save = kept();
+    await answer(paper[at], at !== MISSED);
+    assert.ok((await save).ok());
+    report.test.told += await marks();
+    if (at === 0) await look('test-answered', { main: '.pTestKeys .pKey', fixed: true });
+    await forward('Next');
+  }
+  await forward('Skip for now');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.pTestGate .pKey').waitFor({ timeout: 60_000 });
+  report.test.back = await page.locator('.pTestGate').innerText();
+  check('Leaving halfway keeps every answer, and he says where it stopped', () => assert.match(report.test.back, new RegExp(`done 2 of ${paper.length}`)));
+  await look('test-going', { main: '.pTestGate .pKey', fixed: true });
+  await page.getByRole('button', { name: 'Keep going' }).click();
+  await page.locator('.pQuizPrompt').waitFor();
+  report.test.resumed = await page.locator('.pQuizPrompt').innerText();
+  report.test.resumedAt = await place();
+  check('It picks up at the first one still open', () => assert.match(report.test.resumedAt, new RegExp(`\\b${SKIPPED + 1} of ${paper.length}`)));
+  await forward('Skip for now');
+  for (let at = SKIPPED + 1; at < paper.length; at += 1) {
+    const save = kept();
+    await answer(paper[at], true);
+    assert.ok((await save).ok());
+    report.test.told += await marks();
+    if (at === paper.length - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
+    else await forward('Next');
+  }
+  check('He never says right or wrong before it is handed in', () => assert.equal(report.test.told, 0));
+  await page.getByRole('button', { name: 'Go back' }).waitFor();
+  report.test.open = await page.locator('.pQuizCenter').innerText();
+  check('Before it is handed in, he says how many are open', () => assert.match(report.test.open, /^One still open/));
+  await look('test-open', { main: '.pQuizCenter .pKey', fixed: true });
+  await page.getByRole('button', { name: 'Go back' }).click();
+  await page.locator('.pQuizPrompt').waitFor();
+  const last = kept();
+  await answer(paper[SKIPPED], true);
+  assert.ok((await last).ok());
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  report.test.ready = await page.locator('.pQuizCenter').innerText();
+  check('Going back goes straight to the open one, and then to the end', () => assert.match(report.test.ready, /Ready to hand it in/));
+  await look('test-ready', { main: '.pQuizCenter .pKey', fixed: true });
+  await page.getByRole('button', { name: 'Hand it in' }).click();
+  await page.locator('.pResult[data-done]').waitFor({ timeout: 120_000 });
+  report.test.end = await page.locator('.pResult').innerText();
+  report.test.won = await blocks();
+  const [{ result: marked }] = await service(`practice_tests?id=eq.${paperId.id}&select=result`);
+  const missed = marked.reviews.filter((review) => !review.is_correct);
+  report.test.marks = marked.reviews.map(({ kind, is_correct }) => ({ kind, is_correct }));
+  check('It is marked on the server, question by question', () => assert.deepEqual(missed.map((review) => review.id), [paper[MISSED].id]));
+  check('The end says it in words, and says what to do next', () => { assert.match(report.test.end, /got away/); assert.doesNotMatch(report.test.end, /%/); });
+  await look('test-done', { main: '.pResKeys .pKey', fixed: true });
+  await page.getByRole('button', { name: 'See what got away' }).click();
+  await page.locator('.pQuizSheet').waitFor();
+  report.test.looked = await page.locator('.pQuizStage').innerText();
+  report.test.away = await place();
+  check('Only what was missed is gone over', () => assert.match(report.test.away, /of 1\b/));
+  report.test.steps = await page.locator('.pQuizSheet .workedSteps li').count();
+  check('Missed math is worked out step by step', () => assert.ok(paper[MISSED].kind !== 'multiple_choice' || !/^(Solve|Work out)/.test(paper[MISSED].prompt) || report.test.steps >= 2, `${report.test.steps} steps`));
+  await look('test-look', { main: '.pQuizNext .pKey', fixed: true });
+  report.test.after = await page.locator('.pQuizNext a.pKey').getAttribute('href');
+  check('It ends on a lesson about the topic that got away', () => assert.match(report.test.after, new RegExp(`mode=learn&topic=${paper[MISSED].topic_id}`)));
+
   // --- Home -----------------------------------------------------------------------------------------
   await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
   await page.locator('.pHome .pGo .pKey').first().waitFor();
   report.home = await page.locator('.pHome').innerText();
   report.homeKey = await page.locator('.pHome .pGo .pKey').first().getAttribute('href');
   check('Home has one thing to do, and it leads somewhere', () => assert.match(report.homeKey, new RegExp(`/app/rooms/${room}`)));
-  check('No price, streak or percentage on the child\'s side', () => assert.doesNotMatch([report.home, report.end, ...report.feedback].join('\n'), /\$|streak|%|upgrade|subscribe/i));
+  check('No price, streak or percentage on the child\'s side', () => assert.doesNotMatch([report.home, report.end, ...report.feedback, report.test.gate, report.test.end, report.test.looked].join('\n'), /\$|streak|%|upgrade|subscribe/i));
   await look('home', { main: '.pHome .pGo .pKey', fixed: true });
   await page.getByRole('link', { name: 'For grown-ups' }).click();
   await page.locator('.guDoor').waitFor({ timeout: 60_000 });

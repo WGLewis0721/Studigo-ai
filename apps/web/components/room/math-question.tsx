@@ -1,4 +1,4 @@
-import { readMathSteps, type MathAsk } from "@/lib/math-question";
+import { readMathSteps, type MathAsk, type MathStep } from "@/lib/math-question";
 import { MathText } from "./math-text";
 import "./math-question.css";
 
@@ -29,15 +29,19 @@ export function MathPrompt({ ask, typed = "" }: { ask: MathAsk; typed?: string }
   );
 }
 
+export const WorkedSteps = ({ steps }: { steps: MathStep[] }) => (
+  <ol className="workedSteps" aria-label="How it works">
+    {steps.map((step, index) => <li key={index}><span>{step.word}</span><MathText source={step.math} /></li>)}
+  </ol>
+);
+
 /** The worked answer, one checked step to a line. Anything else is shown as it was written. */
 export function WorkedAnswer({ explanation }: { explanation: string }) {
   const worked = readMathSteps(explanation);
   if (!worked) return <p className="answerText">{explanation}</p>;
   return (
     <>
-      <ol className="workedSteps" aria-label="How it works">
-        {worked.steps.map((step, index) => <li key={index}><span>{step.word}</span><MathText source={step.math} /></li>)}
-      </ol>
+      <WorkedSteps steps={worked.steps} />
       {worked.note && <p className="workedNote">{worked.note}</p>}
     </>
   );

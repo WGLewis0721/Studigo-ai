@@ -25,6 +25,7 @@ export type ClassMapProps = {
   onPractice: (topicId: string) => void;
   onAsk: () => void;
   onBag: () => void;
+  onTest: () => void;
   backHref: string;
   settingsButton?: ReactNode;
   /** Test day, with its date when there is one. The gate is the last thing on the trail. */
@@ -35,7 +36,7 @@ export type ClassMapProps = {
 const PadArt = ({ state }: { state: PadState | "gate" }) => <img src={`/play/pads/${state}.webp`} width={128} height={128} alt="" decoding="async" draggable={false} />;
 
 /** A class is an island. Every topic is a pad on the trail, and Studigo stands on the one to do now. */
-export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn, onPractice, onAsk, onBag, backHref, settingsButton, testLabel }: ClassMapProps) {
+export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn, onPractice, onAsk, onBag, onTest, backHref, settingsButton, testLabel }: ClassMapProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -139,10 +140,18 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
             ))}
             {!empty && (
               <li className="pMapSpot" style={{ left: `${last.x}%`, top: last.y }}>
-                <div className="pMapPad pMapGate" data-ahead={known ? "" : undefined}>
-                  <PadArt state="gate" />
-                  <span className="pName pMapLabel">Test day{testLabel && <small>{testLabel}</small>}</span>
-                </div>
+                {topics.length > 1 ? (
+                  <button type="button" className="pMapPad pMapGate" data-ahead={known ? "" : undefined} aria-label={`Test day${testLabel ? `, ${testLabel.toLowerCase()}` : ""}. Try a practice test.`}
+                    onClick={() => { playSound("pick"); onTest(); }}>
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Try it out"}</small></span>
+                  </button>
+                ) : (
+                  <span className="pMapPad pMapGate" data-ahead="">
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Up ahead"}</small></span>
+                  </span>
+                )}
               </li>
             )}
           </ol>

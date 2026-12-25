@@ -75,7 +75,7 @@
   .pQuizChoice[data-long] .pQuizText { flex-basis: calc(100% - 60px); }
   .pQuizChoice[data-long] .pQuizVerdict { margin: 0 0 4px 56px; }
 }
-.pQuizVerdict { flex: none; padding: 4px 9px; border-radius: 10px; background: var(--plum-ink); color: var(--cream); font: 800 .82rem/1.2 var(--sans); }
+.pQuizVerdict { flex: none; padding: 4px 9px; border-radius: 10px; background: var(--plum-ink); color: var(--cream); font: 800 .94rem/1.2 var(--sans); }
 
 .pQuizChoices[data-binary] { grid-template-columns: 1fr 1fr; align-items: stretch; }
 .pQuizChoices[data-binary] .pQuizChoice { flex-direction: column; justify-content: center; min-height: 150px; padding: 14px 10px; text-align: center; font: 800 1.45rem/1.1 var(--display); }
@@ -143,6 +143,11 @@
 .pQuizVerdictTitle { margin: 0 0 10px; font: 800 clamp(2rem, 9vw, 2.7rem)/1.02 var(--display); letter-spacing: -.03em; }
 .pQuizAnswer, .pQuizSure, .pQuizWhy { margin: 0 0 8px; font: 600 1.06rem/1.42 var(--sans); text-wrap: pretty; }
 .pQuizSure { font: 800 1.06rem/1.35 var(--display); }
+.pQuizSheet .workedSteps { margin: 0 0 12px; padding: 0; gap: 2px 14px; border-radius: 0; background: none; color: inherit; }
+.pQuizSheet .workedSteps li { min-height: 34px; }
+.pQuizSheet .workedSteps li > span:first-child { color: inherit; font: 600 1rem/1.3 var(--sans); }
+.pQuizSheet .workedSteps .mathText { font-size: 1.3rem; }
+.pQuizSheet .workedSteps li:last-child :is(span:first-child, .mathText) { font-weight: 800; }
 .pQuizSource { margin: 4px 0 10px; }
 .pQuizSource .sourceStack { display: grid; gap: 8px; }
 .pQuizSource .sourceChipLink {
@@ -162,6 +167,7 @@
 /* Once the answer is in, only the right answer and the child's pick stay. */
 .pQuiz[data-phase="result"] .pQuizChoice:not([data-verdict]), .pQuiz[data-phase="result"] .pQuizSendRow { display: none; }
 .pQuiz[data-phase="result"] .pQuizPick { flex: 0 1 auto; }
+.pQuiz[data-phase="result"] .pQuizPick:not(:has(.pQuizChoice)) { display: none; }
 .pQuiz[data-phase="result"] .pQuizHost { order: 1; height: 170px; margin: 6px 0 -30px; justify-content: center; }
 .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 170px !important; }
 .pQuiz[data-phase="result"] .pQuizSheet { order: 2; z-index: 1; }
@@ -183,6 +189,15 @@
   .pQuizHost .studigoFigure { height: 184px !important; }
   .pQuiz[data-phase="result"] .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 206px !important; }
 }
+/* A long question with long answers needs the words more than it needs all of him. */
+@media (max-aspect-ratio: 1 / 1) and (max-width: 560px) {
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) { gap: 8px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost, .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .studigoFigure { height: 96px !important; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .pKey { margin-bottom: 26px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizTablet { flex-shrink: 0; padding: 16px 18px; }
+  .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost, .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .studigoFigure { height: 110px !important; }
+  .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizTablet { flex-shrink: 0; padding: 14px 18px; }
+}
 /* His bubble keeps to the space beside him, off the question and its answers. */
 .pQuiz .stgSays { max-width: 132px; }
 @media (min-width: 1200px) { .pQuiz .stgSays { max-width: 190px; } }
@@ -194,6 +209,10 @@
   .pQuiz:not([data-phase="result"]) .pQuizQ > * { flex: none; }
   .pQuiz:not([data-phase="result"]) :is(.pQuizPrompt, .pQuizChoices) { max-height: none; overflow: visible; }
   .pQuiz:not([data-phase="result"]) .pQuizSendRow { position: sticky; bottom: 0; z-index: 2; }
+  /* the keys keep the bottom of the screen, on a shade, so answers going past do not run into them */
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizChoices) > .pQuizPick { flex: 1 0 auto; }
+  .pQuiz:not([data-phase="result"]) .pQuizChoices { flex: 1 0 auto; }
+  .pQuiz:not([data-phase="result"]) .pQuizChoices ~ .pQuizSendRow:not(:empty)::before { content: ""; position: absolute; z-index: -1; inset: -26px -14px -30px; background: linear-gradient(rgba(63, 33, 112, 0), rgba(63, 33, 112, .9) 26px); pointer-events: none; }
   .pQuizSendRow:empty { min-height: 0; }
   .pQuiz[data-phase="result"] .pQuizTablet { display: none; }
   .pQuiz[data-phase="result"] .pQuizChoice[data-verdict="right"] { order: -1; }
@@ -231,9 +250,12 @@
   .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto minmax(0, 1fr); }
   .pQuiz[data-phase="result"] .pQuizPick { grid-row: 1; }
   .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; }
+  .pQuiz[data-phase="result"] .pQuizQ:not(:has(.pQuizChoice)) .pQuizSheet { grid-row: 1 / span 2; max-height: 100%; }
+  .pQuizNext { position: sticky; bottom: -6px; margin-top: 4px; padding-top: 6px; background: var(--cream); }
+  .pQuizSheet .workedSteps li { min-height: 28px; }
   .pQuiz[data-phase="result"] .pQuizSheet { grid-column: 2; grid-row: 2; padding: 20px 18px 6px; }
   .pQuizVerdictTitle { font-size: 1.6rem; }
-  .pQuizNext .pKey[data-size="big"] { min-height: 52px; font-size: 1.4rem; }
+  .pQuizNext .pKey[data-size="big"] { min-height: 48px; padding-block: 4px 8px; font-size: 1.2rem; white-space: nowrap; }
   .pQuizNext { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 4px; }
   .pQuizWhere { padding: 0 6px; }
 }
