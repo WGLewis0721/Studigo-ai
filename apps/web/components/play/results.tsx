@@ -44,7 +44,7 @@ const picture = (file: string) => <img src={`/play/results/${file}.webp`} width=
 
 function told(block: Block, shown: boolean, now: boolean): { art: ReactNode; name: string; note: string } {
   switch (block.kind) {
-    case "alone": return { art: <Climb from={block.from} to={block.to} run={shown} now={now} />, name: "Right by yourself", note: "In this class" };
+    case "alone": return { art: <Climb from={block.from} to={block.to} run={shown} now={now} />, name: "Right by yourself", note: "So far in this class" };
     case "beaten": return { art: picture("boomerang"), name: "Rematch won", note: block.count === 1 ? "It got you before" : `${block.count} that got you before` };
     case "back": return { art: picture("firefly"), name: "Got it back", note: block.title };
     case "richer": return { art: <ItemArt item={block.item} size="100%" />, name: block.item.finish === "prism" ? "It shines now" : "It glows now", note: block.title };
