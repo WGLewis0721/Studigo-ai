@@ -12,6 +12,9 @@ import { PlayStudigo } from "./studigo";
 /** His words, with the math in them drawn as math. */
 const Words = ({ text }: { text: string }) => text.split(/(`[^`]+`)/).map((part, at) => part.startsWith("`") ? <MathText key={at} source={part.slice(1, -1)} /> : <Fragment key={at}>{part}</Fragment>);
 
+/** His bubble here is about the math, so he reacts without a second one. */
+const hush = () => undefined;
+
 /** He works one while the student watches, then they do one like it together. */
 export function MathLessonPlay({ math, busy, onDone }: { math: MathLesson; busy: boolean; onDone: () => void }) {
   const [place, setPlace] = useState(MATH_START);
@@ -38,7 +41,7 @@ export function MathLessonPlay({ math, busy, onDone }: { math: MathLesson; busy:
   return (
     <div className="pLessonRead pMath" data-part={place.part}>
       <div className="pQuizHost" data-mood={place.last === "right" ? "right" : undefined}>
-        <PlayStudigo key={place.part} pose={now.over ? "celebrate" : "read"} size={220} behind working={!now.over} company={!now.key} news={place.last === "right" ? "correct" : place.last === "wrong" ? "wrong" : null} />
+        <PlayStudigo key={place.part} pose={now.over ? "celebrate" : "read"} size={220} behind working={!now.over} company={!now.key} news={place.last === "right" ? "correct" : place.last === "wrong" ? "wrong" : null} onSays={hush} />
         <Says tail={false}><Words text={now.bubble} /></Says>
       </div>
       <article className="pTablet pLessonPage pMathPage">

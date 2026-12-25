@@ -78,6 +78,7 @@
 .pMathChoices .pQuizChoice[data-crossed] .pQuizText::after { content: ""; position: absolute; inset: 50% -12px auto; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-7deg); }
 
 @media (min-width: 380px) and (min-height: 521px) { .pMathLines { font-size: 1.7rem; } }
+@media (min-width: 700px) and (min-height: 521px) { .pMathLines { gap: 12px; font-size: 1.95rem; } .pMathLines .pMathMove { font-size: 1.2rem; } }
 @media (max-aspect-ratio: 1 / 1) {
   .pMath .pQuizHost .pSays { margin-left: -26px; }
   .pMath .pQuizHost:has(.stg) .pSays { margin-left: 0; }
@@ -86,7 +87,8 @@
   .pMath .pQuizHost, .pMath .pQuizHost .studigoFigure { height: 158px !important; }
 }
 @media (max-aspect-ratio: 1 / 1) and (max-height: 740px) {
-  .pMath .pQuizHost .pSays { margin-bottom: 24px; padding: 9px 14px 10px; font-size: .95rem; line-height: 1.22; }
+  .pMath .pQuizHost { height: 108px; }
+  .pMath .pQuizHost .pSays { flex: 1 1 auto; margin: 0 -8px 22px -34px; padding: 9px 12px 10px; font-size: .95rem; line-height: 1.22; text-wrap: pretty; }
 }
 @media (min-aspect-ratio: 1 / 1) {
   .pMath .pMathPage { height: min(440px, calc(100dvh - 400px)); max-height: none; }
@@ -95,6 +97,6 @@
 @media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
   .pMath .pMathPage { height: calc(100dvh - 156px); }
   .pMath .pLessonKeys { min-height: 0; padding-top: 12px; }
-  .pMathChoices { width: 100%; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .pMathChoices { width: 100%; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 10px; }
   .pMathChoices .pQuizChoice { min-height: 52px; padding: 4px 6px; font-size: 1.12rem; }
 }
