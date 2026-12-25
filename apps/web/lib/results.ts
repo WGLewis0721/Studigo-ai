@@ -6,7 +6,7 @@ import type { Topic } from "./rooms";
 import type { Item } from "./skins";
 
 /** What the saved answers say about one topic. `alone` only ever grows. */
-export type TopicProof = { id: string; title: string; gem: Item; alone: number; has: boolean; kept: boolean; lost: boolean };
+export type TopicProof = { id: string; title: string; gem: Item; alone: number; has: boolean; lost: boolean };
 /** A whole class at one moment. `at` tells a fresh one from the one before the round. */
 export type Proof = { at: number; topics: TopicProof[] };
 
@@ -16,7 +16,7 @@ export function proofOf(topics: Topic[], at: number): Proof | null {
     at,
     topics: [...topics].sort((a, b) => a.order_index - b.order_index || a.id.localeCompare(b.id)).map(({ id, title, canonical }) => {
       const profile = canonical?.profile;
-      return { id, title, gem: gemOf(id, profile), alone: profile?.independent.times ?? 0, has: Boolean(profile?.independent.earned), kept: Boolean(profile?.retained.times), lost: Boolean(profile?.needsCheck) };
+      return { id, title, gem: gemOf(id, profile), alone: profile?.independent.times ?? 0, has: Boolean(profile?.independent.earned), lost: Boolean(profile?.needsCheck) };
     })
   };
 }

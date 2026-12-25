@@ -129,9 +129,9 @@
 /* A phone on its side: him, the score, and the blocks over the keys. */
 @media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
   .pResult { --him: min(56dvh, 230px); --plate: min(280px, 32vw); --art: 40px; --gap: 10px; grid-template-columns: minmax(0, .62fr) auto minmax(0, 1.2fr); grid-template-rows: auto auto; column-gap: 16px; }
-  .pResHost { grid-row: 1 / span 2; align-self: end; width: 100%; }
+  .pResHost { grid-row: 1 / span 2; align-self: end; justify-content: flex-start; width: 100%; }
   .pResRays { left: 12%; top: 64%; }
-  .pResLine { left: 0; top: auto; bottom: calc(100% + 4px); max-width: 250px; }
+  .pResLine { left: 56px; top: auto; bottom: calc(100% + 4px); max-width: 250px; }
   .pResBanner { grid-row: 1 / span 2; align-self: center; }
   .pResSlot { grid-column: 3; align-self: end; width: 100%; }
   .pResBlocks { gap: 8px; }
@@ -141,6 +141,17 @@
   .pResKeys { grid-column: 3; align-self: start; grid-template-columns: 1fr auto; align-items: center; gap: 12px; }
   .pResKeys .pKey[data-size="big"] { width: 100%; min-height: 54px; padding-inline: 8px; font-size: 1.25rem; }
   .pResKeys .pKey[data-size="small"] { padding-inline: 12px; font-size: .95rem; }
+}
+/* The smallest phones on their side: the words need the room more than the pictures do. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) and (max-width: 700px) {
+  .pResult { --plate: 32vw; --art: 30px; grid-template-columns: 20% auto minmax(0, 1fr); column-gap: 10px; }
+  .pResPlate > span { font-size: .95rem; line-height: 1; }
+  .pResLine { max-width: 232px; }
+  .pResBlocks { gap: 6px; }
+  .pResBlock { min-height: 56px; padding: 5px 6px; gap: 6px; }
+  .pResKeys { gap: 8px; }
+  .pResKeys .pKey[data-size="big"] { font-size: 1.1rem; }
+  .pResKeys .pKey[data-size="small"] { padding-inline: 9px; }
 }
 
 /* The narrowest phones give the words a little more room than the picture. */

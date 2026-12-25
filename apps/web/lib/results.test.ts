@@ -5,7 +5,7 @@ import { blockBeats, nextPrize, proofOf, roundBeats, wonBy, type Block, type Pro
 import type { Topic } from "./rooms";
 
 const gem = (finish: "gem" | "glow" | "prism" = "gem") => ({ skeleton: "round", palette: "ember", pattern: "plain", finish }) as const;
-const topic = (id: string, over: Partial<TopicProof> = {}): TopicProof => ({ id, title: `Topic ${id}`, gem: gem(), alone: 0, has: false, kept: false, lost: false, ...over });
+const topic = (id: string, over: Partial<TopicProof> = {}): TopicProof => ({ id, title: `Topic ${id}`, gem: gem(), alone: 0, has: false, lost: false, ...over });
 const proof = (at: number, ...topics: TopicProof[]): Proof => ({ at, topics });
 
 const kinds = (blocks: Block[]) => blocks.map((block) => block.kind);
@@ -24,7 +24,7 @@ test("nothing is claimed while the server has not answered, except the rematches
 
 test("a slipped topic that came back, a gem that got richer and a new gem are told apart, the new gem last", () => {
   const before = proof(1, topic("a", { has: true, lost: true }), topic("b", { has: true }), topic("c"));
-  const after = proof(2, topic("a", { has: true }), topic("b", { has: true, kept: true, gem: gem("glow") }), topic("c", { has: true }));
+  const after = proof(2, topic("a", { has: true }), topic("b", { has: true, gem: gem("glow") }), topic("c", { has: true }));
   assert.deepEqual(kinds(wonBy(before, after, ["a", "b", "c"], 1)), ["beaten", "back", "richer", "gem"]);
 });
 
@@ -45,8 +45,8 @@ test("what comes next is this gem, then its glow, then the next one on the trail
   assert.deepEqual([next(topic("a"), rest)!.name, next(topic("a"), rest)!.half], ["Next gem", false]);
   assert.deepEqual([next(topic("a", { alone: 1 }), rest)!.name, next(topic("a", { alone: 1 }), rest)!.half], ["Half a gem", true]);
   assert.equal(next(topic("a", { has: true }), rest)!.item.finish, "glow");
-  assert.equal(next(topic("a", { has: true, kept: true, gem: gem("glow") }), rest)!.how, "The Supreme Court");
-  assert.equal(next(topic("a", { has: true, kept: true, gem: gem("glow") })), null);
+  assert.equal(next(topic("a", { has: true, gem: gem("glow") }), rest)!.how, "The Supreme Court");
+  assert.equal(next(topic("a", { has: true, gem: gem("glow") })), null);
 });
 
 test("the proof is read from saved evidence in trail order, and is empty without it", () => {
@@ -54,7 +54,7 @@ test("the proof is read from saved evidence in trail order, and is empty without
   const saved = (id: string, order_index: number, profile: Partial<LearnerProfile> | null) => ({ id, title: id, order_index, canonical: profile && { profile: { independent: fact(0), retained: fact(0), transfer: fact(0), assisted: fact(0), needsCheck: false, ...profile } } }) as unknown as Topic;
   assert.equal(proofOf([saved("a", 0, null)], 1), null);
   const read = proofOf([saved("b", 2, { independent: fact(3), retained: fact(1, false) }), saved("a", 1, {})], 9)!;
-  assert.deepEqual(read.topics.map(({ id, alone, has, kept }) => [id, alone, has, kept]), [["a", 0, false, false], ["b", 3, true, true]]);
+  assert.deepEqual(read.topics.map(({ id, alone, has }) => [id, alone, has]), [["a", 0, false], ["b", 3, true]]);
   assert.equal(read.topics[1]!.gem.finish, "glow");
 });
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Pace } from "../components/companion/pace.ts";
+import { Pace, noGraphicsCard } from "../components/companion/pace.ts";
 
 /** Runs frames until time is up. Returns the second he gave up, or null. */
 function run(pace: Pace, seconds: number, gap: (at: number, frame: number) => number): number | null {
@@ -44,6 +44,21 @@ test("a device that all but stops while he is drawn is let go within a few frame
   }
   // a page can freeze twice in a row, and more than once, without that being his doing
   assert.equal(run(new Pace(2), 40, (_at, frame) => frame % 300 < 2 ? 2.5 : 1 / 60), null);
+});
+
+test("quick frames between the long ones do not hide that the page is stuck", () => {
+  // measured on a computer with no graphics card: a long frame, then a quick one, over and over
+  for (const [long, quick, within] of [[3, 0.1, 12.5], [8, 0.15, 25], [0.97, 0.17, 6], [0.5, 0.2, 6]] as const) {
+    const gone = run(new Pace(1), 90, (_at, frame) => frame % 2 ? quick : long);
+    assert.ok(gone !== null && gone <= within, `${long} s then ${quick} s: ${gone}`);
+  }
+  // a long pause now and then, with smooth time between, is the page and not him
+  assert.equal(run(new Pace(2), 120, (_at, frame) => frame % 200 === 0 ? 3 : 1 / 60), null);
+});
+
+test("a computer that draws on its processor is known by the name it gives", () => {
+  for (const name of ["ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)", "llvmpipe (LLVM 15.0.7, 256 bits)", "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)", "Mesa/X.org, softpipe", "Apple Software Renderer"]) assert.ok(noGraphicsCard(name), name);
+  for (const name of ["ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A8) Direct3D11 vs_5_0 ps_5_0, D3D11)", "Apple GPU", "Adreno (TM) 740", "Mali-G78", "PowerVR Rogue GE8320", "ANGLE (NVIDIA, NVIDIA GeForce RTX 4090)", "", null]) assert.ok(!noGraphicsCard(name), String(name));
 });
 
 test("coming back to the screen starts over", () => {
