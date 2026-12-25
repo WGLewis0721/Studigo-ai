@@ -25,15 +25,6 @@
 .pLessonTold { display: grid; gap: 8px; margin: 2px 0 16px; padding: 14px 16px 16px; border-radius: 18px; background: #d5f6ef; }
 .pLessonTold h3 { margin: 0; font: 800 1.15rem/1.2 var(--display); }
 
-/* ---- Working a problem: his turn, then theirs ---- */
-.pMathLines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--plum-ink); font: 700 1.5rem/1.35 var(--sans); }
-.pMathLines li { min-width: 0; overflow-x: auto; }
-.pMathLines li[data-new] { animation: pqUp .42s var(--ease-spring) both; }
-.pMathLines .pMathMove { padding-top: 6px; color: var(--plum-soft); font: 700 1.05rem/1.35 var(--sans); text-wrap: pretty; }
-.pMathChoices { width: min(560px, 100%); }
-.pMathChoices .pQuizChoice { justify-content: center; font-size: 1.3rem; }
-.pMathChoices .pQuizText { text-align: center; }
-
 .pLessonKeys { flex: none; display: grid; justify-items: center; gap: 8px; padding-top: 16px; }
 .pLessonGo { width: min(340px, 100%); }
 .pLessonHelp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -56,7 +47,7 @@
   .pLessonKeys { padding-top: 10px; }
   .pLessonGo[data-size="big"] { min-height: 60px; font-size: 1.5rem; }
   .pLessonHelp { flex-wrap: nowrap; width: 100%; }
-  .pLesson .pLessonHelp .pKey { flex: 1 1 0; padding-inline: 8px; font-size: .92rem; white-space: nowrap; }
+  .pLesson .pLessonHelp .pKey { flex: 1 1 0; padding-inline: 8px; font-size: .95rem; white-space: nowrap; }
 }
 @media (min-aspect-ratio: 1 / 1) {
   .pLessonRead { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 40px; }
@@ -70,4 +61,40 @@
   .pLessonPage { max-height: 58dvh; }
   .pLessonKeys { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
   .pLessonGo[data-size="big"] { min-height: 50px; }
+}
+
+/* ---- Working a problem: his turn, then theirs ----
+   The board keeps its size, so the key stays under the thumb from the first step to the last. */
+.pMath .pMathPage { flex: 1 1 auto; max-height: 520px; }
+.pMathLines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--plum-ink); font: 700 1.5rem/1.35 var(--sans); }
+.pMathLines li { min-width: 0; overflow-x: auto; }
+.pMathLines li[data-new] { animation: pqUp .42s var(--ease-spring) both; }
+.pMathLines .pMathMove { padding-top: 6px; color: var(--plum-soft); font: 700 1.08rem/1.35 var(--sans); text-wrap: pretty; }
+.pMathChoices { width: min(560px, 100%); }
+.pMathChoices .pQuizChoice { justify-content: center; padding: 8px 12px; font-size: 1.3rem; }
+.pMathChoices .pQuizText { position: relative; flex: 0 1 auto; text-align: center; }
+/* A straight line through math reads as a minus. This one is crossed out by hand. */
+.pMathChoices .pQuizChoice[data-crossed] .pQuizText { text-decoration: none; }
+.pMathChoices .pQuizChoice[data-crossed] .pQuizText::after { content: ""; position: absolute; inset: 50% -12px auto; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-7deg); }
+
+@media (min-width: 380px) and (min-height: 521px) { .pMathLines { font-size: 1.7rem; } }
+@media (max-aspect-ratio: 1 / 1) {
+  .pMath .pQuizHost .pSays { margin-left: -26px; }
+  .pMath .pQuizHost:has(.stg) .pSays { margin-left: 0; }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-height: 741px) {
+  .pMath .pQuizHost, .pMath .pQuizHost .studigoFigure { height: 158px !important; }
+}
+@media (max-aspect-ratio: 1 / 1) and (max-height: 740px) {
+  .pMath .pQuizHost .pSays { margin-bottom: 24px; padding: 9px 14px 10px; font-size: .95rem; line-height: 1.22; }
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .pMath .pMathPage { height: min(440px, calc(100dvh - 400px)); max-height: none; }
+  .pMath .pLessonKeys { min-height: 290px; align-content: start; }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .pMath .pMathPage { height: calc(100dvh - 156px); }
+  .pMath .pLessonKeys { min-height: 0; padding-top: 12px; }
+  .pMathChoices { width: 100%; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .pMathChoices .pQuizChoice { min-height: 52px; padding: 4px 6px; font-size: 1.12rem; }
 }
