@@ -17,4 +17,20 @@ export const OWN_ANSWER_STYLE = [
   "Do not use headings or bullets. Do not ask a question at the end. Never remark on what the learner did not know."
 ].join(" ");
 
+/** The buttons under a reply, when the reply was an answer to the student's own question. */
+const AGAIN: Record<string, string> = {
+  simplify: "They asked for it simpler. Say it again with shorter words, one small step at a time.",
+  help_request: "They are still stuck. Say it again another way, with shorter words, one small step at a time.",
+  example: "They asked for an example. Give one the excerpts support, and cite it."
+};
+
+/** The student's question this turn is about, and how to answer it. Null when the turn is not about one. */
+export function ownQuestion(said: string, intentOf: (text: string) => string, earlier: readonly string[]): { question: string; again: string | null } | null {
+  if (isOwnQuestion(said)) return { question: said, again: null };
+  const again = AGAIN[intentOf(said)];
+  if (!again) return null;
+  const before = [...earlier].reverse().find((text) => text.trim() !== said.trim() && !AGAIN[intentOf(text)]);
+  return before && isOwnQuestion(before) ? { question: before, again } : null;
+}
+
 export const NOT_IN_THE_PAGES = "I can't find that one in your pages, so I won't guess. If you have a page about it, add it and ask me again.";

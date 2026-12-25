@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isOwnQuestion } from "./own-question";
+import { isOwnQuestion, ownQuestion } from "./own-question";
 
 test("a student's own question is heard as one, however it is typed", () => {
   for (const said of [
@@ -19,4 +19,15 @@ test("asking to practice still opens a question", () => {
 
 test("small talk and one-word replies are left alone", () => {
   for (const said of ["How are you?", "who are you", "What's your name?", "what's up dude", "why?", "yes", "evaporation", "I dont get it", ""]) assert.equal(isOwnQuestion(said), false, said);
+});
+
+test("the buttons under his answer work on that answer", () => {
+  const intent = (text: string) => ({ "Make it simpler": "simplify", "Show me an example": "example", "Give me a hint": "help_request" })[text] ?? "answer";
+  const asked = ["quiz me on rain", "Why do clouds form?"];
+  assert.equal(ownQuestion("Make it simpler", intent, asked)?.question, "Why do clouds form?");
+  const twice = ownQuestion("Show me an example", intent, [...asked, "Make it simpler", "Show me an example"]);
+  assert.equal(twice?.question, "Why do clouds form?");
+  assert.match(twice!.again!, /example/);
+  assert.equal(ownQuestion("Make it simpler", intent, [...asked, "quiz me on rain"]), null, "after a question of his, they are about that question");
+  assert.equal(ownQuestion("yes", intent, asked), null);
 });

@@ -43,7 +43,7 @@ import { gaugeOutcome } from "./accuracy-bar";
 import { followUpQuestion } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
-import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, isOwnQuestion } from "./own-question";
+import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, ownQuestion } from "./own-question";
 import type { Level, MathMode } from "./math-coach-words";
 import {
   buildCoachEvent,
@@ -980,13 +980,16 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   // 3. Nothing is pending and the learner asked something of their own. Answer it
   //    from their pages, then offer practice. No encounter is open, so nothing
   //    about this is recorded as evidence.
-  if (programFlag("STUDIGO_COACH_ANSWERS") && isOwnQuestion(question)) {
-    const chunks = await deps.retrieveForRoom({ supabase, roomId, query: question, matchCount: 8 });
+  const own = programFlag("STUDIGO_COACH_ANSWERS")
+    ? ownQuestion(question, (text) => detectTurnIntent(text, state), (args.history ?? []).filter((turn) => turn.role === "user").map((turn) => turn.content))
+    : null;
+  if (own) {
+    const chunks = await deps.retrieveForRoom({ supabase, roomId, query: own.question, matchCount: 8 });
     const found = chunks.length
-      ? await deps.answerFromRetrievedContext({ question, chunks, instructions: [OWN_ANSWER_STYLE, ...pedagogyDirectives].join("\n") })
+      ? await deps.answerFromRetrievedContext({ question: own.question, chunks, instructions: [OWN_ANSWER_STYLE, ...(own.again ? [own.again] : []), ...pedagogyDirectives].join("\n") })
       : null;
     const answer = found?.grounded ? found : { text: NOT_IN_THE_PAGES, citations: [], grounded: false };
-    const named = findNamedTopic(topics, question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);
+    const named = findNamedTopic(topics, own.question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);
     const offer = !topics.length ? "" : named && answer.grounded ? `\n\nWant to try one on ${named.title}?` : "\n\nWant to try one from your pages?";
     await commit(offer
       ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: named?.id ?? null, sourceChunkIds: answer.citations.map((citation) => citation.chunkId) }
