@@ -56,7 +56,7 @@ function movesOf(problem: Problem): Move[] {
     // Two fractions with different bottoms are two moves: make the pieces match, then count them.
     const matched = step.before.replace(step.focus, step.rewritten), tops = step.focus.match(/\d+(?=\/)/g) ?? [];
     return [
-      { ...move, after: matched, slip: step.before.replace(step.focus, step.rewritten.replace(/\d+(?=\/)/g, () => tops.shift() ?? "1")) },
+      { ...move, after: matched, slip: /\d \d+\//.test(step.focus) ? undefined : step.before.replace(step.focus, step.rewritten.replace(/\d+(?=\/)/g, () => tops.shift() ?? "1")) },
       { say: `Now the pieces match. ${step.operation === "subtract" ? "Subtract" : "Add"} the top numbers.`, why: "The bottom number is the size of a piece, so it stays.", before: matched, after: step.after, ask: true }
     ];
   });
@@ -93,11 +93,18 @@ function wrongLines(move: Move): LessonChoice[] {
     if (/\b1[a-z]/i.test(line) || same(line, move.after) || found.some((other) => same(other.line, line))) continue;
     const verdict = checkWork(problem, [line]).lines[0];
     if (verdict?.status !== "invalid" || verdict.rounded) continue;
-    const { kind, match } = verdict.diagnosis;
+    let diagnosis = verdict.diagnosis;
+    // Halfway through, the engine only sees what a line adds up to, and two slips can add up to the same thing.
+    // The line itself says which one it was.
+    if (!finished && diagnosis.kind === "fraction_operation" && line !== move.slip) {
+      const signs = (text: string) => text.replace(/[+-]/g, "±");
+      diagnosis = same(signs(line), signs(move.after)) ? { ...diagnosis, kind: "sign_error", pattern: "sign_changed_on_a_term" } : { ...diagnosis, kind: "arithmetic_slip", pattern: "one_number_miscalculated" };
+    }
+    const { kind, match } = diagnosis;
     // The fraction reasons are about pieces. 24/4 is just six.
     if (kind === "fraction_operation" && ![...move.before.matchAll(/(\d+)\/(\d+)/g)].some(([, top, bottom]) => Number(top) % Number(bottom) !== 0)) continue;
     // A slip with a name teaches something. A number that is merely off fills in when there is nothing better.
-    found.push({ line, diagnosis: verdict.diagnosis, rank: kind === "unclassified" ? 3 : kind === "arithmetic_slip" ? 2 : match === "exact" ? 0 : 1 });
+    found.push({ line, diagnosis, rank: kind === "unclassified" ? 3 : kind === "arithmetic_slip" ? 2 : match === "exact" ? 0 : 1 });
   }
   // An option that stands out gives the answer away: the only fraction, the only minus, or a number far too big.
   const largest = (line: string) => Math.max(0, ...(line.match(/\d+/g) ?? []).map(Number));

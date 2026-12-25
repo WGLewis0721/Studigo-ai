@@ -76,6 +76,18 @@ test("a reason fits the problem it is about", () => {
   }
 });
 
+test("the reason is about the line it is on", () => {
+  const signs = (line: string) => line.replace(/[+\-−]/g, "±");
+  for (const page of ["1/2 + 1/3", "3/4 - 1/6", "2 1/3 + 1 1/2", "1/2 + 1/4"]) for (let seed = 0; seed < 30; seed += 1) {
+    const { start, moves } = mathLesson(like(page), `s${seed}`)!.together, first = moves[0]!, tops = (line: string) => (line.match(/\d+(?=\/)/g) ?? []).join();
+    for (const { line, why } of first.choices) {
+      if (why === null) continue;
+      if (signs(line) === signs(first.line)) assert.match(why, /A plus turned into a minus/, `${start} => ${line}`);
+      if (/top numbers have to change/.test(why)) assert.equal(tops(line), tops(start), `${start} => ${line}`);
+    }
+  }
+});
+
 test("pages with nothing the engine can teach get no math part", () => {
   assert.equal(mathLesson([], "s"), null);
   assert.equal(mathLesson(like("7"), "s"), null);
