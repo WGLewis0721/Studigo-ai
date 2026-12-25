@@ -16,11 +16,11 @@ Too much joy to stand still.
 
 | Part | Does |
 |---|---|
-| Eyes | The widest they go, bright |
-| Lids and brows | Upper lids high, brows at their highest |
+| Eyes | The widest they go, bright, and squeezed shut at the bottom of each bounce |
+| Lids and brows | Upper lids high, brows at their highest. Brows lead every bounce |
 | Cheeks and mouth | Jaw drops, tongue visible, cheeks up |
 | Fins, tail and flame | Fins up and out, fast wag, tall flame |
-| Head and body | Crouch, spring up, fists up, bouncing |
+| Head and body | Crouch, spring up, both palms up, then one fist and the other, bouncing |
 
 - **Starts with:** A real crouch with the eyes squeezed
 - **While held:** Bounces that get smaller

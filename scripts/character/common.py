@@ -48,3 +48,19 @@ def vertex_normals(p, f):
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+# The base model's eyes are a quarter of the height of his head. In the approved film they are a third.
+EYE_AT, EYE_HALF, EYE_GROWS = (.515, .205), (.221, .173), (.15, .27)
+
+
+def widen(p):
+    """Face map points once his eyes are opened up to the size they have in the film.
+
+    The skin round them gives way evenly and his mouth stays where it was. No point is added, so
+    whatever is fitted to his face still fits.
+    """
+    a, e = np.abs(p[..., 0]) - EYE_AT[0], p[..., 1] - EYE_AT[1]
+    near = 1 - smooth(1.08, 2.5, np.hypot(a / EYE_HALF[0], e / EYE_HALF[1]))
+    near = near * smooth(-.13, -.01, p[..., 1])
+    return np.stack([np.where(p[..., 0] < 0, -1, 1) * (EYE_AT[0] + a * (1 + EYE_GROWS[0] * near)), EYE_AT[1] + e * (1 + EYE_GROWS[1] * near)], -1)

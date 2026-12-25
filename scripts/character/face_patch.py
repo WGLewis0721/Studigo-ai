@@ -12,7 +12,7 @@ from scipy.interpolate import PchipInterpolator, splev, splprep
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import Delaunay, cKDTree
 
-from common import from_map, smooth, to_map
+from common import from_map, smooth, to_map, widen
 
 work = sys.argv[1]
 W, H, PX, A0, E1 = 1600, 1050, 0.002, -1.6, 1.0
@@ -216,6 +216,16 @@ lowtag = np.r_[tag, np.full(len(low), "mouthlow")]
 used = np.zeros(len(P2), bool); used[tri] = True
 print("points", len(P2), "unused", (~used).sum(), "tris", len(tri))
 
+def turned(p):
+    a, b, c = p[tri[:, 0]], p[tri[:, 1]], p[tri[:, 2]]
+    return (b - a)[:, 0] * (c - a)[:, 1] - (b - a)[:, 1] * (c - a)[:, 0]
+
+
+wide = widen(P2)
+wide[: len(bm)] = P2[: len(bm)]
+assert (turned(wide) > 0).all(), "opening his eyes folds the skin"
+P2 = wide
+
 # --- radius and colour --------------------------------------------------------
 line_e = mouth_el(AZ)
 open_mask = np.zeros((H, W), np.uint8)
@@ -272,4 +282,4 @@ vc = sample(colour, *P2.T)
 vc = sample(C, *P2.T) * (1 - k[:, None]) + vc * k[:, None]
 
 np.savez(f"{work}/face.npz", pos=pos, tri=tri, map=np.c_[P2, r], side=side, colour=vc, tag=lowtag, border_body=rim_ids, body_v=new_v, body_f=keep_f, body_uv=keep_uv,
-         rim_l=np.where(tag == "eye1")[0], rim_r=np.where(tag == "eye-1")[0], opening=opening, mid=mid, midlow=np.array([low.get(int(i), int(i)) for i in mid]), mouth_a=col, mouth_e=mouth_el(col))
+         rim_l=np.where(tag == "eye1")[0], rim_r=np.where(tag == "eye-1")[0], opening=widen(opening), mid=mid, midlow=np.array([low.get(int(i), int(i)) for i in mid]), mouth_a=col, mouth_e=mouth_el(col))

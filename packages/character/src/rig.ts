@@ -15,11 +15,11 @@ export const BONES: readonly { name: string; parent: string | null; at: Vec }[] 
   { name: "chest", parent: "belly", at: [0, 0.76, 0.29] },
   { name: "neck", parent: "chest", at: [0, 0.95, 0.27] },
   { name: "head", parent: "neck", at: [0, 1.05, 0.25] },
-  { name: "armL", parent: "chest", at: [0.185, 0.87, 0.265] },
-  { name: "foreL", parent: "armL", at: [0.392, 0.778, 0.31] },
+  { name: "armL", parent: "chest", at: [0.212, 0.79, 0.29] },
+  { name: "foreL", parent: "armL", at: [0.39, 0.735, 0.313] },
   { name: "handL", parent: "foreL", at: [0.56, 0.687, 0.348] },
-  { name: "armR", parent: "chest", at: [-0.185, 0.87, 0.265] },
-  { name: "foreR", parent: "armR", at: [-0.392, 0.778, 0.31] },
+  { name: "armR", parent: "chest", at: [-0.212, 0.79, 0.29] },
+  { name: "foreR", parent: "armR", at: [-0.39, 0.735, 0.313] },
   { name: "handR", parent: "foreR", at: [-0.56, 0.687, 0.348] },
   { name: "legL", parent: "hips", at: [0.14, 0.42, 0.34] },
   { name: "shinL", parent: "legL", at: [0.29, 0.25, 0.4] },
@@ -129,6 +129,9 @@ const HINGE = unit([-0.26, -0.08, 0.96]), PALM_OUT = unit([-0.44, -0.89, -0.19])
 const FINGERS = [["index", "curl", 1, 0.7], ["middle", "curl2", 0.08, 0.52], ["ring", "curl3", -1, 0.7]] as const;
 
 const at = (name: string) => BONES[boneIndex(name)]!.at;
+const ARM_LONG = size(sub(at("foreL"), at("armL"))) + size(sub(at("handL"), at("foreL"))), STRETCH = 1.16;
+/** Hand poses were written for a forearm that lay at this angle, before his elbow moved into the middle of his arm. */
+const SET = between([0.168, -0.091, 0.038], sub(at("handL"), at("foreL")));
 /** Where a relaxed hand hangs, for his left side. */
 export const HAND_REST: Vec = [0.318, 0.55, 0.385];
 const ELBOW_POLE: Vec = [0.55, -0.35, -0.75];
@@ -212,6 +215,7 @@ export class RigPose {
       const swing = c[`elbow${S}`], fold = Math.min(1, Math.max(0, -c[`hand${S}x`] / 0.28));
       const pole = flip([ELBOW_POLE[0] + swing * 0.6 + fold * FOLDED[0], ELBOW_POLE[1] + swing * 0.9 + fold * FOLDED[1], ELBOW_POLE[2] + swing * 0.5 + fold * FOLDED[2]]);
       const wrist = euler(c[`wrist${S}x`], c[`wrist${S}y`] * s, c[`wrist${S}z`] * s);
+      const bent = mul(s > 0 ? SET : ([SET[0], -SET[1], -SET[2], SET[3]] as Quat), wrist);
       const turnBy = (axis: Vec, angle: number) => { const r = spin(axis, angle); return s > 0 ? r : ([r[0], -r[1], -r[2], r[3]] as Quat); };
       const wristAt = at(`hand${S}`), feelers: [Vec, number][] = [[scale(unit(sub(wristAt, at(`fore${S}`))), PALM.along), PALM.radius]];
       const bendFinger = (name: string, first: Quat, second: Quat) => {
@@ -231,10 +235,12 @@ export class RigPose {
       const shoulder = flip([SHOULDER.out * Math.tanh(hx / 0.2) - shrug * 0.012, (hy > 0 ? SHOULDER.up * Math.tanh(hy / 0.3) : SHOULDER.down * Math.tanh(hy / 0.2)) + SHOULDER.shrug * shrug, SHOULDER.forward * Math.tanh(hz / 0.25) + fold * 0.03]);
       const joint = boneIndex(`arm${S}`) * 3;
       t[joint]! += shoulder[0]; t[joint + 1]! += shoulder[1]; t[joint + 2]! += shoulder[2];
-      let [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole);
+      // a far reach stretches the arm a little, as a drawn one would, so the shoulder need not leave the vest
+      const reach = (to: Vec) => Math.min(STRETCH, Math.max(1, size(sub(to, at(`arm${S}`))) / (ARM_LONG * 0.97)));
+      let long = reach(sub(target, shoulder)), [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole, long);
       // palm and every finger ask for room, and the one in deepest counts most. One after another, they would fight and jerk the hand
       for (let k = 0; k < 6; k++) {
-        const held = mul(mul(upper, lower), wrist);
+        const held = mul(mul(upper, lower), bent);
         let moved = 0, weight = 0;
         const sum = [0, 0, 0];
         for (const [feeler, radius] of feelers) {
@@ -244,10 +250,12 @@ export class RigPose {
         }
         if (weight > 1e-9) for (let i = 0; i < 3; i++) target[i]! += sum[i]! / weight;
         if (moved < 1e-4) break;
-        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole);
+        long = reach(sub(target, shoulder));
+        [upper, lower] = limb(at(`arm${S}`), at(`fore${S}`), wristAt, sub(target, shoulder), pole, long);
       }
       set(`arm${S}`, upper); set(`fore${S}`, lower);
-      set(`hand${S}`, wrist);
+      set(`hand${S}`, bent);
+      for (const name of [`fore${S}`, `hand${S}`]) for (let k = 0, i = boneIndex(name) * 3; k < 3; k++) t[i + k]! *= long;
 
       // feet stay where they are planted while the hips move over them, and while he squashes
       const rest = at(`foot${S}`), pivot = at("hips"), from = at("root"), still = rest.map((v, k) => from[k]! + (v - from[k]!) / this.rootScale[k]!), planted: Vec = [still[0]!, still[1]! + c[`foot${S}y`] + Math.sin(Math.max(0, c[`toe${S}`])) * TOES, still[2]! + c[`foot${S}z`]];
@@ -324,8 +332,8 @@ export class RigPose {
 }
 
 /** Two-bone reach. Returns the local rotations of the upper and lower bone. */
-function limb(a: Vec, b: Vec, c: Vec, target: Vec, pole: Vec): [Quat, Quat] {
-  const upper = sub(b, a), lower = sub(c, b), l1 = size(upper), l2 = size(lower);
+function limb(a: Vec, b: Vec, c: Vec, target: Vec, pole: Vec, long = 1): [Quat, Quat] {
+  const upper = sub(b, a), lower = sub(c, b), l1 = size(upper) * long, l2 = size(lower) * long;
   let to = sub(target, a);
   const far = l1 + l2 - 1e-3, near = Math.abs(l1 - l2) + 0.02, reach = Math.min(far, Math.max(near, size(to)));
   to = scale(unit(to), reach);

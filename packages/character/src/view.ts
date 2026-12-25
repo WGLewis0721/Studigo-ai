@@ -3,7 +3,7 @@ import { EYE, FaceSolver } from "./face.ts";
 import { decodeFace } from "./face-data.ts";
 import { readGlb, type GlbMesh } from "./glb.ts";
 import { BONES, RigPose, boneIndex } from "./rig.ts";
-import { BODY_FS, BODY_VS, EYE_FS, EYE_VS, FACE_FS, FACE_VS, FIRE, FIRE_FS, FIRE_VS, GEAR_FS, GEAR_VS, GROUND_FS, GROUND_VS, SHADE_BODY, SHADE_FACE } from "./shaders.ts";
+import { BODY_FS, BODY_VS, EYE_FS, EYE_VS, FACE_FS, FACE_VS, FIRE, FIRE_FS, FIRE_VS, GEAR_FS, GEAR_VS, GROUND_FS, GROUND_VS, SHADE_BODY, SHADE_FACE, TRIAL_FS, TRIAL_VS } from "./shaders.ts";
 
 /**
  * Draws Studigo with plain WebGL 2, so the same view runs on a web canvas, in
@@ -29,6 +29,21 @@ export interface GearSkin {
 }
 interface Gear { mesh: GlbMesh; bone: number; array: WebGLVertexArrayObject; buffers: WebGLBuffer[]; pattern: WebGLTexture; colours: Record<"main_" | "second" | "trim" | "detail", Float32Array>; finish: readonly number[]; grain: number }
 
+/** The middle of each upper arm at its shoulder and at its elbow, the bones that carry that point, and how much room it needs. */
+const SLEEVES: readonly { at: readonly number[]; held: readonly (readonly [string, number])[]; radius: number }[] = (["L", "R"] as const).flatMap((S) => [
+  { at: BONES[boneIndex(`arm${S}`)]!.at, held: [[`arm${S}`, 1]] as const, radius: 0.087 },
+  { at: S === "L" ? [0.402, 0.705, 0.319] : [-0.372, 0.703, 0.31], held: [[`arm${S}`, 0.5], [`fore${S}`, 0.5]] as const, radius: 0.092 }
+]);
+
+/** Seen from the side, the far eye would show only the rim of its colour. It turns a little towards whoever is looking, as a drawn one does. */
+function toward(gaze: Float32Array, q: number, head: Float32Array, eye: ArrayLike<number>): [number, number, number] {
+  const from = [eye[0]! - head[3]!, eye[1]! - head[7]!, eye[2]! - head[11]!], along = (c: number) => head[c]! * from[0]! + head[4 + c]! * from[1]! + head[8 + c]! * from[2]!;
+  const round = Math.atan2(along(0), along(2)) * (q ? 1 : -1), t = Math.min(1, Math.max(0, (round - 0.2) / 0.5)), turn = (q ? 1 : -1) * FAR_EYE * t * t * (3 - 2 * t);
+  const [x, y, z] = [gaze[q * 3]!, gaze[q * 3 + 1]!, gaze[q * 3 + 2]!];
+  return [x * Math.cos(turn) + z * Math.sin(turn), y, z * Math.cos(turn) - x * Math.sin(turn)];
+}
+const FAR_EYE = 0.36;
+
 /** Points along one side of the shadow picture. */
 const SHADE = 1024;
 
@@ -41,6 +56,7 @@ export class CharacterView {
   private readonly body: GlbMesh;
   private readonly bones = new Float32Array(BONES.length * 12);
   private readonly box: [number, number, number, number];
+  private readonly sleeves = new Float32Array(16);
   private readonly programs: Programs;
   private readonly arrays: { body: WebGLVertexArrayObject; face: WebGLVertexArrayObject; eye: WebGLVertexArrayObject; ground: WebGLVertexArrayObject };
   private readonly live: { position: WebGLBuffer; normal: WebGLBuffer; colour: WebGLBuffer; shade: WebGLBuffer; bodySky: WebGLBuffer; finish: WebGLBuffer };
@@ -50,7 +66,7 @@ export class CharacterView {
   private gear: Gear | null = null;
   private readonly buffers: WebGLBuffer[] = [];
   private readonly pictures: WebGLTexture[];
-  private readonly shade: { picture: WebGLTexture; target: WebGLFramebuffer };
+  private readonly shade: { picture: WebGLTexture; target: WebGLFramebuffer; /** This graphics card can look a shadow up. */ works: boolean };
   private time = 0;
   private camera: Float32Array = new Float32Array(16);
   private aspect = 1;
@@ -153,6 +169,10 @@ export class CharacterView {
     this.lift = Math.min(1, Math.max(0, BROWS.reduce((sum, c) => sum + pose.face[c], 0) / BROWS.length));
     const { matrix, eye } = lens(shot, width / height);
     this.camera = matrix; this.aspect = width / height;
+    SLEEVES.forEach(({ at, held, radius }, i) => {
+      for (let k = 0; k < 3; k++) this.sleeves[i * 4 + k] = held.reduce((sum, [bone, w]) => { const o = boneIndex(bone) * 12 + k * 4; return sum + w * (bones[o]! * at[0]! + bones[o + 1]! * at[1]! + bones[o + 2]! * at[2]! + bones[o + 3]!); }, 0);
+      this.sleeves[i * 4 + 3] = radius;
+    });
     const head = bones.subarray(boneIndex("head") * 12, boneIndex("head") * 12 + 12);
     this.refill(live.position, face.position); this.refill(live.normal, face.normal); this.refill(live.colour, face.colour); this.refill(live.shade, face.ball.shade);
     const sun = sunView([pose.body.rootX, 0.86 + pose.body.rootY, 0.1]);
@@ -167,9 +187,11 @@ export class CharacterView {
     const fire = [0, 4, 8].map((r) => hot[r]! * FIRE.at[0] + hot[r + 1]! * lift + hot[r + 2]! * FIRE.at[2] + hot[r + 3]!);
     const lamp = (q: Program) => gl.uniform4f(q.at("fire"), fire[0]!, fire[1]!, fire[2]!, (1 + 0.6 * blaze) * (1 + flicker * 0.09));
 
+    const shaded = (q: Program) => { gl.uniform1i(q.at("shadow"), 3); gl.uniformMatrix4fv(q.at("sunlight"), false, sun); gl.uniform1f(q.at("bright"), this.shade.works ? 0 : 1); };
+
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.shade.picture);
     gl.useProgram(p.ground.id); gl.bindVertexArray(arrays.ground);
-    lamp(p.ground); gl.uniform1i(p.ground.at("shadow"), 3); gl.uniformMatrix4fv(p.ground.at("sunlight"), false, sun);
+    lamp(p.ground); shaded(p.ground);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const up = Math.max(0, pose.body.rootY), near = 1 / (1 + up * 2.2);
     gl.uniformMatrix4fv(p.ground.at("camera"), false, matrix);
@@ -180,14 +202,14 @@ export class CharacterView {
 
     this.pictures.forEach((picture, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, picture); });
     gl.useProgram(p.body.id); gl.bindVertexArray(arrays.body);
-    lamp(p.body); gl.uniform1i(p.body.at("shadow"), 3); gl.uniformMatrix4fv(p.body.at("sunlight"), false, sun);
+    lamp(p.body); shaded(p.body);
     gl.uniform1i(p.body.at("picture"), 0); gl.uniform1i(p.body.at("relief"), 1); gl.uniform1i(p.body.at("thread"), 2);
     gl.uniformMatrix4fv(p.body.at("camera"), false, matrix); gl.uniform3fv(p.body.at("eye"), eye);
-    gl.uniform4fv(p.body.at("bone"), bones); gl.uniform4fv(p.body.at("box"), this.box);
+    gl.uniform4fv(p.body.at("bone"), bones); gl.uniform4fv(p.body.at("box"), this.box); gl.uniform4fv(p.body.at("sleeve"), this.sleeves);
     gl.drawElements(gl.TRIANGLES, this.body.index.length, this.body.index instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
 
     gl.useProgram(p.face.id); gl.bindVertexArray(arrays.face);
-    lamp(p.face); gl.uniform1i(p.face.at("shadow"), 3); gl.uniformMatrix4fv(p.face.at("sunlight"), false, sun);
+    lamp(p.face); shaded(p.face);
     gl.uniformMatrix4fv(p.face.at("camera"), false, matrix); gl.uniform3fv(p.face.at("eye"), eye); gl.uniform4fv(p.face.at("head"), head);
     gl.drawElements(gl.TRIANGLES, face.index.length, gl.UNSIGNED_INT, 0);
 
@@ -195,14 +217,14 @@ export class CharacterView {
     gl.uniformMatrix4fv(p.eye.at("camera"), false, matrix); gl.uniform3fv(p.eye.at("eye"), eye); gl.uniform4fv(p.eye.at("head"), head); gl.uniform1f(p.eye.at("pupil"), face.pupil);
     const half = face.ball.index.length / 2;
     for (let q = 0; q < 2; q++) {
-      gl.uniform3f(p.eye.at("centre"), EYE.x * (q ? -1 : 1), EYE.y, EYE.z); gl.uniform3fv(p.eye.at("gaze"), face.gaze, q * 3, 3);
+      gl.uniform3f(p.eye.at("centre"), EYE.x * (q ? -1 : 1), EYE.y, EYE.z); gl.uniform3fv(p.eye.at("gaze"), toward(face.gaze, q, head, eye));
       gl.drawElements(gl.TRIANGLES, half, gl.UNSIGNED_INT, q * half * 4);
     }
 
     if (this.gear) {
       const g = this.gear;
       gl.useProgram(p.gear.id); lamp(p.gear);
-      gl.uniform1i(p.gear.at("shadow"), 3); gl.uniformMatrix4fv(p.gear.at("sunlight"), false, sun); gl.uniform3fv(p.gear.at("eye"), eye);
+      shaded(p.gear); gl.uniform3fv(p.gear.at("eye"), eye);
       for (const [name, colour] of Object.entries(g.colours)) gl.uniform3fv(p.gear.at(name), colour);
       gl.uniform4fv(p.gear.at("finish"), g.finish); gl.uniform1f(p.gear.at("grain"), g.grain);
       gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, g.pattern); gl.uniform1i(p.gear.at("pattern"), 4);
@@ -237,8 +259,24 @@ export class CharacterView {
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, picture, 0);
     gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const works = this.shadowsWork(picture);
     gl.bindFramebuffer(gl.FRAMEBUFFER, before);
-    return { picture, target };
+    return { picture, target, works };
+  }
+
+  /** Apple's simulators answer every look-up with "in the shade", which leaves him dark from head to foot. */
+  private shadowsWork(picture: WebGLTexture) {
+    const { gl } = this, { trial } = this.programs, dot = gl.createTexture()!, target = gl.createFramebuffer()!, seen = new Uint8Array(4);
+    gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, dot);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, dot, 0);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, picture);
+    gl.viewport(0, 0, 1, 1); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+    gl.useProgram(trial.id); gl.uniform1i(trial.at("shadow"), 3);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, seen);
+    gl.deleteFramebuffer(target); gl.deleteTexture(dot); gl.activeTexture(gl.TEXTURE0);
+    return seen[0]! > 127;
   }
 
   /** Draws his depth as the key light sees it. The caller may be drawing into a target of its own, so that comes back afterwards. */
@@ -250,7 +288,7 @@ export class CharacterView {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     gl.useProgram(p.bodyShade.id); gl.bindVertexArray(arrays.body);
-    gl.uniformMatrix4fv(p.bodyShade.at("camera"), false, sun); gl.uniform4fv(p.bodyShade.at("bone"), this.bones); gl.uniform4fv(p.bodyShade.at("box"), this.box);
+    gl.uniformMatrix4fv(p.bodyShade.at("camera"), false, sun); gl.uniform4fv(p.bodyShade.at("bone"), this.bones); gl.uniform4fv(p.bodyShade.at("box"), this.box); gl.uniform4fv(p.bodyShade.at("sleeve"), this.sleeves);
     gl.drawElements(gl.TRIANGLES, this.body.index.length, this.body.index instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 0);
     gl.useProgram(p.faceShade.id); gl.bindVertexArray(arrays.face);
     gl.uniformMatrix4fv(p.faceShade.at("camera"), false, sun); gl.uniform4fv(p.faceShade.at("head"), head);
@@ -289,7 +327,8 @@ export class CharacterView {
 
 const SOURCES = {
   body: [BODY_VS, BODY_FS], face: [FACE_VS, FACE_FS], eye: [EYE_VS, EYE_FS], gear: [GEAR_VS, GEAR_FS], ground: [GROUND_VS, GROUND_FS], fire: [FIRE_VS, FIRE_FS],
-  bodyShade: [BODY_VS, SHADE_BODY], faceShade: [FACE_VS, SHADE_FACE], gearShade: [GEAR_VS, SHADE_FACE]
+  bodyShade: [BODY_VS, SHADE_BODY], faceShade: [FACE_VS, SHADE_FACE], gearShade: [GEAR_VS, SHADE_FACE],
+  trial: [TRIAL_VS, TRIAL_FS]
 } as const;
 type Programs = Record<keyof typeof SOURCES, Program>;
 

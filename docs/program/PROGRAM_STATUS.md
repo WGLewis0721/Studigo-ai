@@ -15,8 +15,8 @@ Everything below is on `main` and off in production unless it says otherwise. [F
 | C | Guided Learn from the first topic to the last | Merged (#286, #287) |
 | E | Practice that remembers, one learner profile, companion memory, one rule for what comes next | Merged (#296, #299, #301, #310) |
 | E | The grown-up area: a report, a plan that fits the week, a study pack for no internet | Merged (#308) |
-| E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk (#316) and the practice test at the gate (#319) are on the animation branch and reach `main` with #307 |
-| E | Things to win, and the ledger the games will share | Held: #300 needs a production migration |
+| E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk (#316), the practice test at the gate (#319), a math lesson he works with the student (#323), the wall of finds (#325) and his closet (#326) land on the animation branch and reach `main` with #307 |
+| E | Things to win, and the ledger the games will share | Gems, finds and the closet are worked out from saved answers and need no migration. The permanent ledger the games will read is held: #300 needs a production migration |
 | Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
 | D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
 
@@ -24,7 +24,7 @@ The family plan: one class free, and a subscription that opens every class. It i
 
 ## Next slice
 
-In order: the closet and finds on the ledger (#300), the dressed 3D Studigo, then the native client.
+In order: the ledger (#300) as the record behind the gems, finds and closet, more pieces fitted to his body once William has seen the goggles, then the native client.
 
 ## North star
 
@@ -111,7 +111,9 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- #323: a math lesson works a problem with the student. It lands on the animation branch.
+- #323: a math lesson works a problem with the student. Merged into the animation branch.
+- #325: a wall of finds, eight surprises that turn up from real work. It lands on the animation branch.
+- #326: Studigo's closet, with solid goggles on his 3D body. It sits on #325.
 - #307: his 3D face and body, with the talk screen (#316) and the practice test screen (#319) merged into it. Visual acceptance is the bar.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
 - #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices.
@@ -146,7 +148,7 @@ What that means for every slice:
 | 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart. A topic map and a small recall network choose one next step (merged, off in production). The network is trained on simulated students until there are real records |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | A live 3D Studigo with a rebuilt mouth, expressions, idle and whole-body acting, in the app and in the game view (#307, open for William's eye) |
 | 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (merged, off in production) |
-| 9 | Customization and progression | Not built | Gems from the learner profile, 32 item skeletons with skins, and a first piece of gear fitted to his body. The closet waits for the ledger (#300) |
+| 9 | Customization and progression | Not built | Gems, finds and a closet from the learner profile, with 1,960 looks for one pair of goggles fitted to his body (#325, #326). One wearable piece so far; the other drawn items wait to be made solid |
 | 10 | Games | Out of scope | Out of scope |
 | 11 | Ecosystem ledger | Not built | Built with its contract for the games (#300, held for its migration) |
 | 12 | Native client | Not built | Not built. Planned as an Expo app on the same account and saved learning |

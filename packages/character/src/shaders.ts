@@ -53,13 +53,14 @@ vec3 lit(Stuff s, vec3 n, vec3 v, vec3 at, float sky, float sun) {
 /** The shadow he casts: how much of the key light reaches a point, with a soft edge. */
 const SHADOW = /* glsl */ `
 precision highp sampler2DShadow;
-uniform sampler2DShadow shadow; uniform mat4 sunlight;
+/** bright: 1 where the graphics card can't look a shadow up, so he stands in full light and not in full shade. */
+uniform sampler2DShadow shadow; uniform mat4 sunlight; uniform float bright;
 const vec2 NEAR[12] = vec2[12](vec2(-0.33, -0.12), vec2(0.21, 0.31), vec2(0.36, -0.24), vec2(-0.14, 0.42), vec2(-0.62, 0.38), vec2(0.09, -0.64), vec2(0.71, 0.19), vec2(-0.55, -0.59), vec2(0.46, 0.78), vec2(-0.93, -0.1), vec2(-0.2, 0.94), vec2(0.74, -0.65));
 float sunAt(vec3 at, float wide) {
   vec3 p = (sunlight * vec4(at, 1.0)).xyz * 0.5 + 0.5;
   float s = 0.0;
   for (int i = 0; i < 12; i++) s += texture(shadow, vec3(p.xy + NEAR[i] * wide, p.z));
-  return s / 12.0;
+  return max(s / 12.0, bright);
 }
 float sunOn(vec3 at, vec3 n) { return sunAt(at + n * 0.009 + KEY * 0.006, 0.0042); }`;
 
@@ -89,8 +90,8 @@ const thinBones = BONES.map((b, i) => (/^fin|^crest/.test(b.name) ? i : -1)).fil
 export const BODY_VS = /* glsl */ `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec2 uv; layout(location=3) in vec4 joints; layout(location=4) in vec4 weights; layout(location=5) in vec4 shade;
-uniform mat4 camera; uniform vec4 bone[${BONES.length * 3}]; uniform vec4 box;
-out vec3 vNormal, vWorld, vRest, vFacing; out vec2 vUv; out vec3 vSky;
+uniform mat4 camera; uniform vec4 bone[${BONES.length * 3}]; uniform vec4 box, sleeve[4];
+out vec3 vNormal, vWorld, vRest, vFacing; out vec2 vUv; out vec3 vSky; out float vHem;
 void main() {
   vec4 p = vec4(position * box.w + box.xyz, 1.0);
   vec4 a = vec4(0.0), b = vec4(0.0), c = vec4(0.0);
@@ -103,12 +104,22 @@ void main() {
   }
   vWorld = vec3(dot(a, p), dot(b, p), dot(c, p));
   vNormal = vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal));
-  vUv = uv; vSky = vec3(shade.r, flame, thin); vRest = p.xyz; vFacing = normal;
+  vUv = uv; vSky = vec3(shade.r, flame, thin); vRest = p.xyz; vFacing = normal; vHem = shade.g * 0.05;
+  // the vest gives way to his arm, so the arm comes out of the sleeve and never through the cloth
+  if (shade.b > 0.0) for (int i = 0; i < 4; i += 2) {
+    vec3 along = sleeve[i + 1].xyz - sleeve[i].xyz, from = vWorld - sleeve[i].xyz;
+    float h = dot(from, along) / dot(along, along); vec3 off = from - along * clamp(h, 0.0, 1.0); float d = length(off);
+    float thick = mix(sleeve[i].w, sleeve[i + 1].w, clamp(h, 0.0, 1.0));
+    // cloth deep inside the arm stays there, out of sight
+    vWorld += off / max(d, 1e-4) * max(0.0, thick - d) * smoothstep(0.35, 0.7, d / thick) * shade.b;
+    // and its edge stays snug round him, so no dark hole opens behind an arm that reaches across
+    vWorld -= off / max(d, 1e-4) * min(max(0.0, d - thick * 1.1), 0.05) * 0.8 * shade.b * (1.0 - smoothstep(0.0, 0.045, vHem)) * step(0.0, i == 0 ? p.x : -p.x);
+  }
   gl_Position = camera * vec4(vWorld, 1.0);
 }`;
 export const BODY_FS = /* glsl */ `#version 300 es
 ${LIGHT}${SHADOW}${PORES}
-in vec3 vNormal, vWorld, vRest, vFacing; in vec2 vUv; in vec3 vSky;
+in vec3 vNormal, vWorld, vRest, vFacing; in vec2 vUv; in vec3 vSky; in float vHem;
 /** relief: height, roughness, metal. thread: how far a point of the vest is from the edge of the embroidery. */
 uniform sampler2D picture, relief, thread; uniform vec3 eye;
 out vec4 frag;
@@ -130,6 +141,9 @@ void main() {
   float far = (texture(thread, vec2(u, (${VEST.high.toFixed(3)} - vRest.y) / ${(VEST.high - VEST.low).toFixed(3)})).r - 0.5) * ${(2 * VEST.reach).toFixed(4)};
   float outside = cloth * smoothstep(0.1, 0.4, dot(normalize(vFacing.xz + 1e-5), normalize(round))), wide = max(fwidth(far), 0.0004);
   float gold = smoothstep(-wide, wide, far) * outside, beside = smoothstep(-0.006, 0.0, far) * (1.0 - gold) * outside;
+  // two lines of thread run round each armhole, worked out from how far away its edge is
+  float crisp = max(fwidth(vHem), 0.0003);
+  gold = mix(gold, smoothstep(-crisp, crisp, 0.0016 - abs(abs(vHem - 0.0085) - 0.0035)), cloth * (1.0 - smoothstep(0.03, 0.036, vHem)));
   float fine = 1.0 - smoothstep(0.25, 0.7, fwidth(vRest.y) / 0.004 + fwidth(u) * ${(2 * Math.PI * VEST.round * 250).toFixed(1)});
   // twill, and thread laid across it at a slant
   float weave = (0.5 + 0.5 * sin(u * TAU * 366.0 + vRest.y * TAU / 0.0042)) * (0.75 + 0.25 * sin(u * TAU * 366.0 - vRest.y * TAU / 0.0042));
@@ -171,9 +185,9 @@ uniform vec3 eye;
 out vec4 frag;
 void main() {
   vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal), v = normalize(eye - vWorld), colour = linear(max(vColour, 0.0));
-  float g = vFinish.x, wet = step(0.02, g), inside = max(0.0, -g), sun = sunOn(vWorld, n);
+  float g = vFinish.x, wet = step(0.02, g), lip = smoothstep(0.005, 0.013, g) * (1.0 - wet), inside = max(0.0, -g), sun = sunOn(vWorld, n);
   if (abs(g) < 0.01) n = tilted(n, slope(pores(vLocal, 230.0)), vWorld);
-  Stuff s = Stuff(colour, mix(1.0, 0.35, wet), mix(0.55, g < 0.05 ? 0.9 : mix(0.46, 0.14, g), wet), 0.0, 0.13 * (1.0 - wet), 0.0);
+  Stuff s = Stuff(colour, mix(1.0, 0.35, wet), mix(mix(0.55, 0.96, lip), g < 0.05 ? 0.9 : mix(0.46, 0.14, g), wet), 0.0, 0.13 * (1.0 - wet) * (1.0 - lip), 0.0);
   frag = vec4(display(mix(lit(s, n, v, vWorld, vFinish.y, sun), colour * 0.55, inside)), 1.0);
 }`;
 
@@ -211,17 +225,17 @@ void main() {
   // fibres that run out from the pupil, and light that gathers across from where it came in
   float thread = bumps(vec3(dir * 13.0, seen * 1.6)) * 0.55 + bumps(vec3(dir * 29.0, seen * 2.6 + 7.0)) * 0.45, clearer = 1.0 - smoothstep(0.05, 0.16, fwidth(ring));
   float gather = smoothstep(-0.25, 1.0, -dot(dir, normalize(vec2(dot(key, side), dot(key, up)))));
-  vec3 iris = mix(linear(vec3(0.36, 0.15, 0.045)), linear(vec3(0.87, 0.47, 0.11)), 0.34 + 0.5 * mix(0.5, smoothstep(0.2, 0.8, thread), clearer));
+  vec3 iris = mix(linear(vec3(0.3, 0.115, 0.035)), linear(vec3(0.78, 0.37, 0.08)), 0.34 + 0.5 * mix(0.5, smoothstep(0.2, 0.8, thread), clearer));
   iris *= 0.62 + 0.5 * smoothstep(0.0, 0.35, out_);
-  iris += linear(vec3(1.0, 0.68, 0.2)) * gather * smoothstep(0.0, 0.6, out_) * (0.7 + 0.4 * thread) * 0.85;
-  vec3 c = mix(linear(vec3(0.045, 0.024, 0.024)) + linear(vec3(0.19, 0.17, 0.2)) * smoothstep(-0.4, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
+  iris += linear(vec3(0.98, 0.58, 0.16)) * gather * smoothstep(0.0, 0.6, out_) * (0.7 + 0.4 * thread) * 0.7;
+  vec3 c = mix(linear(vec3(0.05, 0.022, 0.016)) + linear(vec3(0.12, 0.07, 0.05)) * smoothstep(-0.2, 1.0, dir.y) * smoothstep(0.0, hole, seen), iris, smoothstep(hole - 0.035, hole + 0.045, seen));
   c = mix(c, linear(vec3(0.16, 0.055, 0.025)), smoothstep(0.8, 0.97, seen));
   float white = smoothstep(1.0 - soft - 0.025, 1.0 + soft + 0.025, ring);
   c = mix(c, linear(vec3(1.0, 0.98, 0.95)) * mix(vec3(1.0), vec3(1.0, 0.86, 0.8), smoothstep(1.55, 2.3, ring)), white);
   c *= (0.55 + 0.6 * max(0.0, dot(n, key) * 0.5 + 0.5)) * vec3(vShade, vShade * (0.93 + 0.07 * vShade), vShade * (0.9 + 0.1 * vShade));
   // the wet surface: the room in it, a bright window, and a small light low on the other side
   vec3 r = normalize(v * 0.45 + gaze * 0.55);
-  c += air(world(reflect(-v, n)), 0.12) * (0.03 + 0.5 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * vShade * vShade;
+  c += air(world(reflect(-v, n)), 0.12) * (0.012 + 0.45 * pow(1.0 - max(dot(n, v), 0.0), 4.0)) * vShade * vShade;
   float big = spot(n, r, vec2(0.05, 0.22), 0.1), small = spot(n, r, vec2(-0.17, -0.25), 0.045) * 0.3;
   frag = vec4(display(mix(c, vec3(0.6 + 0.5 * vShade), big) + small * 0.55), 1.0);
 }`;
@@ -361,3 +375,11 @@ void main() { if (vSky.y > 0.24) discard; }`;
 export const SHADE_FACE = /* glsl */ `#version 300 es
 precision highp float;
 void main() {}`;
+
+/** Looks one shadow up, in a picture with nothing in it. White means light gets through, as it should. */
+export const TRIAL_VS = /* glsl */ `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
+export const TRIAL_FS = /* glsl */ `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+uniform sampler2DShadow shadow; out vec4 frag;
+void main() { frag = vec4(texture(shadow, vec3(0.5))); }`;

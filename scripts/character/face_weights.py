@@ -11,7 +11,7 @@ import scipy.sparse as sp
 import scipy.sparse.linalg as spl
 from scipy.interpolate import CubicSpline
 
-from common import vertex_normals
+from common import vertex_normals, widen
 
 work = sys.argv[1]
 d = np.load(f"{work}/face.npz", allow_pickle=True)
@@ -71,7 +71,7 @@ for i, v in enumerate(midlow):
         continue
     x = np.zeros(K); x[0], x[NL - 1] = B[i, 0], B[i, -1]; x[NL : 2 * NL - 2] = B[i, 1:-1]; pin(v, x)
 for k, (nm, a, e) in enumerate(extra):
-    pin(near(a, e, 4), np.tile(np.eye(K)[2 * NL - 2 + k], (4, 1)))
+    pin(near(*widen(np.array([a, e])), 4), np.tile(np.eye(K)[2 * NL - 2 + k], (4, 1)))
 for v in np.where(d["tag"] == "border")[0]:
     pin(v, np.zeros(K))
 fixed = np.array(sorted(cons)); val = np.array([cons[i] for i in fixed])

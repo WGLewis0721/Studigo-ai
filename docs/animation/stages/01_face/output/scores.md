@@ -17,6 +17,18 @@ Strict scores from a reviewer who saw the film beside him, the lower of front an
 | Sleepy | 4 | 4 | 4 | 4 | 4 | 4 | yawning, nodding off | Pass |
 | Contentment | 4 | 4 | 4 | 4 | 4 | 5 | content | Pass |
 
+## 2026-12-25, the strict review
+
+The lower of the front and three-quarter views. Before the brows were changed.
+
+| Performance | Identity | Regions | Readable | Motion | Deformation | Result |
+|---|---|---|---|---|---|---|
+| Happiness | 4 | 3 | 5 | 3 | 4 | Fail |
+| Curiosity | 4 | 3 | 3 | 3 | 4 | Fail |
+| Excitement | 4 | 3 | 5 | 3 | 3 | Fail |
+| Concern | 4 | 3 | 2 | 3 | 4 | Fail |
+| Thoughtfulness | 4 | 3 | 4 | 3 | 3 | Fail |
+
 ## Said by more than one reviewer
 
 - From three-quarter view the far eye is a dark bead. The film shows some white and a few lashes there.

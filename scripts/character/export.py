@@ -75,8 +75,14 @@ uvs = key[:, 1:].astype("u2")
 joints = built["joints"][v].astype("u1")
 w = np.round(built["weights"][v] * 255).astype(int)
 w[np.arange(len(w)), w.argmax(1)] += 255 - w.sum(1)
-shade = np.repeat((body_ao[v] * 255).round().astype("u1")[:, None], 4, 1)
-shade[:, 3] = 255
+# red is how much sky a point sees, green how far it is from the edge of an armhole, up to 5 cm, and blue whether
+# it is on the vest
+picture = np.asarray(Image.open(f"{work}/colour.png").convert("RGB")).astype(int)
+at = (UV.reshape(-1, 2).clip(0, 0.99999) * picture.shape[0]).astype(int)
+green = picture[at[:, 1], at[:, 0], 1] > picture[at[:, 1], at[:, 0], 0]
+vest = np.bincount(F.ravel(), green, len(V)) / np.maximum(np.bincount(F.ravel(), minlength=len(V)), 1)
+shade = np.c_[body_ao[v], built["hem"][v] * 20, vest[v], np.ones(len(v))]
+shade = (shade.clip(0, 1) * 255).round().astype("u1")
 
 
 def packed(name, quality, size=None):
