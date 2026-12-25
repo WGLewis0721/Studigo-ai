@@ -41,7 +41,6 @@ await studentRun({
   check('None of it asked a language model', () => assert.equal(asked, 0));
 
   await page.goto(`${url}/app/new`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'I have my own stuff' }).click();
   await page.locator('.pFirstField').fill('Math');
   await page.locator('.pFirstCard .pKey[data-size="big"]').click();
   await page.waitForURL(/mode=materials/, { timeout: 60_000 });
