@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import { SAMPLE, SAMPLE_PAGE, samplePageTopics, canLeaveMaterial, resumeFirstRun, sampleMastery, roomEntryForFirstRun } from "./first-run";
 
@@ -33,4 +34,9 @@ test("a student's own page is never taken for the sample", () => {
   assert.equal(samplePageTopics(""), null);
   assert.equal(samplePageTopics(`${SAMPLE_PAGE.text} The test is on Friday.`), null);
   assert.equal(samplePageTopics(SAMPLE.facts.join(" ")), null);
+});
+
+test("the sample page is the one the family plan leaves out", () => {
+  // The database knows it by this checksum. A new wording needs a migration that adds its own (is_sample_page).
+  assert.equal(createHash("sha256").update(SAMPLE_PAGE.text).digest("hex"), "b972a4606b6074197a78cd351e04a6717c9d0687f52f27a832f2faf7f2d2c08a");
 });
