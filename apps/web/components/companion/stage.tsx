@@ -226,7 +226,11 @@ export const StudigoStage = forwardRef<StageHandle, {
       react,
       look: (at) => look(at.x, at.y, 1100),
       tell(event) { if (he) he.event(event); else if (wantsLive) news = { event, at: now() }; },
-      mind(next) { mood = next; he?.thinking(next.thinking); he?.working(next.working); },
+      mind(next) {
+        // what he said was about the last answer, so it leaves when they start on the next question
+        if (next.working && !mood.working) say(null);
+        mood = next; he?.thinking(next.thinking); he?.working(next.working);
+      },
       celebrate() { if (he) he.event({ name: "setDone" }); else react("celebrate", 1300); sparks(10); },
       leapTo(target) {
         if (reduced || flying) return Promise.resolve();
