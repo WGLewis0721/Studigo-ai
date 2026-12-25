@@ -1,6 +1,6 @@
 import { INSUFFICIENT_EVIDENCE_TEXT, asUntrustedMaterial, streamGroundedAnswer, toCitations, type GroundedStreamEvent, type RetrievedChunk } from "@studigo/ai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { retrieveForRoom } from "@/lib/retrieval";
+import { retrieveForQuestion, retrieveForRoom } from "@/lib/retrieval";
 import { selectFreshChunks } from "@/lib/source-freshness";
 import { guideNavigationIntent, retrieveGuideNavigationChunks } from "@/lib/guide-navigation";
 import { classifyLearnOutcome, learnOutcomeMessage, type LearnDocumentStatus, type LearnOutcome } from "@/lib/learn-outcome";
@@ -223,7 +223,7 @@ export async function* runStudigoEngine(request: EngineRequest): AsyncGenerator<
         question: args.question,
         intent: navigation
       })
-      : await retrieveForRoom({
+      : await retrieveForQuestion({
         supabase: args.supabase,
         roomId: args.roomId,
         query: search.query,

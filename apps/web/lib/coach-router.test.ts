@@ -897,6 +897,6 @@ test("a question the pages do not cover gets an honest no, never a guess", async
 });
 
 test("with the switch off, the first message opens one of Coach's questions as before", async () => {
-  process.env.STUDIGO_COACH_ANSWERS = "0";
-  try { assert.equal((await askOwn("Why do clouds form?", [fakeChunk])).opened, 1); } finally { delete process.env.STUDIGO_COACH_ANSWERS; }
+  process.env.STUDIGO_OWN_QUESTIONS = "0";
+  try { assert.equal((await askOwn("Why do clouds form?", [fakeChunk])).opened, 1); } finally { delete process.env.STUDIGO_OWN_QUESTIONS; }
 });

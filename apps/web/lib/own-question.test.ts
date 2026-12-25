@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { RetrievedChunk } from "@studigo/ai";
 import { isOwnQuestion, ownQuestion } from "./own-question";
+import { MIN_SIMILARITY, retrieveForQuestion, type retrieveForRoom } from "./retrieval";
 
 test("a student's own question is heard as one, however it is typed", () => {
   for (const said of [
@@ -30,4 +32,17 @@ test("the buttons under his answer work on that answer", () => {
   assert.match(twice!.again!, /example/);
   assert.equal(ownQuestion("Make it simpler", intent, [...asked, "quiz me on rain"]), null, "after a question of his, they are about that question");
   assert.equal(ownQuestion("yes", intent, asked), null);
+});
+
+test("when no page is a sure match, the closest few are read; when one is, only the sure ones", async () => {
+  const page = (id: string, similarity: number) => ({ id, similarity }) as RetrievedChunk;
+  const asked: Array<number | undefined> = [];
+  const from = (pages: RetrievedChunk[]) => (async (args) => { asked.push(args.minSimilarity); return pages; }) as typeof retrieveForRoom;
+  const look = async (pages: RetrievedChunk[]) => (await retrieveForQuestion({ supabase: null as never, roomId: "r", query: "why does it snow" }, from(pages))).map((item) => item.id);
+  assert.deepEqual(await look([page("a", .27), page("b", .2), page("c", .15), page("d", .14), page("e", .12)]), ["a", "b", "c", "d"]);
+  assert.deepEqual(await look([page("a", MIN_SIMILARITY + .1), page("b", .2)]), ["a"]);
+  assert.deepEqual(await look([]), []);
+  assert.ok(asked.every((floor) => floor !== undefined && floor < MIN_SIMILARITY));
+  process.env.STUDIGO_OWN_QUESTIONS = "0";
+  try { await look([]); assert.equal(asked.at(-1), undefined); } finally { delete process.env.STUDIGO_OWN_QUESTIONS; }
 });
