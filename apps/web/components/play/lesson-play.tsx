@@ -106,7 +106,7 @@ export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHr
                 <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{lesson.math ? "Show me one" : phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
                 <div className="pLessonHelp">
                   <ListenKey text={pageText(reading)} />
-                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it your way</PlayKey>}
+                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it simpler</PlayKey>}
                 </div>
               </div>
             </div>
