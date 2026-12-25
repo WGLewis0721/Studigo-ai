@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanionSpot } from "@/components/companion/companion";
 import { useEffect, useMemo, useState } from "react";
 import type { ExploreCursor, ExploreGuide, ExploreTopic } from "@/lib/explore-journal";
 import { buildExploreChapters, canSwitchExploreQuest, exploreStatus } from "@/lib/explore-journal";
@@ -110,6 +111,7 @@ export function ExploreJournal({
   };
 
   return <section className="exploreJournal" aria-label="Explore quest journal">
+    <CompanionSpot />
     {fixture && <p className="learnMissionFixture">Synthetic Explore visual fixture · no saved progress or real source evidence.</p>}
     <header className="exploreJournalHead">
       <div>

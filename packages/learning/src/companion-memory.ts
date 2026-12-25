@@ -119,14 +119,14 @@ export function recallLines({ topic, kind, at, checkDue }: Recall, now: Date | n
 }
 
 /** What he answers when a student asks. Every part comes from the record, and it ends with how to change it. */
-export function whatHeRemembers(about: AboutMe, recall: Recall | null, now: Date | null): string {
+export function whatHeRemembers(about: AboutMe, recall: Recall | null, now: Date | null, change = 'open the room settings and tap "What Studigo remembers about you"'): string {
   const likes = about.likes.map((id) => LIKES.find((like) => like.id === id)!.word.toLowerCase());
   const list = likes.length > 1 ? `${likes.slice(0, -1).join(', ')} and ${likes.at(-1)}` : likes[0];
   return [
     about.name ? `You're ${about.name}.` : 'You haven\'t told me your name yet. Very mysterious.',
     list && `You're into ${list}.`,
     recall && recallLines(recall, now).happened,
-    'And that\'s all I\'ve got. To change it or wipe it, open the room settings and tap "What Studigo remembers about you".'
+    `And that's all I've got. To change it or wipe it, ${change}.`
   ].filter(Boolean).join(' ');
 }
 

@@ -59,6 +59,8 @@ export type RestoredThread = {
   messages: RestoredMessage[];
   turn: StoredTurn;
   retryInteractionId: string | null;
+  /** The question he is waiting on. The student has already seen it. */
+  openQuestion: string | null;
   autoSubmit: false;
   grade: false;
 };
@@ -151,7 +153,7 @@ export async function savePointer(
 }
 
 function blank(surface: ThreadSurface): RestoredThread {
-  return { surface, conversationId: null, cursorIndex: 0, topicIds: [], messages: [], turn: "idle", retryInteractionId: null, ...NO_RESUME };
+  return { surface, conversationId: null, cursorIndex: 0, topicIds: [], messages: [], turn: "idle", retryInteractionId: null, openQuestion: null, ...NO_RESUME };
 }
 
 function citationsOf(value: unknown): RestoredCitation[] {
@@ -184,6 +186,14 @@ function coachKind(state: unknown): string | null {
   return typeof kind === "string" ? kind : null;
 }
 
+/** Only the question itself. What counts as a right answer never leaves the server. */
+export function openQuestionOf(state: unknown): string | null {
+  const parsed = typeof state === "string" ? parseJson(state) : state;
+  if (coachKind(parsed) !== "awaiting_answer") return null;
+  const { question } = parsed as { question?: unknown };
+  return typeof question === "string" ? question : null;
+}
+
 function restoreOne(surface: ThreadSurface, input: {
   requesterId: string;
   roomId: string;
@@ -206,7 +216,7 @@ function restoreOne(surface: ThreadSurface, input: {
     && conversation.archived_at == null
   );
   if (!current || !conversation || !pointer.conversation_id) {
-    return { surface, conversationId: null, cursorIndex, topicIds, messages: [], turn: "idle", retryInteractionId: null, ...NO_RESUME };
+    return { surface, conversationId: null, cursorIndex, topicIds, messages: [], turn: "idle", retryInteractionId: null, openQuestion: null, ...NO_RESUME };
   }
   const messages = latestMessageWindow(input.messagesByConversation[conversation.id] ?? []).map((message) => ({
     id: message.id,
@@ -229,6 +239,7 @@ function restoreOne(surface: ThreadSurface, input: {
     messages,
     turn,
     retryInteractionId: turn === "interrupted" && last ? last.id : null,
+    openQuestion: turn === "pending" ? openQuestionOf(conversation.coach_state) : null,
     ...NO_RESUME
   };
 }

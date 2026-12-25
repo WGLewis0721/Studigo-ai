@@ -1,12 +1,12 @@
 import { INSUFFICIENT_EVIDENCE_TEXT, asUntrustedMaterial, streamGroundedAnswer, toCitations, type GroundedStreamEvent, type RetrievedChunk } from "@studigo/ai";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { retrieveForRoom } from "@/lib/retrieval";
+import { retrieveForQuestion, retrieveForRoom } from "@/lib/retrieval";
 import { selectFreshChunks } from "@/lib/source-freshness";
 import { guideNavigationIntent, retrieveGuideNavigationChunks } from "@/lib/guide-navigation";
 import { classifyLearnOutcome, learnOutcomeMessage, type LearnDocumentStatus, type LearnOutcome } from "@/lib/learn-outcome";
 import { passagesForLesson, planContextualSearch } from "@/lib/contextual-retrieval";
 import { writeStudyTrace } from "@/lib/study-trace";
-import { runCoachTurn } from "@/lib/coach-router";
+import { runCoachTurn, type CoachTurnEvent } from "@/lib/coach-router";
 import type { LearningRoute } from "@/lib/learning";
 import type { CoachInteraction } from "@/lib/coach-learning-events";
 import { rankWeakAreas, summarizeCalibration, type PracticeEvidence } from "@/lib/study-planning";
@@ -84,7 +84,7 @@ export class InvalidTopicScopeError extends Error {
   }
 }
 
-type EngineEvent = GroundedStreamEvent & { outcome?: LearnOutcome; responseStored?: true };
+type EngineEvent = CoachTurnEvent & { outcome?: LearnOutcome };
 
 const EVIDENCE_WINDOW = 300;
 
@@ -223,7 +223,7 @@ export async function* runStudigoEngine(request: EngineRequest): AsyncGenerator<
         question: args.question,
         intent: navigation
       })
-      : await retrieveForRoom({
+      : await retrieveForQuestion({
         supabase: args.supabase,
         roomId: args.roomId,
         query: search.query,

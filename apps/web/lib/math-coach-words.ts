@@ -320,7 +320,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
     case "distribute":
       return {
         think: "Start with the parentheses. What does the number in front do to each thing inside?",
-        name: "Multiply every term inside the parentheses by the number in front.",
+        name: "Multiply everything inside the parentheses by the number in front.",
         because: {
           simpler: "The number in front goes to everyone inside.",
           standard: "The number in front multiplies every term inside.",
@@ -346,9 +346,9 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
     case "clear_fractions":
       return {
         think: "Fractions go away if you multiply both sides by the right number. Which number?",
-        name: `Multiply every term on both sides by ${op}.`,
+        name: `Multiply everything on both sides by ${op}.`,
         because: {
-          simpler: "Multiplying both sides makes the fractions disappear.",
+          simpler: "That makes the fractions go away, and both sides stay equal.",
           standard: "Multiplying both sides by the same number keeps them equal and clears the fractions.",
           deeper: `${op} is a number that every bottom divides into, so each fraction turns into a whole number.`
         }
@@ -364,7 +364,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
         think: `We want ${v} on its own. What could you add to both sides to clear something out?`,
         name: `Add ${op} to both sides.`,
         because: {
-          simpler: "Do the same to both sides and they stay equal.",
+          simpler: `That clears the ${op}. Do it to both sides so they stay equal.`,
           standard: "Adding undoes subtracting, and doing it to both sides keeps them equal.",
           deeper: `Adding ${op} makes zero on one side, which clears it. The other side gets the same so nothing tips over.`
         }
@@ -374,7 +374,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
         think: `We want ${v} on its own. What could you take away from both sides to clear something out?`,
         name: `Subtract ${op} from both sides.`,
         because: {
-          simpler: "Do the same to both sides and they stay equal.",
+          simpler: `That clears the ${op}. Do it to both sides so they stay equal.`,
           standard: "Subtracting undoes adding, and doing it to both sides keeps them equal.",
           deeper: `Taking away ${op} leaves zero on one side, which clears it. The other side gets the same so nothing tips over.`
         }
@@ -384,7 +384,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
         think: `Something is dividing the ${v}. What undoes dividing?`,
         name: `Multiply both sides by ${op}.`,
         because: {
-          simpler: "Times undoes divide.",
+          simpler: `${v} is being divided. Times undoes that.`,
           standard: "Multiplying undoes dividing, and doing it to both sides keeps them equal.",
           deeper: `Multiplying by ${op} leaves exactly one ${v}, and the other side gets the same move.`
         }
@@ -394,7 +394,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
         think: `There is a number stuck to the ${v}. What undoes multiplying?`,
         name: `Divide both sides by ${op}.`,
         because: {
-          simpler: "Divide undoes times.",
+          simpler: `${op} is multiplying ${v}. Dividing undoes that.`,
           standard: "Dividing undoes multiplying, and doing it to both sides keeps them equal.",
           deeper: `Dividing by ${op} leaves exactly one ${v}, and the other side gets shared the same way.`
         }
@@ -405,7 +405,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
 /** Hints for one arithmetic step. `only` is true when it is the last operation left. */
 export function arithmeticWords(step: ArithmeticStep, only: boolean): HintWords {
   const focus = quote(step.focus);
-  const shared = step.rewritten?.match(/\/(\d+)\b/)?.[1];
+  const shared = step.focus.includes("/") ? step.rewritten?.match(/\/(\d+)\b/)?.[1] : undefined;
   if (shared) {
     return {
       think: "Look at the bottom numbers. Are the pieces the same size?",
@@ -429,14 +429,14 @@ export function arithmeticWords(step: ArithmeticStep, only: boolean): HintWords 
       : isFraction && step.operation === "multiply"
         ? "Multiply top with top, and bottom with bottom."
         : `Work out ${focus}.`,
-    because: same("That part can be worked out into one number.")
+    because: { ...same("That part can be worked out into one number."), simpler: "Only one thing left to work out." }
   };
   if (only) return straight;
   return {
     think: "Which part goes first? Parentheses, then × and ÷, then + and −.",
     name: `Do ${focus} first.`,
     because: {
-      simpler: "That part goes first.",
+      simpler: step.before.includes(`(${step.focus})`) ? "Parentheses always go first." : /multiply|divide/.test(step.operation) ? "Times and divide go before plus and minus." : "Same kind left? Go left to right.",
       standard: "Parentheses go first, then × and ÷, then + and −.",
       deeper: "Everyone uses the same order, so everyone gets the same answer from the same line."
     }
@@ -446,7 +446,7 @@ export function arithmeticWords(step: ArithmeticStep, only: boolean): HintWords 
 export function goalWords(kind: "equation" | "arithmetic" | "simplify", variable: string | null, level: Level): string {
   if (kind === "equation") {
     const v = quote(variable ?? "x");
-    if (level === "simpler") return `${v} is hiding a number. Get ${v} all by itself to find it.`;
+    if (level === "simpler") return `${v} is a mystery number. Get it all by itself.`;
     if (level === "deeper") return `Find the number that makes both sides equal. Get ${v} alone by doing the same thing to both sides.`;
     return `Get ${v} all by itself on one side. Whatever you do to one side, do to the other.`;
   }

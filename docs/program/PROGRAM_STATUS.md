@@ -6,21 +6,23 @@ Related: [baseline](BASELINE.md), [flags](FLAGS.md), [spend log](SPEND_LOG.md).
 
 ## Current slice
 
-Slice A: Coach teaches math from uploaded material. The engine is merged (#274). The Coach integration and its interface are on `feat/math-coach` (#275), behind `STUDIGO_MATH_COACH`.
+Everything below is on `main` and off in production unless it says otherwise. [FLAGS.md](FLAGS.md) says what each switch does.
 
-Slice B: reading math out of a student's own files. It is on `feat/math-from-documents` (#285), stacked on #275, behind `STUDIGO_DOCUMENT_MATH`. What Studigo can and cannot read is listed in [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md).
-
-Track D (animation) runs in parallel in its own session and worktree (branch `animation/reconciliation`). Its record is `docs/animation/STATUS.md`.
-
-Slice C: Guided Learn from the first topic to the last. It is on `feat/guided-learn-journey` (#286), stacked on #285, behind `STUDIGO_GUIDED_JOURNEY`. Two repairs that came out of it were live faults, so they went to `main` first (#287).
-
-Slice E, part 1: practice that remembers. It is on `feat/practice-memory` (#296), stacked on #286, behind `STUDIGO_SMART_PRACTICE`.
-
-Slice E, part 2: one learner profile. It is on `feat/learner-profile` (#299), stacked on #296, behind `STUDIGO_LEARNER_PROFILE`.
+| Slice | What | Where it stands |
+|---|---|---|
+| A | Coach teaches math line by line, answers a student's own question first, and gives a clue before an answer | Merged (#274, #275, #315). The clues are in #317 |
+| B | Math read out of a student's own files. What he can read: [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md) | Merged (#285) |
+| C | Guided Learn from the first topic to the last | Merged (#286, #287) |
+| E | Practice that remembers, one learner profile, companion memory, one rule for what comes next | Merged (#296, #299, #301, #310) |
+| E | The grown-up area: a report, a plan that fits the week, a study pack for no internet | Merged (#308) |
+| E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk is in #316 |
+| E | Things to win, and the ledger the games will share | Held: #300 needs a production migration |
+| Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
+| D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
 
 ## Next slice
 
-The rest of slice E, in order: customization and the ledger, the personalized companion, then the native client.
+In order: the practice test in the game view, the closet and finds on the ledger (#300), the dressed 3D Studigo, a math lesson with worked steps, then the native client.
 
 ## North star
 
@@ -47,7 +49,7 @@ What that means for every slice:
 - `supabase start -x realtime,edge-runtime,imgproxy,supavisor,logflare,vector,studio,postgres-meta,mailpit` (config in `supabase/config.toml`, project id `studigo-local`).
 - `node scripts/program/local-stack.mjs migrate` applies `supabase/migrations` in file-name order. The CLI's own runner is off because two files share the version `20261015010000`, which its migration table rejects.
 - `node scripts/program/local-stack.mjs env` writes `apps/web/.env.local` for the local stack. `node scripts/program/local-stack.mjs seed` creates two test students and stores their generated passwords in the untracked `.program-local/test-accounts.json`. All three commands refuse any non-local Supabase URL.
-- Model access: Vercel AI Gateway with the project OIDC token, passed to the `env` command as `PROGRAM_GATEWAY_TOKEN`. The token expires after 12 hours. **Not available yet**, see Blockers.
+- Model access: Vercel AI Gateway with the project OIDC token, which lasts 12 hours. William signed the Vercel CLI in on 2026-12-24, so real replies can be measured on the development PC. The runner still uses the stand-in below.
 - Evidence lives in `docs/program/evidence/<slice>/`.
 - **Where it runs.** The development PC does not have the memory to run Docker, Supabase and Next.js together, so the same stack runs on a GitHub Actions runner: `.github/workflows/program-evidence.yml`. It uses a throwaway local Supabase, synthetic files, seeded test students and no secrets. The screenshots and the full transcript are kept as artifacts.
 - **Which model it uses.** `scripts/program/model-standin.mjs` stands in for the hosted model until a credential is available: hashed embeddings, and a small open model through Ollama for the rest. It proves that uploads, topics, routing and saved evidence work. It proves nothing about the production model's wording. The math Coach makes no model call, so its replies are the real ones. Slice B's run has no language model at all: its photo readings are written by hand in `fixtures/math/scripted-answers.json`, so photo accuracy is still unmeasured.
@@ -73,6 +75,19 @@ What that means for every slice:
 | #289, #291, #292 | Python dependency updates for `services/retrieval` |
 | #275 | The math Coach. Off in production |
 | #285 | Reading math from a student's files. Off in production |
+| #286 | Guided Learn runs through a whole guide. Off in production |
+| #296 | Practice remembers what a student missed. Off in production |
+| #299 | One learner profile: helped, alone, remembered, used somewhere new. Off in production |
+| #301 | Studigo remembers what a student told him, and shows them all of it. Off in production |
+| #306 | Animation workspace: goals, personality, idle and expressions |
+| #308 | The grown-up area's report, plan and offline study pack. Off in production |
+| #309 | The child's side as a game. Off in production |
+| #310 | One next step on every screen: topic map, recall network and the rule that chooses. Off in production |
+| #312 | A live fault: the room header's picker was unreadable on a tablet |
+| #313 | The sample class has a page, so its first lesson opens |
+| #314 | A live fault: a class with only the student's own pages had no topics |
+| #315 | Coach answers a student's own question before asking one. Off in production |
+| #265 to #303 | The other Dependabot updates that passed: #293, #294, #295, #303 |
 
 ## Closed PRs
 
@@ -83,26 +98,32 @@ What that means for every slice:
 | #201, #202 | Superseded by the current `AGENTS.md` and `ENGINEERING.md` |
 | #86 | Replaced by #277 |
 | #290 | scipy 1.18 needs numpy 2, and the lock file pins numpy 1.26 |
+| #302, #305 | Versions the rest of `services/retrieval` cannot use yet |
+| #154, #203, #205, #215 | Earlier Guided Learn work that #286 replaced. Each has a comment saying so |
 | #87, #88, #91, #94, #279, #281, #282, #283 | Version bumps this repo cannot use yet, or already covered |
 | #145, #149, #151, #152, #196, #237 | Phase 3 work that later merges replaced. Each has a comment naming what replaced it |
 
 ## Open PRs from this run
 
-- #286: Guided Learn through a whole guide.
-- #296: practice that remembers, stacked on #286.
-- #299: one learner profile, stacked on #296.
-- #300: things to win for Studigo, and the ledger the games will share. **Held:** production needs `20261222130000_reward_ledger.sql` first.
-- Companion memory, stacked on #299.
-- #50 is a game plan. It is labeled `games` and left open.
+- #317: a clue first after a miss. It also repairs three live faults: after about ten turns Coach no longer heard the latest messages, "another one" could repeat the same question, and something off topic was saved as a wrong answer.
+- #316: asking Studigo as a talk with him, stacked on #307.
+- #307: his 3D face and body. Visual acceptance is the bar.
+- #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
+- #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices.
+- #304: a version bump that waits for the packages it must move with.
+- #268 and #164 close when #307 and what follows it replace them. #50 is a game plan. It is labeled `games` and left open.
 
 ## Blockers
 
-- **Live model calls.** The only model credential on this machine, the Vercel OIDC token, expired on 2026-09-12, and the Vercel CLI is signed out, so it cannot be refreshed. Slices are built so that correctness never depends on a model. Evidence that needs real model output is marked as missing until the token is refreshed.
+- Nothing is stopping work that needs no production change. What only William can do is below.
 
 ## Waiting on William
 
 - **Production has no database.** On 2026-12-22 the Supabase project "Studigo" was paused (`INACTIVE`), so nobody can sign in, although `/login` still loads. Restore it in the Supabase dashboard. The program does not touch production data, so it was left as it is.
-- Run `vercel login` on this machine, so the program can refresh the model token.
+- **The beta rule deletes every new account five days after sign-up.** End it before anyone pays.
+- Apply the two held migrations, after settling the duplicate version below: the reward ledger (#300) and the family plan (#311). Then set `membership_settings.enforced`.
+- The family plan needs a price, a Stripe account, App Store and RevenueCat accounts with their keys and webhook secrets, and a legal look at the renewal wording and children's privacy.
+- The live site sends `microphone=()`, which blocks speaking an answer. Allowing it is a privacy decision.
 - Two migration files share the version `20261015010000` (`learn_mission_cursor` and `release_finished_ai_holds`). The Supabase CLI cannot apply both. Renaming one needs a check of what production has recorded, so it is left alone.
 - Give Vercel previews their own Supabase project or branch. Until then no signed-in testing can happen on a preview.
 - Before a large rollout of the guided journey: an index on `learn_mission_receipts (owner_id, room_id, created_at)`. The journey reads a student's own receipts, which is fast for a few classes and slow for many. It needs a migration, so it is not in the slice.
@@ -112,15 +133,15 @@ What that means for every slice:
 
 | # | Outcome | Before the run | Now |
 |---|---|---|---|
-| 1 | Mathematics engine | Single-digit arithmetic pictures | Merged (`packages/math`). Coach and uploads use it (merged, off in production). Practice does too (in review) |
+| 1 | Mathematics engine | Single-digit arithmetic pictures | `packages/math`. Coach, uploads and practice use it (merged, off in production) |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (merged, off in production) |
-| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line and names the first slip (merged, off in production) |
-| 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (in review, off in production) |
-| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math. Math questions are written and graded by the engine (in review, off in production) |
-| 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart, and every screen reads it. Progress shows stamps a student earned (in review, off in production) |
-| 7 | 3D companion | Posed drawings in production; several unmerged tracks | Unchanged |
-| 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (in review, off in production) |
-| 9 | Customization and progression | Not built | Unchanged |
+| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line, names the first slip, and answers a student's own question first (merged, off in production). A clue before the answer is in review |
+| 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (merged, off in production) |
+| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math (merged, off in production). The practice test has no game screen yet |
+| 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart. A topic map and a small recall network choose one next step (merged, off in production). The network is trained on simulated students until there are real records |
+| 7 | 3D companion | Posed drawings in production; several unmerged tracks | A live 3D Studigo with a rebuilt mouth, expressions, idle and whole-body acting, in the app and in the game view (#307, open for William's eye) |
+| 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (merged, off in production) |
+| 9 | Customization and progression | Not built | Gems from the learner profile, 32 item skeletons with skins, and a first piece of gear fitted to his body. The closet waits for the ledger (#300) |
 | 10 | Games | Out of scope | Out of scope |
-| 11 | Ecosystem ledger | Not built | Unchanged |
-| 12 | Native client | Not built | Unchanged |
+| 11 | Ecosystem ledger | Not built | Built with its contract for the games (#300, held for its migration) |
+| 12 | Native client | Not built | Not built. Planned as an Expo app on the same account and saved learning |

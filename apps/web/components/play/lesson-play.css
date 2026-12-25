@@ -1,0 +1,109 @@
+/* A lesson wears the quiz's clothes (quiz-play.css). Only what a lesson adds is here: the page itself. */
+
+.pLessonName { margin: 0; overflow: hidden; color: var(--cream); font: 800 1.1rem/1.15 var(--display); text-align: center; text-wrap: balance; text-shadow: 0 2px 10px rgba(24, 8, 54, .8); }
+
+.pLessonRead { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.pLessonRead .pQuizHost { justify-content: flex-start; }
+.pLessonPage {
+  z-index: 1; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px 6px 24px; color: var(--plum-ink);
+}
+/* The words scroll inside the tablet's frame. The last lines fade, so it is plain there is more. */
+.pLessonScroll {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 26px; border-radius: 20px;
+  mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent);
+}
+.pLesson .pLessonFrom { margin: 0 0 8px; color: var(--plum-soft); font: 800 1rem/1.2 var(--sans); }
+.pLesson .pLessonFrom:focus-visible { outline: none; box-shadow: none; }
+.pPage { display: grid; gap: 10px; color: var(--plum-ink); }
+.pPage h3 { margin: 8px 0 0; font: 800 1.25rem/1.2 var(--display); text-wrap: balance; }
+.pPage h3:first-child { margin-top: 0; }
+.pPage p, .pLesson :is(.lessonText, .lessonText p), .pLessonTold p { margin: 0; max-width: 62ch; color: var(--plum-ink); font: 600 1.12rem/1.5 var(--sans); text-wrap: pretty; }
+.pPage b { font-weight: 800; }
+.pPage p[data-fact] { position: relative; padding-left: 26px; }
+.pPage p[data-fact]::before { content: ""; position: absolute; left: 2px; top: .4em; width: 13px; height: 13px; border-radius: 3px; background: var(--gem); box-shadow: inset 0 -3px 0 var(--gem-lip); transform: rotate(45deg); }
+.pLesson .lessonText :is(strong, b) { color: inherit; font-weight: 800; }
+.pLessonTold { display: grid; gap: 8px; margin: 2px 0 16px; padding: 14px 16px 16px; border-radius: 18px; background: #d5f6ef; }
+.pLessonTold h3 { margin: 0; font: 800 1.15rem/1.2 var(--display); }
+
+.pLessonKeys { flex: none; display: grid; justify-items: center; gap: 8px; padding-top: 16px; }
+.pLessonGo { width: min(340px, 100%); }
+.pLessonHelp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.pLessonCheck { animation: pqUp .42s var(--ease-spring) both; }
+.pLessonCheck .pKey[data-size="big"] { min-height: 66px; font-size: 1.5rem; }
+.pQuizChoice[data-crossed] { opacity: .5; }
+.pQuizChoice[data-crossed] .pQuizText { text-decoration: line-through; text-decoration-thickness: 2px; }
+
+.pLessonAgain { display: grid; gap: 10px; max-height: 30dvh; margin: 4px 0 8px; padding: 12px 14px; overflow-y: auto; border-radius: 16px; background: var(--cream-2); }
+.pLessonAgain .pPage p { font-size: 1rem; }
+/* While the page is open he steps aside on a phone, so the question, the answer and Next all stay in view. */
+@media (max-aspect-ratio: 1 / 1) { .pLesson[data-page][data-phase="result"] .pQuizHost { display: none; } }
+.pLesson[data-page] :is(.pQuizTablet, .pQuizPick) { flex-shrink: 0; }
+.pLesson[data-page] .pQuizSheet { flex-shrink: 1; min-height: 0; }
+.pLesson[data-page] .pQuizNext { position: sticky; bottom: -12px; margin: 0 -22px; padding: 10px 22px 0; background: var(--cream); }
+.pLessonFile { display: inline-flex; align-items: center; min-height: 44px; color: var(--plum-ink); font: 700 1rem/1.2 var(--sans); }
+
+@media (max-height: 740px) {
+  .pLessonKeys { padding-top: 10px; }
+  .pLessonGo[data-size="big"] { min-height: 60px; font-size: 1.5rem; }
+  .pLessonHelp { flex-wrap: nowrap; width: 100%; }
+  .pLesson .pLessonHelp .pKey { flex: 1 1 0; padding-inline: 8px; font-size: .95rem; white-space: nowrap; }
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .pLessonRead { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 40px; }
+  .pLessonRead .pQuizHost { grid-column: 1; grid-row: 1 / span 2; justify-content: center; }
+  .pLessonPage { grid-column: 2; align-self: end; max-height: calc(100dvh - 270px); }
+  .pLessonKeys { grid-column: 2; align-self: start; }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .pLessonRead { grid-template-columns: minmax(0, .5fr) minmax(0, 1fr); column-gap: 18px; align-content: start; }
+  .pLessonRead .pQuizHost { flex-direction: column; grid-row: 1; }
+  .pLessonPage { max-height: 58dvh; }
+  .pLessonKeys { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+  .pLessonGo[data-size="big"] { min-height: 50px; }
+}
+
+/* ---- Working a problem: his turn, then theirs ----
+   The board keeps its size, so the key stays under the thumb from the first step to the last. */
+.pMath .pMathPage { flex: 1 1 auto; max-height: 520px; }
+.pMathLines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--plum-ink); font: 700 1.5rem/1.35 var(--sans); }
+.pMathLines li { min-width: 0; overflow-x: auto; }
+/* The line in hand is the dark one. The ones behind it step back. */
+.pMathLines li[data-old] { color: var(--plum-soft); }
+.pMathLines li[data-new] { width: fit-content; max-width: 100%; margin-inline: -8px; padding-inline: 8px; border-radius: 12px; animation: pqUp .42s var(--ease-spring) both; }
+/* A line the student got right lands on the board from the keys below, still glowing. */
+.pMath[data-part="together"] .pMathLines li[data-new] { animation: pmLand .85s var(--ease-spring) both; }
+@keyframes pmLand { from { opacity: 0; transform: translateY(150px) scale(1.12); background: var(--gold); } 45% { opacity: 1; transform: none; background: var(--gold); } to { transform: none; background: transparent; } }
+.pMathLines .pMathMove { position: relative; padding: 4px 0 0 24px; font: 700 1.12rem/1.35 var(--sans); text-wrap: pretty; }
+.pMathLines .pMathMove::before { content: ""; position: absolute; left: 3px; top: .72em; width: 11px; height: 11px; border-radius: 3px; background: var(--gem); box-shadow: inset 0 -3px 0 var(--gem-lip); transform: rotate(45deg); }
+.pMathLines .pMathCheck { padding-top: 4px; font: 700 1.12rem/1.35 var(--sans); animation: pqUp .42s .5s var(--ease-spring) both; }
+.pMathChoices { width: min(560px, 100%); }
+.pMathChoices .pQuizChoice { justify-content: center; padding: 8px 12px; font-size: 1.5rem; }
+.pMathChoices .pQuizText { position: relative; flex: 0 1 auto; text-align: center; }
+/* A straight line through math reads as a minus. This one is crossed out by hand. */
+.pMathChoices .pQuizChoice[data-crossed] .pQuizText { text-decoration: none; }
+.pMathChoices .pQuizChoice[data-crossed] .pQuizText::after { content: ""; position: absolute; inset: 50% -12px auto; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-7deg); }
+
+@media (min-width: 380px) and (min-height: 521px) { .pMathLines { font-size: 1.7rem; } }
+@media (min-width: 700px) and (min-height: 521px) { .pMathLines { gap: 12px; font-size: 1.95rem; } .pMathLines :is(.pMathMove, .pMathCheck) { font-size: 1.25rem; } }
+@media (max-aspect-ratio: 1 / 1) {
+  .pMath .pQuizHost .pSays { margin-left: -26px; }
+  .pMath .pQuizHost:has(.stg) .pSays { margin-left: 0; }
+}
+@media (max-aspect-ratio: 1 / 1) and (min-height: 741px) {
+  .pMath .pQuizHost, .pMath .pQuizHost .studigoFigure { height: 158px !important; }
+}
+@media (max-aspect-ratio: 1 / 1) and (max-height: 740px) {
+  .pMath .pQuizHost { height: 108px; }
+  .pMath .pQuizHost .pSays { flex: 1 1 auto; margin: 0 -8px 22px -34px; padding: 9px 12px 10px; font-size: .95rem; line-height: 1.22; text-wrap: pretty; }
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .pMath .pMathPage { height: min(440px, calc(100dvh - 400px)); max-height: none; }
+  .pMath .pLessonKeys { min-height: 290px; align-content: start; }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .pMath .pMathPage { height: calc(100dvh - 156px); }
+  .pMath .pLessonKeys { min-height: 0; padding-top: 12px; }
+  .pMathChoices { width: 100%; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 10px; }
+  .pMathChoices .pQuizChoice { min-height: 52px; padding: 4px 6px; font-size: 1.12rem; }
+}

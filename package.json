@@ -24,8 +24,8 @@
     "security:check": "node implementation/security-readiness/scripts/security-readiness.mjs check"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.3.14",
-    "playwright": "1.62.1"
+    "@electric-sql/pglite": "0.4.6",
+    "playwright": "1.66.1"
   },
   "pnpm": {
     "overrides": {

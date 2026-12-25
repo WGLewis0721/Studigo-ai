@@ -17,7 +17,7 @@ import { createGestureBook, operationHeaders } from "@/lib/ai-operation-client";
 import { CitationChips, type Citation } from "./citations";
 import { StudigoMascot } from "@/components/studigo-mascot";
 import { ChipSelect, HeaderChip, HeaderMascot } from "./mode-header";
-import { useCompanion } from "@/components/companion/companion";
+import { CompanionSpot, useCompanion } from "@/components/companion/companion";
 import { StudigoFigure } from "@/components/companion/figure";
 import "./phase3-rooms.css";
 
@@ -360,6 +360,7 @@ export function QuizPanel({
         </p>
       )}
 
+      {result && <CompanionSpot here />}
       {result && (
         <div className={`quizFeedback ${result.isCorrect ? "feedbackRight" : "feedbackWrong"}`} role="status">
           <StudigoFigure pose={result.isCorrect ? "celebrate" : "read"} size={84} />

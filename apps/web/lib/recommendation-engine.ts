@@ -1,4 +1,4 @@
-import type { Citation, GeneratedQuestion, QuestionKind, RetrievedChunk } from "@studigo/ai";
+import type { Citation, GeneratedQuestion, QuestionKind, QuizLevel, RetrievedChunk } from "@studigo/ai";
 import { asUntrustedMaterial, editDistance, generateQuizQuestions, repairCommandTypos, wordsMatch } from "@studigo/ai";
 import { rankWeakAreas, type PracticeEvidence } from "@/lib/study-planning";
 import type { Topic } from "@/lib/rooms";
@@ -525,6 +525,7 @@ export async function buildPracticeQuestionSet(args: {
   count: number;
   priorPrompts?: string[];
   kinds?: QuestionKind[];
+  level?: QuizLevel;
   /** Turns down a question, for example one whose answer key is wrong. */
   accept?: (question: GeneratedQuestion) => boolean;
   /** When the material has run out of new questions, ask an old one again instead of coming up short. */
@@ -552,6 +553,7 @@ export async function buildPracticeQuestionSet(args: {
       objective: args.objective,
       count: requestCount,
       ...(args.kinds ? { kinds: args.kinds } : {}),
+      ...(args.level ? { level: args.level } : {}),
       avoidPrompts: [...prior, ...result.map((question) => question.prompt)].slice(-40)
     });
     const batch = args.accept ? written.filter(args.accept) : written;

@@ -23,11 +23,12 @@ import {
   type CoachControlAction,
   type CoachOutcome,
   type CoachState,
+  type MissStep,
   type RetrievedChunk,
   type GroundedStreamEvent
 } from "@studigo/ai";
 import { findNamedTopic } from "@/lib/recommendation-engine";
-import { fetchChunksByIds, retrieveForRoom } from "@/lib/retrieval";
+import { fetchChunksByIds, retrieveForQuestion, retrieveForRoom } from "@/lib/retrieval";
 import { awardForPendingChallenge, type Corpus } from "@/lib/source-freshness";
 import type { Topic } from "@/lib/rooms";
 import { randomUUID, createHash } from "node:crypto";
@@ -40,9 +41,11 @@ import { exampleTurn, hintStreak, nextHint } from "./coach-help";
 import { comboFromQuestion, formatCombo } from "./math-combo";
 import { gradeMath, mathModelFromPrompt } from "./math-model";
 import { gaugeOutcome } from "./accuracy-bar";
-import { followUpQuestion } from "./coach-follow-up";
+import { followUpQuestion, recentlyAsked } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
+import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, isOwnQuestion, ownQuestion } from "./own-question";
+import { ANOTHER_ONE, tryOne } from "./practice-offer";
 import type { Level, MathMode } from "./math-coach-words";
 import {
   buildCoachEvent,
@@ -132,6 +135,9 @@ const defaultDeps: CoachRouterDeps = {
 };
 
 /** Debug/telemetry shape for one Coach turn. Not persisted — logged only. */
+/** `went` is how a checked answer turned out, so the app can react. It is only on the reply to an answer. */
+export type CoachTurnEvent = GroundedStreamEvent & { responseStored?: true; went?: "correct" | "partial" | "incorrect" };
+
 export type CoachTurnLog = {
   stateBefore: CoachState["kind"];
   turnIntent: string;
@@ -160,10 +166,20 @@ const SUPPORT_GIVEN = {
   hint: 2,
   clarification: 2,
   irrelevant_redirect: 2,
+  stronger_clue: 3,
   example: 3,
   correction: 5,
   reveal: 5
 } as const;
+
+/** Two clues before the answer, on the same count as the Hint button. */
+function missStep(outcome: CoachOutcome, used: number): MissStep | null {
+  if (outcome !== "incorrect" && outcome !== "partial") return null;
+  return used === 0 ? "clue" : used < 3 ? "stronger" : "tell";
+}
+const LET_IT_GO = "Good try. That's a tricky one, so let's leave this one for now.";
+/** Fixed lines, so a joke can never win the answer. They also suit a real try that was misread. */
+const PUZZLED = ["Hmm, that one's got me puzzled! Have another look at the question, or ask me for a hint.", "I'm still puzzled! Say it another way, or ask me for a hint."] as const;
 
 /** Support implied by graded feedback; 0 when the feedback gives no help. */
 function feedbackSupport(outcome: CoachOutcome): number {
@@ -290,7 +306,7 @@ type CoachTurnArgs = {
 
 /** Atomic turns publish only their immutable committed reply. Old retries never
  * enter the current encounter's evaluator, and assistant history shares the commit. */
-export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedStreamEvent & {responseStored?:true},CoachTurnLog> {
+export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<CoachTurnEvent,CoachTurnLog> {
   const atomic=process.env.STUDIGO_ATOMIC_COACH==='1'&&Boolean(args.userId&&args.interaction&&args.stateSupabase);
   if(!atomic)return yield* runCoachTurnImpl(args);
   const prior=await readCommittedCoachAnswer(args.stateSupabase!,args.userId!,args.conversationId,args.interaction!.id);
@@ -312,7 +328,7 @@ export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedS
       if(!pendingCommit)throw new Error('Coach reply has no trusted state snapshot');
       const committed=await commitAdaptiveCoachTurn({...pendingCommit,answer:next.value.answer});
       yield {type:'delta',text:committed.answer.text};
-      yield {type:'done',answer:committed.answer,responseStored:true};
+      yield {type:'done',answer:committed.answer,responseStored:true,...(next.value.went?{went:next.value.went}:{})};
     }
     next=await generator.next();
   }
@@ -322,7 +338,7 @@ export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedS
 async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   snapshot:(snapshot:{state:CoachState;revision:number})=>void;
   commit:(state:CoachState,events:LearningEvent[],revision:number)=>void;
-}):AsyncGenerator<GroundedStreamEvent,CoachTurnLog> {
+}):AsyncGenerator<CoachTurnEvent,CoachTurnLog> {
   const { supabase, roomId, conversationId, question, topics, interaction } = args;
   const deps: CoachRouterDeps = { ...defaultDeps, ...args.deps };
   const pedagogyDirectives = formatPedagogyDirectives(args.directives);
@@ -466,7 +482,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       // "Another one" asks the control plane again, at normal demand. The
       // director reloads persisted evidence, so it sees the answer just recorded.
       const issued = topic ? await issueFor(topic, "normal") : undefined;
-      const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+      const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
       return { ...log, stateBefore: state.kind, turnIntent: intent };
     }
     // A genuinely new message while a control action is pending — most
@@ -483,7 +499,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     const topic = (state.kind !== "idle" ? topics.find((t) => t.id === state.topicId) : undefined) ?? await selectTopic(question);
     await recordSkip(state);
     const issued = topic ? await issueFor(topic, "stretch") : undefined;
-    const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+    const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
     return { ...log, stateBefore: state.kind, turnIntent: intent };
   }
 
@@ -769,7 +785,9 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
 
     let evaluation = atomic?await readAcceptedEvaluation(supabase,interaction!.id):null;
     const priorCoach = [...(args.history ?? [])].reverse().find((turn) => turn.role === "assistant")?.content ?? "";
-    const asked = followUpQuestion(state.question, priorCoach);
+    // With another go to come, only the application moves the question. A question inside a clue is just a clue.
+    const tryAgain = programFlag("STUDIGO_TRY_AGAIN") && scaffoldBefore !== null;
+    const asked = tryAgain ? null : followUpQuestion(state.question, priorCoach);
     const math = mathModelFromPrompt(asked ?? state.question);
     let followScore: number | null = null;
     let feedbackQuestion = state.question;
@@ -847,25 +865,29 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     // question. It must not be graded as a wrong answer. Answer it from the
     // room's own material with a fresh retrieval, then explicitly hand the
     // pending question back so the learner is never quietly bumped off it.
-    if (effectiveIntent === "clarification") {
-      const clarificationChunks = await deps.retrieveForRoom({
+    // A question about something else entirely gets the same honest look in their pages.
+    const ownNow = programFlag("STUDIGO_OWN_QUESTIONS") && isOwnQuestion(question);
+    if (effectiveIntent === "clarification" || (effectiveIntent === "irrelevant" && ownNow)) {
+      const clarificationChunks = await retrieveForQuestion({
         supabase,
         roomId,
         query: question,
         matchCount: 8
-      });
-      const grounded = await deps.answerFromRetrievedContext({
+      }, deps.retrieveForRoom);
+      const found = await deps.answerFromRetrievedContext({
         question,
         chunks: clarificationChunks,
-        format: "outline",
-        instructions: pedagogyDirectives.length ? pedagogyDirectives.join("\n") : undefined
+        ...(ownNow ? {} : { format: "outline" as const }),
+        instructions: [...pedagogyDirectives, ...(ownNow ? [OWN_ANSWER_STYLE] : [])].join("\n") || undefined
       });
+      const grounded = ownNow && !found.grounded ? { text: NOT_IN_THE_PAGES, citations: [], grounded: false } : found;
 
       // The pending question is preserved and re-persisted, so the next turn
       // is still routed as an answer to it. The answer to the learner's own
-      // question is assistance on this encounter.
-      await record(supportEvents("help", SUPPORT_GIVEN.clarification, 0));
-      await commit(withSupport(state, SUPPORT_GIVEN.clarification));
+      // question is assistance on this encounter. Not finding it is none.
+      const helped = grounded.text !== NOT_IN_THE_PAGES;
+      if (helped) await record(supportEvents("help", SUPPORT_GIVEN.clarification, 0));
+      await commit(helped ? withSupport(state, SUPPORT_GIVEN.clarification) : state);
 
       const returnPrompt = `\n\nNow, back to the question: ${state.question}`;
       yield { type: "delta", text: grounded.text };
@@ -877,7 +899,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       };
       return {
         stateBefore: state.kind,
-        turnIntent: effectiveIntent,
+        turnIntent: "clarification",
         semanticScore: null,
         outcome: "clarification",
         stateAfter: "awaiting_answer"
@@ -891,6 +913,8 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       recordedOutcome ??
       (criticalContradicted
         ? "incorrect"
+        : effectiveIntent === "irrelevant"
+        ? "irrelevant"
         : typeof args.gauge === "number"
           ? gaugeOutcome(score, args.gauge)
           : decideOutcome({
@@ -905,12 +929,29 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     const assessed = outcome === "correct" || outcome === "partial" || outcome === "incorrect";
     if (scope && assessed && !asked) await record([event(scope, "attempt", outcome, scaffoldBefore, 0)]);
 
+    if (tryAgain && outcome === "incorrect" && scaffoldBefore === SUPPORT_GIVEN.reveal) {
+      const text = `${LET_IT_GO}${topics.length ? "\n\nWant to try one from your pages?" : ""}`;
+      await commit(topics.length ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: state.topicId, sourceChunkIds: state.sourceChunkIds } : IDLE_COACH_STATE);
+      yield { type: "delta", text };
+      yield { type: "done", answer: { text, citations: [], grounded: false } };
+      return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: topics.length ? "awaiting_control" : "idle" };
+    }
+    if (tryAgain && outcome === "irrelevant") {
+      const text = priorCoach.startsWith(PUZZLED[0]) ? PUZZLED[1] : PUZZLED[0];
+      await commit(state);
+      yield { type: "delta", text };
+      yield { type: "done", answer: { text, citations: [], grounded: false } };
+      return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_answer" };
+    }
+    const step = tryAgain ? missStep(outcome, scaffoldBefore) : null;
+
     const feedback = await deps.generateCoachFeedback({
       question: feedbackQuestion,
       expectedConcepts: feedbackConcepts,
       evaluated: feedbackEvaluated ?? evaluation.concepts,
       learnerResponse: question,
       outcome,
+      ...(step ? { step } : {}),
       chunks,
       pedagogyDirectives,
       routeGuidance
@@ -935,13 +976,14 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
         ...(state.issuedChallenge ? { issuedChallenge: state.issuedChallenge } : {})
       };
       await commit(nextState);
-      const prompt = " Want another one on this?";
+      const prompt = ` ${ANOTHER_ONE}`;
       yield { type: "delta", text: feedback };
       yield { type: "delta", text: prompt };
       const text = feedback + prompt;
       yield {
         type: "done",
-        answer: { text, citations: feedbackCitations, grounded: feedbackCitations.length > 0 }
+        answer: { text, citations: feedbackCitations, grounded: feedbackCitations.length > 0 },
+        went: outcome
       };
       return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_control" };
     }
@@ -950,14 +992,14 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     // correction) is recorded on the SAME encounter, from the resolved
     // outcome, strictly after any attempt (base + 1 ms) and before it is shown.
     // An irrelevant reply is never an attempt: only its redirect clue is recorded.
-    const support = feedbackSupport(outcome);
-    const nextAsked = followUpQuestion(feedbackQuestion, feedback);
+    const support = step === "tell" ? SUPPORT_GIVEN.reveal : step === "stronger" ? SUPPORT_GIVEN.stronger_clue : step && outcome === "incorrect" ? SUPPORT_GIVEN.hint : feedbackSupport(outcome);
+    const nextAsked = tryAgain ? null : followUpQuestion(feedbackQuestion, feedback);
     const moved = nextAsked ?? asked;
     const pending = moved
       ? { ...state, question: moved, expectedConcepts: [{ id: "follow-up", description: moved.slice(0, 280), weight: 1, critical: false }] }
       : state;
     if (!moved && support > 0) {
-      await record(supportEvents(outcome === "incorrect" ? "revealed" : "help", support, assessed ? 1 : 0));
+      await record(supportEvents((step ? step === "tell" : outcome === "incorrect") ? "revealed" : "help", support, assessed ? 1 : 0));
       await commit(withSupport(state, support));
     } else if (moved) {
       await commit(withSupport(pending, support));
@@ -971,16 +1013,40 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     yield { type: "delta", text: feedback };
     yield {
       type: "done",
-      answer: { text: feedback, citations: feedbackCitations, grounded: feedbackCitations.length > 0 }
+      answer: { text: feedback, citations: feedbackCitations, grounded: feedbackCitations.length > 0 },
+      ...(outcome === "partial" || outcome === "incorrect" ? { went: outcome } : {})
     };
     return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_answer" };
   }
 
-  // 3. Idle: open a new question on the topic the learner named (or the
+  // 3. Nothing is pending and the learner asked something of their own. Answer it
+  //    from their pages, then offer practice. No encounter is open, so nothing
+  //    about this is recorded as evidence.
+  const own = programFlag("STUDIGO_OWN_QUESTIONS")
+    ? ownQuestion(question, (text) => detectTurnIntent(text, state), (args.history ?? []).filter((turn) => turn.role === "user").map((turn) => turn.content))
+    : null;
+  if (own) {
+    const chunks = await retrieveForQuestion({ supabase, roomId, query: own.question, matchCount: 8 }, deps.retrieveForRoom);
+    const found = chunks.length
+      ? await deps.answerFromRetrievedContext({ question: own.question, chunks, instructions: [...pedagogyDirectives, OWN_ANSWER_STYLE, ...(own.again ? [own.again] : [])].join("\n") })
+      : null;
+    const answer = found?.grounded ? found : { text: NOT_IN_THE_PAGES, citations: [], grounded: false };
+    const named = findNamedTopic(topics, own.question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);
+    const offer = topics.length ? `\n\n${tryOne(answer.grounded ? named?.title : undefined)}` : "";
+    await commit(offer
+      ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: named?.id ?? null, sourceChunkIds: answer.citations.map((citation) => citation.chunkId) }
+      : IDLE_COACH_STATE);
+    const text = answer.text + offer;
+    yield { type: "delta", text };
+    yield { type: "done", answer: { text, citations: answer.citations, grounded: answer.grounded } };
+    return { stateBefore: state.kind, turnIntent: "clarification", semanticScore: null, outcome: "help", stateAfter: offer ? "awaiting_control" : "idle" };
+  }
+
+  // 4. Open a new question on the topic the learner named (or the
   //    highest-priority one).
   const topic = await selectTopic(question);
   const issued = topic ? await issueFor(topic, "normal") : undefined;
-  const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued });
+  const log = yield* openCoachQuestion({ supabase, roomId, commit, topics, topic, deps, pedagogyDirectives, issued, alreadyAsked: recentlyAsked(args.history ?? []) });
   return { ...log, stateBefore: state.kind, turnIntent: intent };
 }
 
@@ -999,6 +1065,7 @@ async function* openCoachQuestion(args: {
   deps: CoachRouterDeps;
   pedagogyDirectives?: string[];
   issued?: IssuedChallenge;
+  alreadyAsked?: string[];
 }): AsyncGenerator<GroundedStreamEvent, CoachTurnLog> {
   if (!args.topic) {
     const text = "Add a study guide topic first. I need at least one active topic in this room before I can coach it.";
@@ -1028,7 +1095,8 @@ async function* openCoachQuestion(args: {
     objective: args.topic.objective,
     chunks,
     pedagogyDirectives: args.pedagogyDirectives,
-    challengeGuidance: spec ? renderChallengeGuidance(spec) : undefined
+    challengeGuidance: spec ? renderChallengeGuidance(spec) : undefined,
+    ...(args.alreadyAsked?.length ? { alreadyAsked: args.alreadyAsked } : {})
   });
   if(args.issued&&process.env.STUDIGO_ATOMIC_COACH==='1') {
     const knownSources=new Set(chunks.map(c=>c.id));

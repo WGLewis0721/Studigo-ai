@@ -57,8 +57,7 @@
   }
 }
 
-body:has(.learnReading) .cmp,
-body:has(.learnReading) .cmpTab { display: none; }
+body:has(.learnReading) .roomWorkspace:not([data-companion]) :is(.cmp, .cmpTab) { display: none; }
 
 .learnReading {
   flex: 1 1 0;

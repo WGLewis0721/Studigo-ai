@@ -26,7 +26,7 @@ import { HeaderSlots, ModeHeader } from "./mode-header";
 import { useCollapsingTabBar } from "./use-collapsing-tab-bar";
 import type { MascotState } from "@/components/studigo-mascot";
 import { useCoachPreferences } from "./use-coach-preferences";
-import { CompanionContext, useCompanionWindow } from "@/components/companion/companion";
+import { CompanionContext, CompanionSpot, useCompanionWindow } from "@/components/companion/companion";
 import { recallLines, type Recall } from "@studigo/learning";
 
 // Each mode's id doubles as its color tone (see [data-tone] in globals.css):
@@ -91,10 +91,14 @@ export function RoomWorkspace({
   readiness,
   initialMode,
   recall = null,
+  initialTopicId,
+  openSettings = false,
+  play = false,
   evidence, planEvents, asOf,
   phase3Learn = false,
   explorePreview = false,
-  phase3FoundationUi
+  phase3FoundationUi,
+  companion3d = false
 }: {
   room: StudyRoom;
   documents: StudyDocument[];
@@ -103,6 +107,11 @@ export function RoomWorkspace({
   initialMode?: string;
   /** The last thing the student did here. Null when Studigo is not remembering, or there is nothing to say. */
   recall?: Recall | null;
+  /** The topic a link asks for. */
+  initialTopicId?: string;
+  openSettings?: boolean;
+  /** Opened from the class map: one thing at a time, and back leads to the map. */
+  play?: boolean;
   evidence: PracticeEvidence[];
   planEvents: PlanEvent[];
   asOf: number;
@@ -111,6 +120,8 @@ export function RoomWorkspace({
   explorePreview?: boolean;
   /** Optional server-scoped override; omitted by development fixtures. */
   phase3FoundationUi?: boolean;
+  /** STUDIGO_COMPANION_3D: Studigo is the 3D character here. */
+  companion3d?: boolean;
 }) {
   const router = useRouter();
   const coaching = useCoachPreferences(room);
@@ -125,7 +136,7 @@ export function RoomWorkspace({
     nonce: 0
   });
   const [coachView, setCoachView] = useState<"chat" | "topics">("chat");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(openSettings);
   const [settingsClosing, setSettingsClosing] = useState(false);
   const closeTimer = useRef(0);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -159,7 +170,7 @@ export function RoomWorkspace({
   const [chipBarHost, setChipBarHost] = useState<HTMLElement | null>(null);
   const [mascotState, setMascotState] = useState<MascotState>("welcome");
   const slots = useMemo(() => ({ placement: "portal" as const, chipHost, chipBarHost, setMascot: setMascotState }), [chipHost, chipBarHost]);
-  const [focusTopicId, setFocusTopicId] = useState<string | null>(null);
+  const [focusTopicId, setFocusTopicId] = useState<string | null>(initialTopicId ?? null);
   const [practiceTopicIds, setPracticeTopicIds] = useState<string[] | null>(null);
 
   const refresh = () => router.refresh();
@@ -176,7 +187,7 @@ export function RoomWorkspace({
   const [cramStarted, setCramStarted] = useState(initialMode === "cram");
   // Studigo sits in his window on every page of the room, unless the learner sends him to his seat.
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const companion = useCompanionWindow({ roomId: room.id, workspaceRef, tone: mode });
+  const companion = useCompanionWindow({ roomId: room.id, workspaceRef, tone: mode, live: companion3d });
   const { thinking: companionThinking, tell: companionTell } = companion.api;
   // Said once, when the student walks in. He waits until he has landed in his window.
   const welcome = useRef(recall);
@@ -193,6 +204,7 @@ export function RoomWorkspace({
   useEffect(() => { companionThinking(mascotState === "thinking"); }, [mascotState, companionThinking]);
   function navigate(target: NavTarget, topicId: string | null = null) {
     const nextMode: Mode = target === "ask" || target === "learn" ? "coach" : target;
+    if (play && nextMode === "quiz") { router.push(`/app/rooms/${room.id}?mode=quiz${topicId ? `&topic=${topicId}` : ""}`); return; }
     if (target === "learn" || target === "ask" || target === "coach") {
       setRequestedChat((current) => ({ mode: target === "learn" ? "learn" : "coach", nonce: current.nonce + 1 }));
     }
@@ -212,10 +224,10 @@ export function RoomWorkspace({
 
   return (
     <div className="roomDevice" data-shell={theme} data-tone={theme} data-ui={foundationEnabled ? "phase3" : undefined}>
-    <div className="roomWorkspace" data-tone={mode} ref={workspaceRef}>
+    <div className="roomWorkspace" data-tone={mode} data-companion={companion3d ? "live" : undefined} ref={workspaceRef}>
       <div className="topbarWrap">
       <header className="workspaceTopbar">
-        <Link className="roomBackButton" href="/app" aria-label="All rooms">
+        <Link className="roomBackButton" href={play ? `/app/rooms/${room.id}` : "/app"} aria-label={play ? "Back to the map" : "All rooms"}>
           <span aria-hidden="true">{foundationEnabled ? "←" : "‹"}</span>
         </Link>
         <div className="workspaceTitle roomTitleBlock">
@@ -228,7 +240,7 @@ export function RoomWorkspace({
             <strong title={room.title}>{room.title}</strong>
           </div>
         </div>
-        <SectionNav className="topbarNav" current={currentGroup.name} onSelect={(next) => navigate(next)} />
+        {!play && <SectionNav className="topbarNav" current={currentGroup.name} onSelect={(next) => navigate(next)} />}
         <div className="topbarRight">
           {foundationEnabled ? <button type="button" className="sourceCount" onClick={() => navigate("materials")} aria-label={`Open Materials: ${readyDocuments.length} of ${documents.length} sources ready`}>
             {readyDocuments.length} of {documents.length} {documents.length === 1 ? "source" : "sources"} ready
@@ -250,12 +262,12 @@ export function RoomWorkspace({
       </header>
 
       {settingsOpen && <button className="roomSettingsBackdrop" type="button" aria-label="Close room settings" onClick={closeSettings} />}
-      {settingsOpen && <RoomSettings room={room} onClose={closeSettings} closing={settingsClosing} />}
+      {settingsOpen && <RoomSettings room={room} companion3d={companion3d} onClose={closeSettings} closing={settingsClosing} />}
       </div>
 
-      <div className="studyNavigation">
+      {!play && <div className="studyNavigation">
         <SectionNav navRef={tabBarRef} current={currentGroup.name} onSelect={(next) => navigate(next)} />
-      </div>
+      </div>}
 
       {!coachFramed && (
         <ModeHeader
@@ -275,6 +287,7 @@ export function RoomWorkspace({
       <CompanionContext.Provider value={companion.api}>
       <HeaderSlots.Provider value={slots}>
       <div ref={surfaceRef} className={coachFramed ? "modeSurface modeSurfaceFramed" : "modeSurface"} data-layout={coachFramed ? "lessons" : undefined}>
+        {currentGroup.name === "Practice" && <CompanionSpot />}
         {mode === "materials" && (
           <MaterialsPanel roomId={room.id} documents={documents} topics={topics} onChanged={refresh} phase3FoundationUi={foundationEnabled} />
         )}

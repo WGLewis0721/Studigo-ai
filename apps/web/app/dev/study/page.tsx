@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { RoomWorkspace } from '@/components/room/workspace';
 import { AppShell } from '@/components/app-shell';
 import type { Topic } from '@/lib/rooms';
+import { programFlag } from '@/lib/program-flags';
 
 // Synthetic visual/Coach fixture for local development and flagged, protected previews.
 export default async function StudyFixture({searchParams,publicDemo=false}:{publicDemo?:boolean;searchParams:Promise<{mode?:string;phone?:string;bare?:string;shell?:string;rail?:string;ui?:string;learn?:string;empty?:string;canonical?:string}>}) {
@@ -27,7 +28,7 @@ export default async function StudyFixture({searchParams,publicDemo=false}:{publ
   ].map((t,i)=>({...t,room_id:'fixture',objective:`I can explain and apply ${t.title.toLowerCase()} using evidence from the study guide.`,key_terms:[],order_index:i,origin:'study_guide',learner_edited:false})).map((topic,i)=>canonical==='1'?({...topic,canonical:{schemaVersion:1,revision:3,stage:i===0?'independent':i===1?'not_checked':i===5?'transfer':'practicing',reviewDue:false,needsCheck:i===2,dueAt:null,reasoningLevel:2,scaffoldLevel:0,rematchAt:null,supported:i!==7}}):topic) as Topic[];
   // Fixture-only reversible comparison; never permitted on authenticated room routes.
   const phase3FoundationUi = ui === 'phase3' ? true : ui === 'legacy' ? false : undefined;
-  const workspace=<RoomWorkspace phase3FoundationUi={phase3FoundationUi} phase3Learn={learn === "mission" || learn === "explore"} explorePreview={learn === "explore"} initialMode={learn === "mission" || learn === "explore" ? "learn" : mode} room={{id:'fixture',title:'Fifth Grade Science · Year-at-a-Glance',subject:'Life, physical & earth science',course_name:'2022–2023 scope and sequence',test_date:empty === '1' ? null : '2026-09-18',explain_level:'standard',created_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString()}}
+  const workspace=<RoomWorkspace companion3d={programFlag("STUDIGO_COMPANION_3D")} phase3FoundationUi={phase3FoundationUi} phase3Learn={learn === "mission" || learn === "explore"} explorePreview={learn === "explore"} initialMode={learn === "mission" || learn === "explore" ? "learn" : mode} room={{id:'fixture',title:'Fifth Grade Science · Year-at-a-Glance',subject:'Life, physical & earth science',course_name:'2022–2023 scope and sequence',test_date:empty === '1' ? null : '2026-09-18',explain_level:'standard',created_at:new Date(now).toISOString(),updated_at:new Date(now).toISOString()}}
       topics={empty === '1' ? [] : topics} documents={empty === '1' ? [] : [{id:'source',room_id:'fixture',name:'2022–2023 Fifth Grade Science study guide.pdf',mime_type:'application/pdf',size_bytes:1000,source_type:'study_guide',status:'ready',error_message:null,page_count:12,page_label:'Page',ocr_page_count:0,chunk_count:24,created_at:new Date(now).toISOString()}]}
       readiness={empty === '1' ? {readiness:0,averageMastery:0,topicCount:0,practicedTopicCount:0,masteredCount:0,questionsAnswered:0,correctAnswers:0,cardsDue:0} : {readiness:40,averageMastery:53,topicCount:8,practicedTopicCount:6,masteredCount:1,questionsAnswered:12,correctAnswers:8,cardsDue:6}}
       evidence={[0,0,100].map((score,i)=>({topic_id:'tornado',source:'quiz' as const,score,is_correct:score===100,created_at:`2026-09-08T12:0${i}:00Z`}))} planEvents={[]} asOf={now}/>;

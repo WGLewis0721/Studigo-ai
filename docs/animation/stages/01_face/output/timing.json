@@ -1,0 +1,250 @@
+{
+ "happiness": {
+  "eyes": {
+   "channel": "gazeX",
+   "halfway_ms": 400,
+   "peak_ms": 650,
+   "counter_move": 0,
+   "overshoot": 0.01
+  },
+  "upper lids": {
+   "channel": "lidUpR",
+   "halfway_ms": 167,
+   "peak_ms": 242,
+   "counter_move": 0.82,
+   "overshoot": 0
+  },
+  "lower lids": {
+   "channel": "lidLowR",
+   "halfway_ms": 342,
+   "peak_ms": 517,
+   "counter_move": 0,
+   "overshoot": 0.03
+  },
+  "brows": {
+   "channel": "browMidL",
+   "halfway_ms": 292,
+   "peak_ms": 383,
+   "counter_move": 0.14,
+   "overshoot": 0.67
+  },
+  "cheeks": {
+   "channel": "cheekR",
+   "halfway_ms": 417,
+   "peak_ms": 558,
+   "counter_move": 0.06,
+   "overshoot": 0.14
+  },
+  "mouth corners": {
+   "channel": "cornerUpL",
+   "halfway_ms": 317,
+   "peak_ms": 442,
+   "counter_move": 0,
+   "overshoot": 0.11
+  },
+  "lips": {
+   "channel": "press",
+   "halfway_ms": 142,
+   "peak_ms": 233,
+   "counter_move": 0,
+   "overshoot": null
+  },
+  "jaw": {
+   "channel": "jaw",
+   "halfway_ms": 342,
+   "peak_ms": 458,
+   "counter_move": 0,
+   "overshoot": 0.19
+  }
+ },
+ "curiosity": {
+  "eyes": {
+   "channel": "gazeX",
+   "halfway_ms": 108,
+   "peak_ms": 358,
+   "counter_move": 0,
+   "overshoot": 0.58
+  },
+  "upper lids": {
+   "channel": "lidUpL",
+   "halfway_ms": 175,
+   "peak_ms": 242,
+   "counter_move": 0.28,
+   "overshoot": null
+  },
+  "lower lids": null,
+  "brows": {
+   "channel": "browMidL",
+   "halfway_ms": 275,
+   "peak_ms": 375,
+   "counter_move": 0.2,
+   "overshoot": 0.24
+  },
+  "cheeks": null,
+  "mouth corners": null,
+  "lips": {
+   "channel": "pucker",
+   "halfway_ms": 300,
+   "peak_ms": 450,
+   "counter_move": 0,
+   "overshoot": 0.06
+  },
+  "jaw": {
+   "channel": "jaw",
+   "halfway_ms": 325,
+   "peak_ms": 442,
+   "counter_move": 0,
+   "overshoot": 0.12
+  }
+ },
+ "excitement": {
+  "eyes": null,
+  "upper lids": {
+   "channel": "lidUpL",
+   "halfway_ms": 242,
+   "peak_ms": 300,
+   "counter_move": 0.77,
+   "overshoot": 0.51
+  },
+  "lower lids": {
+   "channel": "lidLowL",
+   "halfway_ms": 192,
+   "peak_ms": 317,
+   "counter_move": 0,
+   "overshoot": 0
+  },
+  "brows": {
+   "channel": "browMidR",
+   "halfway_ms": 375,
+   "peak_ms": 467,
+   "counter_move": 0.44,
+   "overshoot": 0.31
+  },
+  "cheeks": {
+   "channel": "cheekR",
+   "halfway_ms": 458,
+   "peak_ms": 600,
+   "counter_move": 0.11,
+   "overshoot": 0.14
+  },
+  "mouth corners": {
+   "channel": "cornerUpL",
+   "halfway_ms": 317,
+   "peak_ms": 475,
+   "counter_move": 0,
+   "overshoot": 0.07
+  },
+  "lips": {
+   "channel": "press",
+   "halfway_ms": 142,
+   "peak_ms": 267,
+   "counter_move": 0,
+   "overshoot": null
+  },
+  "jaw": {
+   "channel": "jaw",
+   "halfway_ms": 383,
+   "peak_ms": 500,
+   "counter_move": 0,
+   "overshoot": 0.16
+  }
+ },
+ "concern": {
+  "eyes": {
+   "channel": "gazeX",
+   "halfway_ms": 400,
+   "peak_ms": 650,
+   "counter_move": 0,
+   "overshoot": 0.01
+  },
+  "upper lids": {
+   "channel": "lidUpR",
+   "halfway_ms": 133,
+   "peak_ms": 175,
+   "counter_move": 0,
+   "overshoot": null
+  },
+  "lower lids": {
+   "channel": "lidLowL",
+   "halfway_ms": 358,
+   "peak_ms": 508,
+   "counter_move": 0,
+   "overshoot": 0.05
+  },
+  "brows": {
+   "channel": "browInL",
+   "halfway_ms": 233,
+   "peak_ms": 350,
+   "counter_move": 0,
+   "overshoot": 0.1
+  },
+  "cheeks": null,
+  "mouth corners": {
+   "channel": "cornerUpL",
+   "halfway_ms": 325,
+   "peak_ms": 442,
+   "counter_move": 0,
+   "overshoot": 0.12
+  },
+  "lips": {
+   "channel": "press",
+   "halfway_ms": 208,
+   "peak_ms": 450,
+   "counter_move": 0,
+   "overshoot": 0.03
+  },
+  "jaw": null
+ },
+ "thoughtfulness": {
+  "eyes": {
+   "channel": "gazeY",
+   "halfway_ms": 225,
+   "peak_ms": 392,
+   "counter_move": 0.6,
+   "overshoot": 0.02
+  },
+  "upper lids": {
+   "channel": "lidUpL",
+   "halfway_ms": 158,
+   "peak_ms": 250,
+   "counter_move": 1.05,
+   "overshoot": null
+  },
+  "lower lids": {
+   "channel": "lidLowR",
+   "halfway_ms": 383,
+   "peak_ms": 533,
+   "counter_move": 0,
+   "overshoot": 0.05
+  },
+  "brows": {
+   "channel": "browMidL",
+   "halfway_ms": 308,
+   "peak_ms": 400,
+   "counter_move": 0.13,
+   "overshoot": 0.22
+  },
+  "cheeks": {
+   "channel": "cheekR",
+   "halfway_ms": 442,
+   "peak_ms": 583,
+   "counter_move": 0.27,
+   "overshoot": 0.14
+  },
+  "mouth corners": {
+   "channel": "cornerUpR",
+   "halfway_ms": 375,
+   "peak_ms": 500,
+   "counter_move": 0,
+   "overshoot": 0.13
+  },
+  "lips": {
+   "channel": "press",
+   "halfway_ms": 217,
+   "peak_ms": 483,
+   "counter_move": 0,
+   "overshoot": 0.03
+  },
+  "jaw": null
+ }
+}

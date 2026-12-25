@@ -1,0 +1,261 @@
+/* Play mode for questions: one question, the answers, and the key that matters. Everything
+   sits on the kit in play.css. Class names start with "p". Nothing scrolls the page; long
+   prompts and long choices scroll inside their own box. */
+
+.pQuiz { min-height: 100dvh; }
+.pQuiz > .pSky::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(31, 17, 71, .62), rgba(31, 17, 71, .3) 46%, rgba(31, 17, 71, .62));
+}
+.pQuizBody {
+  position: relative; z-index: 1; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
+  width: 100%; max-width: 1040px; height: 100dvh; margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
+.pQuizTop { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; }
+.pQuizStage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* ---- The question on the tablet ---- */
+.pQuizQ { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.pQuizTablet { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 20px; z-index: 1; }
+.pQuizPrompt {
+  margin: 0; max-height: 34dvh; overflow-y: auto; overscroll-behavior: contain;
+  font: 800 clamp(1.3rem, 5vw, 1.8rem)/1.2 var(--display); letter-spacing: -.015em; text-wrap: balance; color: var(--plum-ink);
+}
+.pQuizPrompt[data-long] { font-size: clamp(1.06rem, 4.2vw, 1.5rem); line-height: 1.25; text-wrap: pretty; }
+/* Focus lands on these so a screen reader starts there. They are not controls, so they get no ring. */
+.pQuiz :is(.pQuizPrompt, .pQuizVerdictTitle):focus-visible { box-shadow: none; outline: none; }
+.pQuizBlank {
+  display: inline-block; min-width: 3.2ch; margin: 0 .1em; padding: 0 .3em; text-align: center;
+  border-bottom: 4px solid var(--ember); color: var(--plum-ink);
+}
+.pQuizBlank[data-filled] { border-bottom-color: var(--gem-lip); }
+.pQuiz .pQuizQ .inlineBlank { display: inline-block; min-width: 3ch; margin: 0 .1em; padding: 0 .3em; border: 0; border-bottom: 4px solid var(--ember); border-radius: 0; background: none; box-shadow: none; color: var(--plum-ink); }
+.pQuiz .pQuizQ .inlineBlank.inlineBlankFilled { border-bottom-color: var(--gem-lip); }
+
+/* ---- The answers ---- */
+.pQuizPick { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pQuizChoices {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-auto-rows: max-content; align-content: start; gap: 8px; padding: 6px 6px 14px; margin: -6px -6px -14px;
+}
+.pQuizChoice {
+  --c: var(--stone); --lip: var(--stone-lip);
+  position: relative; isolation: isolate; box-sizing: border-box; display: flex; flex: none; align-items: center; align-self: start; gap: 12px;
+  width: 100%; height: auto; min-height: 62px; margin-bottom: 7px; padding: 8px 14px 8px 8px; border: 0; border-radius: 18px; background: none;
+  color: var(--plum-ink); font: 700 1.08rem/1.25 var(--sans); text-align: left; cursor: pointer; touch-action: manipulation; user-select: none;
+  transition: transform .09s var(--ease-out);
+}
+.pQuizChoice::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 46%, rgba(255, 255, 255, 0) 47%), var(--c);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .65), inset 0 -4px 0 rgba(60, 14, 60, .1), 0 7px 0 var(--lip), 0 16px 18px -8px rgba(24, 8, 54, .55);
+  transition: box-shadow .09s var(--ease-out);
+}
+.pQuizChoice[aria-checked="true"] { --c: var(--cream); --lip: var(--gem-lip); }
+.pQuizChoice[aria-checked="true"]:not([data-verdict])::before {
+  box-shadow: inset 0 0 0 4px var(--gem), inset 0 2px 0 rgba(255, 255, 255, .65), 0 7px 0 var(--lip), 0 16px 18px -8px rgba(24, 8, 54, .55);
+}
+.pQuizChoice[data-verdict="right"] { --c: var(--gem); --lip: var(--gem-lip); }
+.pQuizChoice[data-verdict="wrong"] { --c: var(--gold); --lip: var(--gold-lip); }
+@media (hover: hover) { .pQuizChoice:hover:not(:disabled) { transform: translateY(-2px); } }
+.pQuizChoice:active:not(:disabled) { transform: translateY(5px); }
+.pQuizChoice:active:not(:disabled)::before { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 2px 0 var(--lip); }
+.pQuizChoice:disabled { cursor: default; opacity: 1; }
+.pQuizGem {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #d6fff7 0, var(--gem) 52%, var(--gem-lip) 100%);
+  color: var(--plum-ink); font: 800 1.15rem/1 var(--display);
+  box-shadow: 0 0 0 3px rgba(255, 246, 227, .85), inset 0 -3px 0 rgba(7, 121, 109, .45);
+}
+.pQuizChoice[data-verdict] .pQuizGem { background: var(--plum-ink); color: var(--cream); box-shadow: 0 0 0 3px rgba(255, 246, 227, .85); }
+.pQuizText { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+@media (max-width: 560px) {
+  .pQuizChoice[data-long] { flex-wrap: wrap; row-gap: 4px; }
+  .pQuizChoice[data-long] .pQuizText { flex-basis: calc(100% - 60px); }
+  .pQuizChoice[data-long] .pQuizVerdict { margin: 0 0 4px 56px; }
+}
+.pQuizVerdict { flex: none; padding: 4px 9px; border-radius: 10px; background: var(--plum-ink); color: var(--cream); font: 800 .94rem/1.2 var(--sans); }
+
+.pQuizChoices[data-binary] { grid-template-columns: 1fr 1fr; align-items: stretch; }
+.pQuizChoices[data-binary] .pQuizChoice { flex-direction: column; justify-content: center; min-height: 150px; padding: 14px 10px; text-align: center; font: 800 1.45rem/1.1 var(--display); }
+.pQuizChoices[data-binary] .pQuizGem { width: 50px; height: 50px; }
+
+.pQuizField {
+  flex: none; box-sizing: border-box; width: 100%; min-height: 64px; margin: 0;
+  padding: 14px 18px; border: 0; border-radius: 18px; background: var(--cream); color: var(--plum-ink);
+  box-shadow: inset 0 0 0 3px var(--plum), 0 8px 16px -8px rgba(24, 8, 54, .6);
+  font: 700 1.2rem/1.3 var(--sans);
+}
+.pQuizField::placeholder { color: #6b4f94; opacity: 1; }
+.pQuizArea { min-height: 120px; max-height: 26dvh; resize: none; overflow-y: auto; }
+
+/* ---- The two keys that send an answer, and the hint until there is one ---- */
+.pQuizSendRow { position: relative; flex: none; min-height: 64px; display: grid; align-content: center; }
+.pQuizSend { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; animation: pqUp .42s var(--ease-spring) both; }
+.pQuizSend .pKey { width: 100%; min-height: 64px; padding-inline: 10px; font-size: 1.15rem; }
+.pQuizErrorBox { display: grid; gap: 10px; justify-items: stretch; animation: pqUp .42s var(--ease-spring) both; }
+.pQuizErrorBox .pKey { width: 100%; }
+.pQuizAlert { display: block; max-width: 100%; font: 700 1rem/1.35 var(--sans); text-wrap: balance; }
+
+/* ---- Building, and failing to build ---- */
+.pQuizCenter { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+.pQuizPortal {
+  position: absolute; left: 50%; top: 47%; width: 280px; height: 170px; border-radius: 50%; pointer-events: none;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(224, 255, 249, .85), rgba(25, 205, 182, .45) 58%, rgba(25, 205, 182, 0));
+  animation: pqPortal 2.8s ease-in-out infinite;
+}
+.pQuizCenter .pKey { width: min(320px, 90%); }
+
+/* ---- Leave, after an answer ---- */
+.pQuizAsk { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; background: rgba(31, 17, 71, .62); }
+.pQuizAskBox { display: grid; gap: 12px; width: min(360px, 100%); box-sizing: border-box; }
+.pQuizAskKeys { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-top: 6px; }
+.pQuizAskKeys .pKey[data-size="big"] { width: 100%; }
+
+@keyframes pqUp { from { opacity: 0; transform: translateY(22px); } }
+@keyframes pqPortal { 50% { opacity: .45; transform: translate(-50%, -50%) scale(.94); } }
+
+/* ---- Studigo, the host. He stands on the tablet while the child thinks, and on the answer once it is in. ---- */
+.pQuizHost { position: relative; flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; height: 150px; margin: 0 8px -22px; }
+.pQuizHost > :first-child { position: relative; flex: none; filter: drop-shadow(0 10px 8px rgba(24, 8, 54, .45)); }
+.pQuizHost .studigoFigure { display: block; width: auto !important; height: 150px !important; }
+/* A shadow filter over a picture that moves is redrawn on every frame. He brings his own shadow. */
+.pQuizHost > .stg:first-child { filter: none; }
+.pQuizHost .pKey { margin-bottom: 36px; }
+.pQuizHost .pSays { margin-bottom: 40px; flex: 0 1 auto; font-size: .98rem; }
+.pQuizHost .pSays + .pKey { display: none; }
+
+/* A right answer bursts behind him, once. */
+.pQuizHost[data-mood="right"]::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; pointer-events: none;
+  background: url("/play/results/rays.webp") center / 100% 100%;
+  animation: pqBurst .9s var(--ease-out) both;
+}
+.pQuizHost[data-mood="right"] > :first-child:not(.stg) { animation: pqJump .7s var(--ease-spring) both; }
+
+.pQuizSheet {
+  position: relative; flex: 0 1 auto; min-height: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
+  padding: 22px 22px 12px; border-radius: 26px; background: var(--cream); color: var(--plum-ink);
+  box-shadow: inset 0 0 0 3px var(--plum), var(--p-shadow); animation: pqUp .42s var(--ease-spring) both;
+}
+.pQuizVerdictTitle { margin: 0 0 10px; font: 800 clamp(2rem, 9vw, 2.7rem)/1.02 var(--display); letter-spacing: -.03em; }
+.pQuizAnswer, .pQuizSure, .pQuizWhy { margin: 0 0 8px; font: 600 1.06rem/1.42 var(--sans); text-wrap: pretty; }
+.pQuizSure { font: 800 1.06rem/1.35 var(--display); }
+.pQuizSheet .workedSteps { margin: 0 0 12px; padding: 0; gap: 2px 14px; border-radius: 0; background: none; color: inherit; }
+.pQuizSheet .workedSteps li { min-height: 34px; }
+.pQuizSheet .workedSteps li > span:first-child { color: inherit; font: 600 1rem/1.3 var(--sans); }
+.pQuizSheet .workedSteps .mathText { font-size: 1.3rem; }
+.pQuizSheet .workedSteps li:last-child :is(span:first-child, .mathText) { font-weight: 800; }
+.pQuizSource { margin: 4px 0 10px; }
+.pQuizSource .sourceStack { display: grid; gap: 8px; }
+.pQuizSource .sourceChipLink {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 8px 12px;
+  border-radius: 14px; background: var(--cream-2); color: var(--plum-ink); text-decoration: none;
+  box-shadow: inset 0 0 0 2px var(--plum-soft); font: 700 .95rem/1.3 var(--sans);
+}
+.pQuizSource .sourceChipLink i { font-style: normal; }
+.pQuizSource .sourceChipName { min-width: 0; overflow-wrap: anywhere; }
+.pQuizNext { display: grid; justify-items: center; margin-top: 12px; }
+.pQuizNext .pKey[data-size="big"] { min-height: 72px; }
+.pQuizWhere {
+  min-height: 48px; padding: 0 14px; border: 0; background: none; color: var(--plum-ink); cursor: pointer; touch-action: manipulation;
+  font: 700 1rem/1.2 var(--sans); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+
+/* Once the answer is in, only the right answer and the child's pick stay. */
+.pQuiz[data-phase="result"] .pQuizChoice:not([data-verdict]), .pQuiz[data-phase="result"] .pQuizSendRow { display: none; }
+.pQuiz[data-phase="result"] .pQuizPick { flex: 0 1 auto; }
+.pQuiz[data-phase="result"] .pQuizPick:not(:has(.pQuizChoice)) { display: none; }
+.pQuiz[data-phase="result"] .pQuizHost { order: 1; height: 170px; margin: 6px 0 -30px; justify-content: center; }
+.pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 170px !important; }
+.pQuiz[data-phase="result"] .pQuizSheet { order: 2; z-index: 1; }
+.pQuiz[data-phase="result"] .pQuizChoices[data-binary]:has([data-verdict="right"]):not(:has([data-verdict="wrong"])) { grid-template-columns: 1fr; }
+.pQuiz[data-phase="result"] .pQuizChoices[data-binary] .pQuizChoice { min-height: 62px; }
+
+@keyframes pqBurst { from { opacity: 0; transform: scale(.2) rotate(-40deg); } 40% { opacity: 1; } to { opacity: .55; transform: none; } }
+@keyframes pqJump { from { transform: translateY(26px) scale(1.08, .86); } 45% { transform: translateY(-22px) scale(.95, 1.07); } to { transform: none; } }
+
+@media (max-height: 740px) {
+  .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { height: 96px; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 96px !important; }
+  .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 26px; }
+  .pQuizChoice { min-height: 54px; }
+}
+/* A tall phone has room for more of him. */
+@media (min-height: 800px) and (max-aspect-ratio: 1 / 1) {
+  .pQuizHost { height: 184px; }
+  .pQuizHost .studigoFigure { height: 184px !important; }
+  .pQuiz[data-phase="result"] .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 206px !important; }
+}
+/* A long question with long answers needs the words more than it needs all of him. */
+@media (max-aspect-ratio: 1 / 1) and (max-width: 560px) {
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) { gap: 8px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost, .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .studigoFigure { height: 96px !important; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .pKey { margin-bottom: 26px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizTablet { flex-shrink: 0; padding: 16px 18px; }
+  .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost, .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizHost .studigoFigure { height: 110px !important; }
+  .pQuiz[data-phase="result"] .pQuizQ:has(.pQuizPrompt[data-long]) .pQuizTablet { flex-shrink: 0; padding: 14px 18px; }
+}
+/* His bubble keeps to the space beside him, off the question and its answers. */
+.pQuiz .stgSays { max-width: 132px; }
+@media (min-width: 1200px) { .pQuiz .stgSays { max-width: 190px; } }
+@media (max-width: 600px) { .pQuiz:is([data-phase="result"], [data-phase="finished"], [data-phase="done"]) .stgSays { max-width: 31vw; } }
+@media (max-height: 740px) and (max-aspect-ratio: 1 / 1) { .pQuiz .pQuizHost .stgSays { left: 96%; bottom: 26px; max-width: 34vw; font-size: .92rem; } }
+/* A small phone has no room for boxes inside boxes: the question and its answers scroll as one, and the keys that send stay put. */
+@media (max-height: 740px) and (max-aspect-ratio: 1 / 1) {
+  .pQuiz:not([data-phase="result"]) .pQuizQ { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -14px; padding: 0 14px 6px; }
+  .pQuiz:not([data-phase="result"]) .pQuizQ > * { flex: none; }
+  .pQuiz:not([data-phase="result"]) :is(.pQuizPrompt, .pQuizChoices) { max-height: none; overflow: visible; }
+  .pQuiz:not([data-phase="result"]) .pQuizSendRow { position: sticky; bottom: 0; z-index: 2; }
+  /* the keys keep the bottom of the screen, on a shade, so answers going past do not run into them */
+  .pQuiz:not([data-phase="result"]) .pQuizQ:has(.pQuizChoices) > .pQuizPick { flex: 1 0 auto; }
+  .pQuiz:not([data-phase="result"]) .pQuizChoices { flex: 1 0 auto; }
+  .pQuiz:not([data-phase="result"]) .pQuizChoices ~ .pQuizSendRow:not(:empty)::before { content: ""; position: absolute; z-index: -1; inset: -26px -14px -30px; background: linear-gradient(rgba(63, 33, 112, 0), rgba(63, 33, 112, .9) 26px); pointer-events: none; }
+  .pQuizSendRow:empty { min-height: 0; }
+  .pQuiz[data-phase="result"] .pQuizTablet { display: none; }
+  .pQuiz[data-phase="result"] .pQuizChoice[data-verdict="right"] { order: -1; }
+  .pQuizSheet { flex-shrink: 0; max-height: 56dvh; }
+  .pQuizNext { position: sticky; bottom: -12px; margin-top: 4px; padding-top: 8px; background: var(--cream); }
+}
+
+/* ---- Wide: he takes the left half, the question and its answers the right. His verdict appears under him. ---- */
+@media (min-aspect-ratio: 1 / 1) {
+  .pQuizBody { max-width: 1180px; }
+  .pQuizQ { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 40px; row-gap: 16px; }
+  .pQuizTablet { grid-column: 2; grid-row: 1; }
+  .pQuizPick { grid-column: 2; grid-row: 2; }
+  .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { grid-column: 1; grid-row: 1 / span 2; align-self: center; flex-direction: column; align-items: center; justify-content: center; gap: 14px; height: auto; margin: 0; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: min(48dvh, 430px) !important; }
+  .pQuizHost .pKey, .pQuizHost .pSays { margin-bottom: 0; }
+  .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto auto auto; }
+  .pQuiz[data-phase="result"] .pQuizHost { grid-row: 1 / span 3; }
+  .pQuiz[data-phase="result"] .pQuizSheet { grid-column: 2; grid-row: 3; }
+}
+/* A phone on its side. */
+@media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
+  .pQuizBody { gap: 6px; }
+  .pQuizQ { grid-template-columns: minmax(0, .72fr) minmax(0, 1fr); column-gap: 18px; row-gap: 8px; align-content: start; }
+  .pQuizTablet { grid-column: 1; grid-row: 1; padding: 14px 16px; }
+  .pQuizPrompt { max-height: 40dvh; font-size: 1.15rem; }
+  .pQuizPrompt[data-long] { max-height: 46dvh; font-size: 1rem; }
+  .pQuizPick { grid-column: 2; grid-row: 1 / span 2; }
+  .pQuizChoices { gap: 2px; max-height: 58dvh; }
+  .pQuizChoice { min-height: 46px; margin-bottom: 5px; padding-block: 3px; font-size: 1rem; }
+  .pQuizChoice .pQuizGem { width: 36px; height: 36px; }
+  .pQuizSendRow, .pQuizSend .pKey { min-height: 52px; }
+  .pQuizHost, .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; flex-direction: row; }
+  .pQuizHost .studigoFigure, .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 34dvh !important; }
+  .pQuiz[data-phase="result"] .pQuizQ { grid-template-rows: auto minmax(0, 1fr); }
+  .pQuiz[data-phase="result"] .pQuizPick { grid-row: 1; }
+  .pQuiz[data-phase="result"] .pQuizHost { grid-row: 2; }
+  .pQuiz[data-phase="result"] .pQuizQ:not(:has(.pQuizChoice)) .pQuizSheet { grid-row: 1 / span 2; max-height: 100%; }
+  .pQuizNext { position: sticky; bottom: -6px; margin-top: 4px; padding-top: 6px; background: var(--cream); }
+  .pQuizSheet .workedSteps li { min-height: 28px; }
+  .pQuiz[data-phase="result"] .pQuizSheet { grid-column: 2; grid-row: 2; padding: 20px 18px 6px; }
+  .pQuizVerdictTitle { font-size: 1.6rem; }
+  .pQuizNext .pKey[data-size="big"] { min-height: 48px; padding-block: 4px 8px; font-size: 1.2rem; white-space: nowrap; }
+  .pQuizNext { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 4px; }
+  .pQuizWhere { padding: 0 6px; }
+}

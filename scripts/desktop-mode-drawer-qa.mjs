@@ -174,6 +174,18 @@ try {
       () => document.querySelector(".modeFrame")?.getAttribute("data-collapsed") === "true",
       undefined, { timeout: 6500 }
     );
+    // On a wide screen the animated Studigo has a column of his own, so a busy
+    // page cannot run into him. Made small, he floats again and has to give way.
+    const makeSmall = page.getByRole("button", { name: "Make Studigo small" });
+    if (await makeSmall.count()) {
+      const beside = await page.evaluate(() => {
+        const card = document.querySelector(".cmp").getBoundingClientRect(), surface = document.querySelector(".modeSurface");
+        const box = surface.getBoundingClientRect(), style = getComputedStyle(surface);
+        return { card: [card.left, card.right], content: [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)] };
+      });
+      assert.ok(beside.card[0] >= beside.content[1] - 1 || beside.card[1] <= beside.content[0] + 1, `his card stays beside the content: ${JSON.stringify(beside)}`);
+      await makeSmall.click();
+    }
     // Simulate a source-backed dense dashboard that occupies every safe corner.
     await page.evaluate(() => {
       const surface = document.querySelector(".modeSurface");

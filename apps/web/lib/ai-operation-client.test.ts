@@ -78,7 +78,8 @@ test("billable room actions send one stable operation id and manual topic create
   const quiz = readFileSync(new URL("quiz-panel.tsx", room), "utf8");
   const cards = readFileSync(new URL("cards-panel.tsx", room), "utf8");
   const practice = readFileSync(new URL("practice-test-panel.tsx", room), "utf8");
-  const materials = readFileSync(new URL("materials-panel.tsx", room), "utf8");
+  const upload = readFileSync(new URL("material-upload.ts", import.meta.url), "utf8");
+  const materials = readFileSync(new URL("materials-panel.tsx", room), "utf8") + upload;
 
   const coachFetch = slice(coach, "const endpoint = isFixture", "const reader = response.body");
   assert.match(coachFetch, /operationHeaders\(interactionId\)/);
@@ -107,7 +108,7 @@ test("billable room actions send one stable operation id and manual topic create
   assert.match(create, /intent: "create"/);
   assert.doesNotMatch(create, /operationHeaders|x-studigo-operation-id/);
 
-  const finalize = slice(materials, 'fetch("/api/documents/upload/complete"', "setQueue");
+  const finalize = slice(upload, 'fetch("/api/documents/upload/complete"', "return documentId");
   assert.match(finalize, /"Content-Type": "application\/json"/);
   assert.doesNotMatch(finalize, /operationHeaders|x-studigo-operation-id/);
   assert.doesNotMatch(materials, /crypto\.randomUUID\(\)/);

@@ -5,7 +5,7 @@
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
 // STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
-// with STUDIGO_COMPANION_MEMORY=0 and AFTER_URL with it on.
+// with STUDIGO_COMPANION_MEMORY=0 and AFTER_URL with it on. PLAY_URL has it on in the game view.
 //
 //   node scripts/program/slice-e-memory-evidence.mjs
 import assert from 'node:assert/strict';
@@ -14,6 +14,7 @@ import { studentRun } from './student-run.mjs';
 
 const beforeUrl = process.env.BEFORE_URL ?? 'http://127.0.0.1:3000';
 const afterUrl = process.env.AFTER_URL ?? 'http://127.0.0.1:3001';
+const playUrl = process.env.PLAY_URL ?? 'http://127.0.0.1:3002';
 const standin = process.env.STANDIN_URL ?? 'http://127.0.0.1:4010';
 const PHONE = [[390, 844]];
 const EVERY = [[320, 700], [820, 1180], [1440, 900], [390, 844]];
@@ -139,9 +140,35 @@ await studentRun({
     check(`All of what he says is on screen at ${width}px`, () => assert.ok(fits));
   }
 
+  // --- The same hello on his island -------------------------------------------------------------------------------
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${playUrl}/app`, { waitUntil: 'networkidle' });
+  await page.locator('.pHome .pSays', { hasText: 'Maya!' }).waitFor({ timeout: 15_000 }).catch(() => {});
+  const island = report.says.island = await page.locator('.pHome .pSays').innerText();
+  check('On his island he opens the day with their name and what they did', () => assert.equal(island, `Maya! ${recalled}`));
+  await shots('island-hello', [[320, 640], [844, 390], [1440, 900], [390, 844]], { here: true });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(600);
+  const again = report.says.islandAgain = await page.locator('.pHome .pSays').innerText();
+  check('He says it once a day, not every time Home opens', () => assert.doesNotMatch(again, /Maya|Yesterday/));
+  await page.getByRole('link', { name: 'About me' }).click();
+  await page.locator('.pMe').waitFor();
+  const aboutMe = () => page.evaluate(() => ({ name: document.querySelector('#memory-name').value, likes: [...document.querySelectorAll('.pMeLikes [aria-pressed="true"]')].map((node) => node.innerText.trim()), did: document.querySelector('.pMeDid li')?.innerText.replace(/\s+/g, ' ') }));
+  const mine = report.says.aboutMe = await aboutMe();
+  check('The game has the same list, with nothing left out', () => assert.deepEqual(mine, { name: 'Maya', likes: ['Space', 'Video games'], did: `Algebra ${recalled}` }));
+  await shots('about-me', [[320, 640], [844, 390], [1440, 900], [390, 844]], { here: true });
+  await page.getByRole('button', { name: 'Music', exact: true }).click();
+  await page.locator('.pMe .pSays', { hasText: 'Music? Excellent taste.' }).waitFor({ timeout: 15_000 });
+  const four = await page.locator('.pMeLikes button:disabled').count();
+  await page.getByRole('button', { name: 'Music', exact: true }).click();
+  await page.locator('.pMe .pSays', { hasText: 'Okay, no more music.' }).waitFor({ timeout: 15_000 });
+  const kept = await api('GET', undefined, playUrl);
+  check('A pick in the game is saved, and three is still the most', () => { assert.equal(four, 9); assert.deepEqual(kept.body, saved.body); });
+
   // --- What reaches the model -----------------------------------------------------------------------------------
   await freshChat(afterUrl, room);
-  const question = await say(`Coach me through: ${lastTopic}.`, 'coach');
+  // "Coach me through" opens a printed problem, which code checks with no model. An idea needs the model.
+  const question = await say(`Quiz me on the idea of ${lastTopic}.`, 'coach');
   check('Coach asks its question', () => assert.match(question.words, /\?/));
   const liked = [await told('video games'), await told('space, video games')];
   check('Coach is told what the student likes', () => assert.ok(liked.every((kinds) => kinds.includes('scripted coach question')), JSON.stringify(liked)));
@@ -206,12 +233,15 @@ await studentRun({
   await page.goto(`${beforeUrl}/app`, { waitUntil: 'networkidle' });
   const old = await page.locator('body').innerText();
   await shots('before-home', [[1440, 900], [390, 844]], { here: true });
-  const page404 = (await page.goto(`${beforeUrl}/app/memory`)).status();
+  // The loading screen is already on its way when the page finds out it is off, so the words are checked, not the number.
+  await page.goto(`${beforeUrl}/app/memory`, { waitUntil: 'networkidle' });
+  const offPage = await page.locator('body').innerText();
   await page.goto(`${beforeUrl}/app`, { waitUntil: 'networkidle' });
   const api404 = (await api('GET', undefined, beforeUrl)).status;
   check('With the switch off there is no hello, no page and no route', () => {
     assert.ok(!old.includes('Maya') && old.includes('is up next.'));
-    assert.deepEqual([page404, api404], [404, 404]);
+    assert.ok(!/What I remember|What should I call you/.test(offPage) && !offPage.includes('Maya'), offPage.slice(0, 300));
+    assert.equal(api404, 404);
   });
   check('No page errors', () => assert.deepEqual(pageErrors, []));
 });

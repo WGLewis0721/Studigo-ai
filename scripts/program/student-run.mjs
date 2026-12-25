@@ -10,7 +10,7 @@ const standin = process.env.STANDIN_URL ?? 'http://127.0.0.1:4010';
 const WIDTHS = [[320, 700], [390, 844], [820, 1180], [1440, 900]];
 
 /** Runs `scenario` with a browser, a signed-out student and a report that is saved even when a step fails. */
-export async function studentRun({ folder, provenance, facts: details = {}, student = 0, files = 'fixtures/math/' }, scenario) {
+export async function studentRun({ folder, provenance, facts: details = {}, student = 0, files = 'fixtures/math/', args = [] }, scenario) {
   const output = root + (process.env.EVIDENCE_DIR ?? `artifacts/${folder}`) + '/';
   await mkdir(output, { recursive: true });
   const env = Object.fromEntries(
@@ -48,7 +48,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   }
   const wordCalls = async () => (await (await fetch(`${standin}/calls`)).json()).filter((call) => call.kind === 'response').length;
 
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const pageErrors = [];
@@ -67,7 +67,11 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
     for (const [width, height] of widths) {
       // The student works at 390. Every other width opens the same saved chat fresh, scrolled by the app itself.
       const view = width === 390 || here ? page : await context.newPage();
-      if (here) await page.setViewportSize({ width, height });
+      if (here) {
+        await page.setViewportSize({ width, height });
+        // turning the page sends it back to the top, and a student who has just answered is reading the feedback
+        await page.evaluate(() => document.querySelector('.quizFeedback')?.scrollIntoView({ block: 'center' }));
+      }
       if (view !== page) {
         await view.setViewportSize({ width, height });
         await view.goto(page.url(), { waitUntil: 'networkidle' });
@@ -83,7 +87,8 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
         const reply = [...document.querySelectorAll('.answerBubble')].at(-1);
         const math = reply?.querySelector('.mathReply') ? box(reply) : null;
         const thread = box(document.querySelector('.chatThread'));
-        const studigo = box(document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin'));
+        // his window or card, or the band he sits in on a narrow screen
+        const studigo = box(document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin') ?? document.querySelector('.cmpSpot:has(.cmpStage)'));
         const main = document.querySelector('.learnReading .learnGo');
         const go = box(main);
         const card = document.querySelector('.learnReading > .learnInvitation');
@@ -114,7 +119,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
             const onScreen = (node) => { const at = box(node); const middle = (at.top + at.bottom) / 2; return at.width > 0 && middle > 0 && middle < innerHeight; };
             const winBox = studigo ?? { left: 0, right: 0, top: 0, bottom: 0 };
             const under = (node) => { const at = box(node); return Math.min(at.right, winBox.right) - Math.max(at.left, winBox.left) > 1 && Math.min(at.bottom, winBox.bottom) - Math.max(at.top, winBox.top) > 1; };
-            return { shown: hit(question), answered: Boolean(document.querySelector('.quizFeedback')), reacts: Boolean(studigo?.width || box(document.querySelector('.quizFeedback .studigoFigure'))?.width), hidden: parts.filter((node) => onScreen(node) && under(node)).map((node) => node.innerText?.trim().slice(0, 40) || node.className) };
+            return { shown: hit(question), answered: Boolean(document.querySelector('.quizFeedback')), reacts: [document.querySelector('.cmp[data-state="window"]:not([hidden]) .cmpWin'), document.querySelector('.cmpSpot:has(.cmpStage)'), document.querySelector('.quizFeedback .studigoFigure')].some((node) => node && onScreen(node)), hidden: parts.filter((node) => onScreen(node) && under(node)).map((node) => node.innerText?.trim().slice(0, 40) || node.className) };
           })(document.querySelector('.quizPrompt, .testQuestion .testQuestionPrompt')),
           wrongShown: wrong ? wrong.top >= thread.top - 1 && wrong.bottom <= thread.bottom + 1 : null
         };
@@ -220,8 +225,9 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   }
 
   /** Signs in for the first time and makes the first room. Returns its id. */
-  async function signIn(url, { title, subject = 'Math' }) {
+  async function signIn(url, { title, subject = 'Math', pause = async () => {} }) {
     await logIn(url);
+    await pause();
     await page.getByRole('button', { name: "I'll add my own file" }).click();
     await page.locator('input[name="subject"]').fill(subject);
     const next = page.getByRole('button', { name: 'Next' });

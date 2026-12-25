@@ -2,70 +2,20 @@
 
 import "./memory.css";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
-import { LIKES, LONGEST_NAME, MOST_LIKES, cleanName, recallLines, type AboutMe, type LikeId, type Recall } from "@studigo/learning";
+import { useRef, useState } from "react";
+import { LIKES, LONGEST_NAME, MOST_LIKES, recallLines, type AboutMe, type Recall } from "@studigo/learning";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
-import { forgetRoomSpeech } from "@/lib/companion-prefs";
+import { useAboutMeEditor } from "./use-about-me";
 import { useToday } from "./use-today";
 
 export type RememberedRoom = { id: string; title: string; stamps: number; recall: Recall | null; unread?: boolean };
 
-const HELLO = "Go on, quiz me about you.";
-const SORRY = "That didn't save. Try it again.";
-
 /** Everything Studigo remembers, on one page, where the student can change it or wipe it. */
 export function Memory({ about: saved, rooms, more }: { about: AboutMe; rooms: RememberedRoom[]; more: number }) {
-  const router = useRouter();
   const now = useToday();
   const stage = useRef<StageHandle>(null);
-  const [about, setAbout] = useState(saved);
-  const [typed, setTyped] = useState(saved.name ?? "");
-  const [says, setSays] = useState(HELLO);
-  const [nameProblem, setNameProblem] = useState(false);
   const [asking, setAsking] = useState(false);
-  // One at a time and in order, so two quick taps cannot save over each other.
-  const line = useRef<Promise<unknown>>(Promise.resolve());
-
-  function talk(on: boolean) {
-    if (on) forgetRoomSpeech();
-    send("PATCH", { talk: on }, on ? "Finally. I have so much to say." : "My lips are sealed.");
-  }
-
-  function send(method: "PATCH" | "DELETE", change: Partial<AboutMe> | null, reply: string) {
-    const before = about;
-    if (change) setAbout({ ...about, ...change });
-    const turn = line.current.then(async () => {
-      const response = await fetch("/api/companion/memory", { method, ...(change ? { headers: { "content-type": "application/json" }, body: JSON.stringify(change) } : {}) });
-      if (!response.ok) throw new Error("not saved");
-      return await response.json() as AboutMe;
-    }).then((kept) => {
-      if (!change) { setAbout(kept); setTyped(""); setNameProblem(false); }
-      setSays(reply);
-      stage.current?.celebrate();
-      router.refresh();
-    }, () => {
-      setAbout((current) => Object.fromEntries(Object.entries(current).map(([key, value]) => [key, change && key in change ? before[key as keyof AboutMe] : value])) as AboutMe);
-      setSays(SORRY);
-    });
-    line.current = turn;
-  }
-
-  function saveName(event: FormEvent) {
-    event.preventDefault();
-    const name = typed.trim() ? cleanName(typed) : null;
-    const problem = Boolean(typed.trim()) && !name;
-    setNameProblem(problem);
-    if (problem || name === about.name) return;
-    setTyped(name ?? "");
-    send("PATCH", { name }, name ? `${name}. Got it. Great name.` : "Okay, no name. Very mysterious.");
-  }
-  function pick(id: LikeId, on: boolean) {
-    const word = LIKES.find((like) => like.id === id)!.word;
-    send("PATCH", { likes: on ? [...about.likes, id] : about.likes.filter((like) => like !== id) }, on ? `${word}? Excellent taste.` : `Okay, no more ${word.toLowerCase()}.`);
-  }
-  const full = about.likes.length >= MOST_LIKES;
-  const anything = about.name !== null || about.likes.length > 0 || about.talk;
+  const { about, typed, says, nameProblem, full, anything, type, saveName, pick, talk, forget } = useAboutMeEditor(saved, () => stage.current?.celebrate());
 
   return (
     <div className="memory">
@@ -87,7 +37,7 @@ export function Memory({ about: saved, rooms, more }: { about: AboutMe; rooms: R
             <p id="memory-name-hint">A first name or a nickname. It stays on your screens. The AI never gets it.</p>
             <div>
               <input id="memory-name" value={typed} maxLength={LONGEST_NAME} autoComplete="off" spellCheck={false} aria-invalid={nameProblem || undefined}
-                aria-describedby={`memory-name-hint${nameProblem ? " memory-name-problem" : ""}`} onChange={(event) => { setTyped(event.target.value); setNameProblem(false); }} />
+                aria-describedby={`memory-name-hint${nameProblem ? " memory-name-problem" : ""}`} onChange={(event) => type(event.target.value)} />
               <button type="submit" className="buttonPrimary">Save name</button>
             </div>
             {nameProblem && <p id="memory-name-problem" className="formError" role="alert">Just letters, please. No numbers or links.</p>}
@@ -119,7 +69,7 @@ export function Memory({ about: saved, rooms, more }: { about: AboutMe; rooms: R
           {asking ? (
             <div className="memoryWipe" role="group" aria-label="Forget what I told you">
               <p>Wipe your name, your picks and the speech bubbles?</p>
-              <button type="button" className="buttonPrimary" autoFocus onClick={() => { setAsking(false); send("DELETE", null, "All gone. Hi! I'm Studigo. Who are you?"); }}>Yes, forget it</button>
+              <button type="button" className="buttonPrimary" autoFocus onClick={() => { setAsking(false); forget(); }}>Yes, forget it</button>
               <button type="button" className="ghostButton" onClick={() => setAsking(false)}>Keep it</button>
             </div>
           ) : anything && <button type="button" className="ghostButton memoryForget" onClick={() => setAsking(true)}>Forget what I told you</button>}

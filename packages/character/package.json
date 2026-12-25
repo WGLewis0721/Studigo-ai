@@ -1,0 +1,14 @@
+{
+  "name": "@studigo/character",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts", "./personality": "./src/personality.ts" },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test src/*.test.ts"
+  },
+  "devDependencies": { "typescript": "7.1.2", "tsx": "4.23.16", "@types/node": "22.20.2" }
+}

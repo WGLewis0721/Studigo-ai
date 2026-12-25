@@ -88,6 +88,79 @@
           "accepted_answers": [],
           "explanation": "The guide says the judicial branch decides what the laws mean.",
           "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "Who leads the executive branch?",
+          "choices": [
+            "The president",
+            "A Supreme Court judge",
+            "A member of Congress",
+            "A state governor"
+          ],
+          "correct_choice": 0,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says the president leads the executive branch.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "true_false",
+          "prompt": "Congress has two parts.",
+          "choices": [
+            "True",
+            "False"
+          ],
+          "correct_choice": 0,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says Congress is the legislative branch and has two parts.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "What can a president do to a bill that Congress has passed?",
+          "choices": [
+            "Judge it in court",
+            "Veto it",
+            "Pass it for them",
+            "Vote on it in Congress"
+          ],
+          "correct_choice": 1,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says a president can veto a bill that Congress has passed.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "What is the highest court in the judicial branch?",
+          "choices": [
+            "The Senate",
+            "The town court",
+            "The House",
+            "The Supreme Court"
+          ],
+          "correct_choice": 3,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says the Supreme Court is the highest court in the judicial branch.",
+          "difficulty": "core"
+        },
+        {
+          "kind": "multiple_choice",
+          "prompt": "What keeps one branch from having too much power?",
+          "choices": [
+            "National symbols",
+            "A ballot",
+            "Checks and balances",
+            "A longer Constitution"
+          ],
+          "correct_choice": 2,
+          "expected_answer": null,
+          "accepted_answers": [],
+          "explanation": "The guide says checks and balances keep one branch from having too much power.",
+          "difficulty": "core"
         }
       ]
     },

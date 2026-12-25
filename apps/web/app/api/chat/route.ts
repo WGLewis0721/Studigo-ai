@@ -12,13 +12,13 @@ import { MIN_SIMILARITY } from "@/lib/retrieval";
 import { InvalidTopicScopeError, LearnStageError, runStudigoEngine } from "@/lib/engine";
 import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutcome } from "@/lib/learn-outcome";
 import { isUuid } from "@/lib/ids";
-import { parseMathMessage } from "@/lib/math-view";
+import { recentTalk } from "@/lib/recent-talk";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
-import { savePointer } from "@/lib/thread-restore";
+import { openQuestionOf, savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
 import { loadTopicProfiles } from "@/lib/learner-profile";
-import { programFlag } from "@/lib/program-flags";
+import { playFirst, programFlag } from "@/lib/program-flags";
 import type { Topic } from "@/lib/rooms";
 
 export const runtime = "nodejs";
@@ -154,16 +154,7 @@ async function guardedPost(request: Request) {
   // student has already seen. A failed save costs the reload, not the answer.
   if (surface !== "ask") await savePointer(service, { ownerId: user.id, roomId, surface }, { conversationId });
 
-  const { data: priorMessages } = await supabase
-    .from("messages")
-    .select("role, content")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
-    .limit(20);
-
-  const history = ((priorMessages ?? []) as Array<{ role: string; content: string }>)
-    .filter((message) => message.role === "user" || message.role === "assistant")
-    .map((message) => ({ role: message.role as "user" | "assistant", content: parseMathMessage(message.content)?.words ?? message.content }));
+  const history = await recentTalk(supabase, conversationId);
 
   // Stored preferences are authoritative, including after a reload or tab change.
   // No browser-supplied directive text reaches the system prompt: the engine
@@ -231,6 +222,10 @@ async function guardedPost(request: Request) {
             if(saved.error)throw new Error('Could not save the reply. Please retry.');
           }
 
+          // The game keeps the open question in view while the student works on it.
+          const table = mode === "coach" && playFirst()
+            ? { question: openQuestionOf((await supabase.from("conversations").select("coach_state").eq("id", conversationId).maybeSingle()).data?.coach_state), went: event.went ?? null }
+            : {};
           terminalOutcome = event.outcome;
           send(event.outcome
             ? learnStreamDone(event.answer, event.outcome)
@@ -238,7 +233,8 @@ async function guardedPost(request: Request) {
                 type: "done",
                 text: event.answer.text,
                 citations: event.answer.citations,
-                grounded: event.answer.grounded
+                grounded: event.answer.grounded,
+                ...table
               });
         }
       } catch (error) {

@@ -1,0 +1,382 @@
+/* Grown-ups room: calmer than the rest of the app. White reading surfaces, ink text,
+   one teal accent, and the display face for headings. Teal-ink is the text-safe accent. */
+
+.guPage,
+.guDoor {
+  --gu-ink: #141b2d;
+  --gu-muted: #4a5468;
+  --gu-accent: #09756d;
+  --gu-accent-soft: #e8f7f5;
+  --gu-line: #8a93a6;
+  --gu-hairline: rgba(20, 27, 45, 0.12);
+  color: var(--gu-ink);
+  background: #ffffff;
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.appMain:has(.guPage, .guDoor) {
+  background: #ffffff;
+}
+
+.guPage {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) 1rem 5rem;
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4rem);
+}
+
+.guPage h1,
+.guPage h2,
+.guPage h3,
+.guDoor h1 {
+  font-family: var(--display);
+  color: var(--gu-ink);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.guPage :focus-visible,
+.guDoor :focus-visible {
+  outline: 3px solid var(--gu-accent);
+  outline-offset: 3px;
+}
+
+.guKicker {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gu-accent);
+  margin: 0 0 0.75rem;
+}
+
+.guHeader h1 {
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+}
+
+.guBody,
+.guHow,
+.guGroupNote,
+.guNote,
+.guReason {
+  color: var(--gu-muted);
+  margin: 0.5rem 0 0;
+}
+
+.guNote {
+  color: var(--gu-ink);
+  background: var(--gu-accent-soft);
+  border-left: 4px solid var(--gu-accent);
+  padding: 0.75rem 1rem;
+  border-radius: 0 8px 8px 0;
+}
+
+.guTonight {
+  border-top: 2px solid var(--gu-ink);
+  padding-top: 1.5rem;
+}
+
+.guLead {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 4vw, 2.35rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--gu-ink);
+  max-width: 26ch;
+  margin: 0.25rem 0 0;
+}
+
+.guReason {
+  font-size: 1.0625rem;
+  max-width: 60ch;
+}
+
+.guSectionTitle {
+  font-size: clamp(1.5rem, 3.5vw, 1.95rem);
+  margin-bottom: 1rem;
+}
+
+.guClass {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--gu-hairline);
+}
+
+.guClassTitle {
+  font-size: 1.35rem;
+}
+
+.guGroup {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.guGroupTitle {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.guGroupNote {
+  margin: 0;
+}
+
+.guList {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.guLink {
+  color: var(--gu-accent);
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.guFieldset {
+  border: 0;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  min-width: 0;
+}
+
+.guFieldset legend {
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+  padding: 0;
+}
+
+.guDays,
+.guMinutes,
+.guRoomPicker {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.guDays {
+  gap: 0.375rem;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+}
+
+.guMinutes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.guDays .guToggle,
+.guMinutes .guToggle {
+  padding-inline: 0.125rem;
+  white-space: nowrap;
+}
+
+/* A whole week, and every length, on one line as soon as they fit. */
+@media (min-width: 380px) {
+  .guDays {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
+
+  .guMinutes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.guRoomPicker {
+  grid-template-columns: repeat(auto-fit, minmax(8rem, max-content));
+  margin-bottom: 1.25rem;
+}
+
+.guToggle,
+.guButton {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 2px solid var(--gu-line);
+  background: #ffffff;
+  color: var(--gu-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.guToggle[aria-pressed="true"] {
+  background: var(--gu-accent);
+  border-color: var(--gu-accent);
+  color: #ffffff;
+}
+
+.guButton {
+  background: var(--gu-accent);
+  border-color: var(--gu-accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.guButtonWide {
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.guButtonQuiet {
+  background: #ffffff;
+  color: var(--gu-accent);
+}
+
+.guSave {
+  display: grid;
+  margin-top: 0.75rem;
+}
+
+.guSave .guNote {
+  margin: 0.4rem 0 0;
+}
+
+.guSave .guNote:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.guAccount {
+  border-top: 1px solid var(--gu-hairline);
+  padding-top: 1.5rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.guButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.guSessions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.guSession {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--gu-hairline);
+  border-radius: 14px;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.guSessionTitle {
+  font-size: 1.2rem;
+}
+
+.guSessionMeta {
+  margin: 0;
+  color: var(--gu-muted);
+  font-size: 0.95rem;
+}
+
+.guSteps {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.guKind {
+  display: inline-block;
+  min-width: 6.5rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gu-accent);
+}
+
+.guMisses {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--gu-hairline);
+  display: grid;
+  gap: 0.4rem;
+}
+
+.guDoor {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem 1rem;
+}
+
+.guDoorCard {
+  width: 100%;
+  max-width: 30rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.guDoorTitle {
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+}
+
+.guDoorForm {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.guDoorLabel {
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 4vw, 1.6rem);
+  line-height: 1.25;
+}
+
+.guDoorRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.guInput {
+  font: inherit;
+  font-size: 1.25rem;
+  min-height: 44px;
+  width: 9rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--gu-line);
+  border-radius: 10px;
+  color: var(--gu-ink);
+  background: #ffffff;
+}
+
+.guInput:focus-visible {
+  border-color: var(--gu-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guPage *,
+  .guDoor * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
