@@ -143,7 +143,7 @@ export function CoachPlay({ talk: { phase, talk, open, went, fresh, failure, say
                     <>
                       {waiting && <p className="pCoachWait"><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /><span className={slow ? undefined : "srOnly"}>{slow ? "Still looking. I want to get this one right." : "Looking in your pages."}</span></p>}
                       {failure && <p className="pCoachLost" role="alert">{failure.line}</p>}
-                      {table && (table.question || table.math) && <Reply table={{ ...table, words: "", combo: null }} busy />}
+                      {table && (table.question || table.math) && <Reply table={{ ...table, words: "", combo: null, math: table.math && { view: table.math.view, words: "" } }} busy />}
                     </>
                   )}
                   {reply && table && (
@@ -185,7 +185,7 @@ export function CoachPlay({ talk: { phase, talk, open, went, fresh, failure, say
             ) : (
               <form className="pCoachAsk" onSubmit={submit}>
                 <input ref={field} className="pQuizField" value={text} onChange={(event) => setText(event.target.value)} maxLength={600} enterKeyHint="send" autoComplete="off"
-                  placeholder={open ? "Your answer" : starting ? "Ask me anything" : "Ask me something else"} aria-label={open ? "Your answer" : "Ask Studigo"} />
+                  placeholder={open ? "Your answer" : starting ? "Ask me anything" : "Ask me more"} aria-label={open ? "Your answer" : "Ask Studigo"} />
                 <button type="submit" className="pCoachSend" aria-label="Send" disabled={!text.trim() || waiting || phase === "opening"}>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
                 </button>
