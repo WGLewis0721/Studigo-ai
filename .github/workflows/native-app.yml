@@ -10,13 +10,16 @@ on:
       - "apps/web/app/api/v1/**"
       - "apps/web/lib/class-store.ts"
       - "apps/web/lib/home-store.ts"
+      - "apps/web/lib/companion-memory.ts"
+      - "apps/web/lib/grown-ups-store.ts"
+      - "apps/web/lib/study-pack.ts"
       - "apps/web/lib/auth.ts"
       - "apps/web/lib/supabase/**"
       - "apps/web/components/companion/live.ts"
       - "packages/character/**"
       - "packages/documents/src/phone.ts"
       - "packages/documents/src/upload-rules.ts"
-      - "scripts/program/native-app-evidence.mjs"
+      - "scripts/program/native-app-*.mjs"
       - ".github/workflows/native-app.yml"
 
 permissions:
@@ -29,7 +32,7 @@ concurrency:
 jobs:
   walk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       STUDIGO_MIN_SIMILARITY: "0.2"
       EVIDENCE_DIR: artifacts/native-app
@@ -75,6 +78,13 @@ jobs:
           AFTER_URL: http://127.0.0.1:3001
           APP_URL: http://127.0.0.1:8099
         run: node scripts/program/native-app-evidence.mjs
+      - name: Play the rest of it
+        if: steps.played.outputs.cache-hit != 'true'
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          APP_URL: http://127.0.0.1:8099
+          EVIDENCE_DIR: artifacts/native-app/more
+        run: node scripts/program/native-app-more-evidence.mjs
       - name: Logs
         if: failure()
         run: tail -n 60 /tmp/after.log /tmp/standin.log /tmp/stand.log || true
@@ -169,7 +179,7 @@ jobs:
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
           xcrun simctl install "$id" "$GITHUB_WORKSPACE/artifacts/build/Studigo.app"
           curl -fs -X POST http://127.0.0.1:8099/__reset
-          node scripts/flow.mjs "$evidence/flow.json" $device > "$out/$device.yaml"
+          node scripts/flow.mjs "$evidence/more/flow.json" $device > "$out/$device.yaml"
           failed=0
           (cd "$out" && maestro --device "$id" test "$device.yaml" --debug-output "$out/debug-$device" --flatten-debug-output) || failed=1
           xcrun simctl io "$id" screenshot "$out/$device-last.png" || true

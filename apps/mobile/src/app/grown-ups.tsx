@@ -126,10 +126,10 @@ function ClassCard({ klass }: { klass: ClassReport }) {
   );
 }
 
-const Pick = ({ label, spoken, on, onPress }: { label: string; spoken?: string; on: boolean; onPress: () => void }) => {
+const Pick = ({ label, spoken, on, grid = false, onPress }: { label: string; spoken?: string; on: boolean; /** Four to a row, lined up. */ grid?: boolean; onPress: () => void }) => {
   const { grow } = useScreen();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={spoken ?? label} onPress={() => { play("pick"); onPress(); }} style={{ minWidth: 44 * grow, minHeight: 46 * grow, flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderRadius: 14, borderWidth: 2, borderColor: on ? C.gemLip : C.stoneLip, backgroundColor: on ? C.gem : "#fffdf6" }}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={spoken ?? label} onPress={() => { play("pick"); onPress(); }} style={{ minHeight: 46 * grow, flexGrow: grid ? 0 : 1, flexBasis: grid ? "23%" : undefined, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderRadius: 14, borderWidth: 2, borderColor: on ? C.gemLip : C.stoneLip, backgroundColor: on ? C.gem : "#fffdf6" }}>
       <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontFamily: F.firm, fontSize: 16 * grow, color: C.ink }}>{label}</Text>
     </Pressable>
   );
@@ -170,7 +170,7 @@ function Plan({ rooms, now, onChanged }: GrownUpsFacts & { onChanged: () => void
             <Key size="small" tone="stone" label={room.testDate ? "Change" : "Set it"} spoken={room.testDate ? "Change the test day" : "Set the test day"} onPress={() => setDating(true)} />
           </View>
         </View>
-        <View style={{ gap: 8 }}><Body firm>Study on</Body><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{DAY_NAMES.map((name, day) => <Pick key={name} label={name.slice(0, 3)} spoken={name} on={choices.days.includes(day)} onPress={() => change({ ...choices, days: toggleDay(choices.days, day) })} />)}</View></View>
+        <View style={{ gap: 8 }}><Body firm>Study on</Body><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{DAY_NAMES.map((name, day) => <Pick key={name} grid label={name.slice(0, 3)} spoken={name} on={choices.days.includes(day)} onPress={() => change({ ...choices, days: toggleDay(choices.days, day) })} />)}</View></View>
         <View style={{ gap: 8 }}><Body firm>Minutes a session</Body><View style={{ flexDirection: "row", gap: 8 }}>{MINUTE_CHOICES.map((minutes) => <Pick key={minutes} label={String(minutes)} spoken={`${minutes} minutes`} on={choices.minutes === minutes} onPress={() => change({ ...choices, minutes })} />)}</View></View>
         <View style={{ gap: 14 }}>
           <Key wide label={busy === "save" ? "Saving" : saved ? "Save the new plan offline" : "Save for offline"} disabled={busy !== null || !plan} onPress={() => void run("save", async () => { await keepPack(room.id, choices); await reload(); }, "Saved. It opens with no internet.")} />

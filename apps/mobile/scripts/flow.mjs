@@ -9,6 +9,8 @@ const tap = (text) => `- tapOn: ${say(text)}`, shot = (name) => `- takeScreensho
 /** He comes to life a moment after the screen does. */
 const settle = "- waitForAnimationToEnd:\n    timeout: 6000";
 
+const WORDS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+
 const lines = [
   "appId: com.graymatterwebstudio.studigo", "---",
   "- launchApp:\n    clearState: true\n    clearKeychain: true", wait("Email", 90_000), settle, shot("1-sign-in"),
@@ -24,7 +26,19 @@ const lines = [
     ...(i === 0 ? [shot("6-ready")] : []), wait("I'm sure.*"), tap("I'm sure.*"), wait("Next"), ...(i === 0 ? [settle, shot("7-answer")] : []), tap("Next")
   ]),
   wait("Keep going"), settle, shot("8-results"), tap("Keep going"), wait("Adding fractions.*"), settle, shot("9-map-after"),
-  tap("Back to your islands"), wait("Algebra"), settle, shot("10-home-after"),
-  tap("For grown-ups"), wait("Sign out"), shot("11-grown-ups"), tap("Sign out"), wait("Email")
+  tap("Ask Studigo"), wait("Stuck on something.*"), settle, shot("10-talk"), tap("Ask Studigo"), '- inputText: "Help me solve 3x + 4 = 19"', shot("11-talk-typing"), tap("Send"),
+  wait("Your next line of work"), settle, shot("12-talk-problem"), tap("Back to the map"),
+  tap("Test day.*"), wait("Leave.*"), settle, shot("13-test"), tap("Leave.*"),
+  tap("Back to your islands"), wait("Algebra"), settle, shot("14-home-after"),
+  tap("Your finds"), wait("Dark alcove.*"), settle, shot("15-finds"), tap("Back to your island"),
+  tap("Closet"), wait("Goggles.*|.* goggles.*"), settle, shot("16-closet"), tap("Back to your island"),
+  tap("About me"), wait("What should I call you.*"), settle, shot("17-about-me"), tap("Back to your island"),
+  // the grown-ups' question is a different one each time
+  tap("For grown-ups"), wait("Type the answer.*"), shot("18-door"), "- copyTextFrom:\n    text: \"Type the answer.*\"\n    index: 0",
+  `- evalScript: '\${output.sum = maestro.copiedText.match(/: (\\w+) times (\\w+)/).slice(1).map((word) => (${JSON.stringify(WORDS)})[word]).reduce((a, b) => a * b)}'`,
+  "- inputText: ${output.sum}", tap("Open"),
+  wait("Tonight"), settle, shot("19-progress"), tap("Plan"), wait("Save.* offline"), settle, shot("20-plan"), tap("Save.* offline"), wait("Saved.*"),
+  "- scrollUntilVisible:\n    element: \"Open the saved pack\"", tap("Open the saved pack"), wait("Unpack this one"), settle, shot("21-pack"), tap("Back"),
+  tap("Account"), wait("Sign out"), shot("22-account"), tap("Sign out"), wait("Email")
 ];
 console.log(lines.join("\n"));
