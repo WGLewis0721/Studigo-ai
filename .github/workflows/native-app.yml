@@ -79,7 +79,7 @@ jobs:
           APP_URL: http://127.0.0.1:8099
         run: node scripts/program/native-app-evidence.mjs
       - name: Play the rest of it
-        if: steps.played.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.played.outputs.cache-hit != 'true' }}
         env:
           AFTER_URL: http://127.0.0.1:3001
           APP_URL: http://127.0.0.1:8099
