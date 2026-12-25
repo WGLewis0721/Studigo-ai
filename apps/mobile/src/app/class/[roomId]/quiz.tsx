@@ -17,6 +17,7 @@ import { Answer, Why } from "~/ui/question";
 import { Results } from "~/ui/results";
 import { Sheet } from "~/ui/sheet";
 import { C, F, useScreen } from "~/ui/theme";
+import { useTyping } from "~/ui/typing";
 import { Waiting } from "~/ui/waiting";
 
 const SILENT = { event() {} };
@@ -57,6 +58,7 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
       )}
     </View>
   );
+  const next = <Key size="big" slant wide tone={right ? "gem" : "gold"} label="Next" onPress={run.next} style={{ marginTop: 4 }} />;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky dim={0.5} />
@@ -88,12 +90,12 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
                   </View>
                 )}
                 {!(result && !wide) && <Tablet><Prompt prompt={question.prompt} typed={run.written.trim()} size={(question.prompt.length > 90 ? 20 : 24) * grow} /></Tablet>}
-                {result && !wide && <Why question={question} result={result} said={run.written.trim()} onNext={run.next} />}
+                {result && !wide && <Why question={question} result={result} said={run.written.trim()} next={next} />}
               </View>
               <View style={{ flex: wide ? 1 : undefined, paddingTop: wide ? 0 : 16, gap: 14 }}>
                 <Answer question={question} choice={run.choice} written={run.written} locked={!answering} correct={result ? result.correctChoice : undefined} onChoice={run.setChoice} onWritten={run.setWritten} onDone={() => { if (ready) run.send(3); else Keyboard.dismiss(); }} />
                 {roomy && send}
-                {result && wide && <Why question={question} result={result} said={run.written.trim()} onNext={run.next} />}
+                {result && wide && <Why question={question} result={result} said={run.written.trim()} next={next} />}
               </View>
             </View>
           </ScrollView>
@@ -108,10 +110,4 @@ function Rounds({ roomId, asked, facts, reload }: { roomId: string; asked?: stri
       </Sheet>
     </KeyboardAvoidingView>
   );
-}
-
-function useTyping() {
-  const [on, setOn] = useState(false);
-  useEffect(() => { const up = Keyboard.addListener("keyboardDidShow", () => setOn(true)), down = Keyboard.addListener("keyboardDidHide", () => setOn(false)); return () => { up.remove(); down.remove(); }; }, []);
-  return on;
 }

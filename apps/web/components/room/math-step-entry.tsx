@@ -1,19 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { NEW_LINE, keyText, mathKeys, type MathKey } from "@/lib/math-keys";
 import "./math-coach.css";
-
-type Key = { label: string; name: string; insert: string; back?: number };
-
-const KEYS: Key[] = [
-  { label: "+", name: "plus", insert: " + " },
-  { label: "−", name: "minus", insert: " − " },
-  { label: "×", name: "times", insert: " × " },
-  { label: "÷", name: "divided by", insert: " ÷ " },
-  { label: "a⁄b", name: "fraction bar", insert: "/" },
-  { label: "( )", name: "parentheses", insert: "()", back: 1 },
-  { label: "=", name: "equals", insert: " = " }
-];
 
 /** Where a student types their steps: one line or many, with the math keys phones hide. */
 export function MathStepEntry({ value, onChange, onSubmit, disabled, variable, placeholder, ariaLabel }: {
@@ -28,23 +17,15 @@ export function MathStepEntry({ value, onChange, onSubmit, disabled, variable, p
   const field = useRef<HTMLTextAreaElement>(null);
   const canSend = !disabled && Boolean(value.trim());
 
-  function press(key: Key) {
+  function press(key: MathKey) {
     const input = field.current;
     if (!input) return;
-    // A minus at the start of a line is a sign, not a subtraction, so it gets no space.
-    const before = value.slice(0, input.selectionStart);
-    const text = key.name === "minus" && /(^|[\n(=+−×÷]\s*)$/.test(before) ? "−" : key.insert;
-    const spaced = /\s$/.test(before) ? text.replace(/^ /, "") : text;
-    input.setRangeText(spaced, input.selectionStart, input.selectionEnd, "end");
+    input.setRangeText(keyText(key, value.slice(0, input.selectionStart)), input.selectionStart, input.selectionEnd, "end");
     if (key.back) input.setSelectionRange(input.selectionEnd - key.back, input.selectionEnd - key.back);
     onChange(input.value);
     input.focus();
   }
 
-  // Equations get their letter in place of ÷, so the keys stay wide enough for small fingers on a small phone.
-  const keys: Key[] = variable
-    ? [{ label: variable, name: `the letter ${variable}`, insert: variable }, ...KEYS.filter((key) => key.name !== "divided by")]
-    : KEYS;
   return (
     <form
       className="chatComposer mathEntry"
@@ -55,10 +36,10 @@ export function MathStepEntry({ value, onChange, onSubmit, disabled, variable, p
     >
       {/* Keeping the pointer from taking focus stops a phone keyboard from closing between keys. */}
       <div className="mathKeys" role="group" aria-label="Math keys" onPointerDown={(event) => event.preventDefault()}>
-        {keys.map((key) => (
+        {mathKeys(variable).map((key) => (
           <button key={key.name} type="button" disabled={disabled} aria-label={key.name} data-letter={key.insert === variable || undefined} onClick={() => press(key)}>{key.label}</button>
         ))}
-        <button type="button" disabled={disabled} aria-label="new line" onClick={() => press({ label: "", name: "new line", insert: "\n" })}>
+        <button type="button" disabled={disabled} aria-label="new line" onClick={() => press(NEW_LINE)}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 6v5a3 3 0 0 1-3 3H6m4-4-4 4 4 4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
       </div>

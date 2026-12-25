@@ -3,14 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
-import { grownUpsReport } from "@/lib/grown-ups-report";
-import { betaDeletionLabel } from "@/lib/account-retention";
-import { memoryOn } from "@/lib/companion-memory";
+import { grownUpsFacts } from "@/lib/grown-ups-store";
 import { playFirst, programFlag } from "@/lib/program-flags";
-import { listRooms, listTopics, type Topic } from "@/lib/rooms";
 import { GrownUpsGate } from "@/components/grown-ups/door";
-import { testDateOf } from "@/components/grown-ups/plan-choices";
-import { PlanView, type PlanRoom } from "@/components/grown-ups/plan-view";
+import { PlanView } from "@/components/grown-ups/plan-view";
 import { ReportView, TonightView } from "@/components/grown-ups/report-view";
 import { SignOutButton } from "@/components/sign-out-button";
 import "@/components/grown-ups/grown-ups.css";
@@ -18,35 +14,13 @@ import "@/components/grown-ups/grown-ups.css";
 export const metadata: Metadata = { title: "Grown-ups · Studigo" };
 export const dynamic = "force-dynamic";
 
-/** A class whose history cannot be read is reported as such, never as an empty one. */
-async function readTopics(roomId: string): Promise<Topic[] | null> {
-  try {
-    return await listTopics(roomId);
-  } catch {
-    return null;
-  }
-}
-
 export default async function GrownUpsPage() {
   if (!programFlag("STUDIGO_GROWN_UPS")) notFound();
 
   const user = await requireUser();
-  const now = Date.now();
-  const rooms = await listRooms();
-  const topicsByRoom = new Map<string, Topic[] | null>(
-    await Promise.all(rooms.map(async (room) => [room.id, await readTopics(room.id)] as const))
-  );
   // The game view has no sidebar, so the way back and the notice that sits there are shown here.
   const alone = playFirst();
-  const remembers = await memoryOn();
-  const retention = alone ? await betaDeletionLabel(user.id) : null;
-  const report = grownUpsReport(rooms, topicsByRoom, now);
-  const planRooms: PlanRoom[] = rooms.map((room) => ({
-    id: room.id,
-    title: room.title,
-    testDate: testDateOf(room.test_date),
-    topics: topicsByRoom.get(room.id) ?? null
-  }));
+  const { now, report, rooms, remembers, retention } = await grownUpsFacts(user);
 
   return (
     <GrownUpsGate>
@@ -66,7 +40,7 @@ export default async function GrownUpsPage() {
           <>
             <TonightView tonight={report.tonight} />
             <ReportView classes={report.classes} howKnown={report.howKnown} />
-            <PlanView rooms={planRooms} now={now} />
+            <PlanView rooms={rooms} now={now} />
           </>
         )}
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { loadStudyEvidence } from "@/lib/study-evidence";
 import { requireUser } from "@/lib/auth";
-import { classMap, classNext } from "@/lib/class-store";
+import { askAbout, classMap } from "@/lib/class-store";
 import { quizTopics } from "@/lib/play-class";
 import { loadCounts, loadFinds } from "@/lib/finds-store";
 import { closetOn } from "@/lib/closet-store";
@@ -60,7 +60,7 @@ export default async function RoomPage({
   const coaching = play && mode === "coach" && !all;
   if (coaching || (play && (!mode || mode === "quiz" || (mode === "test" && !all)))) {
     const loaded = { room, documents, topics, readiness, study: studyEvidence };
-    if (coaching) return <CoachScreen roomId={roomId} title={room.title} topic={(topics.find((item) => item.id === topic) ?? classNext(loaded, Date.now()).topic ?? topics[0])?.title ?? null} ready={documents.some(({ status }) => status === "ready" || status === "partial")} recall={recall} />;
+    if (coaching) return <CoachScreen roomId={roomId} title={room.title} {...askAbout(loaded, topic)} recall={recall} />;
     return <ClassMapScreen roomId={roomId} {...await classMap(loaded)} />;
   }
 

@@ -64,10 +64,12 @@ export default function NewClass() {
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: safe.top + 10 }}>
         <Round icon="back" label="Back" sound="next" onPress={() => first ? setAsking(false) : router.back()} /><SoundKey />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", gap: 4, padding: 16, paddingBottom: safe.bottom + 20 }}>
-        <Says>{busy ? LINES.making : first ? LINES.ask : LINES.askAgain}</Says>
-        <Studigo width={roomy ? 290 : 200} height={short ? 120 : roomy ? 230 : 158} thinking={busy} style={{ marginTop: 8 }} />
-        <Tablet style={{ width: "100%", maxWidth: 480 * grow, gap: 14 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wide ? 36 : 4, padding: 16, paddingBottom: safe.bottom + 20 }}>
+        <View style={{ alignItems: "center", gap: 12 }}>
+          <Says>{busy ? LINES.making : first ? LINES.ask : LINES.askAgain}</Says>
+          <Studigo width={roomy ? 290 : 200} height={short ? 120 : roomy ? 230 : 158} thinking={busy} />
+        </View>
+        <Tablet style={{ width: wide ? undefined : "100%", flexShrink: 1, flexBasis: wide ? 480 * grow : undefined, maxWidth: 480 * grow, gap: 14 }}>
           <Title>What are you learning?</Title>
           <TextInput ref={field} accessibilityLabel="What are you learning?" value={answer} onChangeText={(text) => { setAnswer(text); setProblem(null); }} placeholder="Type your own" placeholderTextColor={C.soft} maxLength={200} autoCorrect={false} returnKeyType="done" editable={!busy}
             style={{ minHeight: 56, paddingHorizontal: 16, borderRadius: 16, borderWidth: 3, borderColor: C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.name, fontSize: 21, color: C.ink }} />

@@ -2,7 +2,8 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { LIKES, readAboutMe, recallFrom, type AboutMe, type Recall } from "@studigo/learning";
 import { serverLocalSession } from "./local-beta-context";
 import { programFlag } from "./program-flags";
-import type { Topic } from "./rooms";
+import { stampsFor } from "./progress-view";
+import { listRooms, listTopics, type Topic } from "./rooms";
 import { createServerSupabaseClient } from "./supabase/server";
 
 /** Where the student's own choices are kept: on their account, so they follow them to every device and go when it goes. */
@@ -29,6 +30,24 @@ export async function recallRoom(roomId: string, topics: readonly Topic[]): Prom
   const supabase = await createServerSupabaseClient();
   const { data } = await supabase.from("learn_mission_cursors").select("topic_id, updated_at").eq("room_id", roomId).in("phase", ["show", "try", "check"]).maybeSingle();
   return recallFrom(known, data ? { topicId: data.topic_id as string, at: data.updated_at as string } : null);
+}
+
+export type RememberedRoom = { id: string; title: string; stamps: number; recall: Recall | null; unread?: boolean };
+/** Reading a room's history takes a few queries, so only the latest rooms are read. The rest are one tap away. */
+const ROOMS_SHOWN = 6;
+export async function rememberedRooms(): Promise<{ rooms: RememberedRoom[]; more: number }> {
+  const all = await listRooms();
+  const recent = [...all].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, ROOMS_SHOWN);
+  const rooms = await Promise.all(recent.map(async ({ id, title }): Promise<RememberedRoom> => {
+    try {
+      const topics = await listTopics(id);
+      const stamps = topics.flatMap((topic) => topic.canonical?.profile ? stampsFor(topic.canonical.profile) : []).filter((stamp) => stamp.earned).length;
+      return { id, title, stamps, recall: await recallRoom(id, topics) };
+    } catch {
+      return { id, title, stamps: 0, recall: null, unread: true };
+    }
+  }));
+  return { rooms, more: all.length - rooms.length };
 }
 
 /**

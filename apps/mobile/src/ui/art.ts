@@ -20,4 +20,5 @@ export const FOUND: Record<FindId, number> = {
   boomerang: ART.boomerang, firefly: ART.firefly, fossil: require("../../../web/public/play/finds/fossil.webp"), jar: require("../../../web/public/play/finds/jar.webp"),
   prism: require("../../../web/public/play/finds/prism.webp"), map: require("../../../web/public/play/finds/map.webp"), compass: require("../../../web/public/play/finds/compass.webp"), stones: require("../../../web/public/play/finds/stones.webp")
 };
+export const ALCOVE = require("../../../web/public/play/finds/alcove.webp"), TOWER = require("../../../web/public/play/tower.webp");
 export const SHOW = { plate: require("../../../web/public/play/results/plate.webp"), rays: require("../../../web/public/play/results/rays.webp") };

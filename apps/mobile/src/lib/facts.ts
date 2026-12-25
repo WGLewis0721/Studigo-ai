@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import type { FindId } from "@studigo/learning";
+import type { AboutMe, FindId, Recall } from "@studigo/learning";
 import type { ClassMapFacts } from "@/lib/class-store";
 import type { ClosetCounts } from "@/lib/closet";
 import type { Island } from "@/lib/home-store";
@@ -9,7 +9,7 @@ import type { Proof } from "@/lib/results";
 import type { StudyDocument, Topic } from "@/lib/rooms";
 
 export type HomeFacts = { island: Island | null; finds: { id: FindId; at: string }[] | null; closet: ClosetCounts | null; worn: string | null };
-export type ClassFacts = ClassMapFacts & { documents: StudyDocument[]; topics: Topic[]; proof: Proof | null };
+export type ClassFacts = ClassMapFacts & { documents: StudyDocument[]; topics: Topic[]; proof: Proof | null; /** For asking him things. */ ask: { topic: string | null; ready: boolean; about: AboutMe | null; recall: Recall | null } };
 
 /** Until `fresh`, `data` is the copy from last time. `failed` means the server could not be reached just now. */
 export type Facts<T> = { data: T | null; fresh: boolean; failed: boolean; reload: () => Promise<T | null> };

@@ -1,21 +1,21 @@
 import { randomUUID } from "expo-crypto";
 import { fetch as ask } from "expo/fetch";
-import { supabase } from "./session";
+import { renew, supabase, token } from "./session";
 
 const HOME = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 async function studigo(path: string, init: RequestInit = {}): Promise<Response> {
-  const send = async (token?: string) => {
+  const send = async (mine?: string) => {
     const headers = new Headers(init.headers);
-    headers.set("authorization", `Bearer ${token ?? "none"}`);
+    headers.set("authorization", `Bearer ${mine ?? "none"}`);
     return ask(HOME + path, { ...init, headers: Object.fromEntries(headers.entries()) } as Parameters<typeof ask>[1]) as unknown as Promise<Response>;
   };
-  const first = await send((await supabase.auth.getSession()).data.session?.access_token);
+  const first = await send(await token());
   if (first.status !== 401) return first;
   // the token ran out while the phone was asleep
-  const { data } = await supabase.auth.refreshSession();
-  if (data.session) return send(data.session.access_token);
-  await supabase.auth.signOut({ scope: "local" });
+  const next = await renew();
+  if (next) return send(next);
+  if (next === null) await supabase.auth.signOut({ scope: "local" });
   return first;
 }
 

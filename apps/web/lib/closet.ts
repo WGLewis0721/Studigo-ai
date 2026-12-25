@@ -69,3 +69,12 @@ export function partWords(part: Opened): { name: string; note: string } {
   if (part.kind === "pattern") return { name: PATTERNS[part.id].name, note: "New goggles pattern" };
   return { name: FINISHES[part.id].name, note: "New goggles material" };
 }
+
+/** What there is to change, and what each choice is called. */
+export const TABS = [{ id: "palette", label: "Color" }, { id: "pattern", label: "Pattern" }, { id: "finish", label: "Material" }] as const satisfies readonly { id: Choice; label: string }[];
+export const PART_NAMES: Record<Choice, (id: string) => string> = {
+  palette: (id) => PALETTES[id as PaletteId].name, pattern: (id) => PATTERNS[id as PatternId].name, finish: (id) => FINISHES[id as FinishId].name
+};
+/** What he says with something new on, and when the closet opens. */
+export const ON_LINES = ["Ooh. Keep going.", "Now that's fast.", "Very hero.", "My ears approve.", "Bold. I like it.", "The mirror just winked."];
+export const firstLine = (open: boolean, on: boolean): string => !open ? "Those goggles? Win a gem and they're ours." : on ? "How do I look? Thought so." : "A hero needs goggles. Just saying.";

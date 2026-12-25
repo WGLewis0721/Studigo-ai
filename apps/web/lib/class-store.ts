@@ -22,6 +22,11 @@ export async function classMap(loaded: Loaded, now = Date.now()) {
     testLabel: days === null ? undefined : days < 0 ? "It's done" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`
   };
 }
+/** What the way in to asking Studigo needs: something to ask about, and whether he has a page to answer from. */
+export const askAbout = (loaded: Loaded, wanted?: string, now = Date.now()): { topic: string | null; ready: boolean } => ({
+  topic: (loaded.topics.find((item) => item.id === wanted) ?? classNext(loaded, now).topic ?? loaded.topics[0])?.title ?? null,
+  ready: loaded.documents.some(({ status }) => status === "ready" || status === "partial")
+});
 export type ClassMapFacts = Awaited<ReturnType<typeof classMap>>;
 
 export async function loadClass(roomId: string): Promise<Loaded> {

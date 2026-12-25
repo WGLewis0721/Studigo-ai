@@ -25,7 +25,7 @@ export default function ClassMap() {
 const STANDING = require("../../../../../web/public/mascot/companion/full/center.webp");
 
 function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; late: boolean }) {
-  const { title, island, play: { topics, nowId, line, go }, testLabel } = facts, { width, safe, roomy } = useScreen(), router = useRouter();
+  const { title, island, play: { topics, nowId, line, go: next }, testLabel } = facts, { width, safe, roomy, grow } = useScreen(), router = useRouter();
   const trail = Math.min(width, roomy ? 620 : 560), pad = roomy ? 160 : 128, spots = mapPath(topics.length), at = topics.findIndex((topic) => topic.id === nowId), known = at >= 0, here = spots[known ? at : 0]!, last = spots.at(-1)!;
   const scroller = useRef<ScrollView>(null), [view, setView] = useState(0), [picked, setPicked] = useState<MapTopic | null>(null);
   /** Gems that were already here sit still. One that arrives later drops in, once. */
@@ -39,7 +39,7 @@ function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; lat
   useEffect(() => { if (wonY !== null) play("pop", 2); }, [wonY]);
 
   const start = (what: "lesson" | "quiz", topic: string) => { setPicked(null); router.push({ pathname: `/class/[roomId]/${what}`, params: { roomId, topic } }); };
-  const bag = () => router.push({ pathname: "/class/[roomId]/bag", params: { roomId } });
+  const go = (what: "bag" | "talk" | "test") => router.push({ pathname: `/class/[roomId]/${what}`, params: { roomId } }), bag = () => go("bag"), tests = topics.length > 1;
 
   return (
     <View style={{ flex: 1 }}>
@@ -72,10 +72,11 @@ function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; lat
             );
           })}
           {!empty && (
-            <View accessible accessibilityLabel={`Test day. ${testLabel ?? "Up ahead"}`} style={{ position: "absolute", left: x(last.x) - 75, top: last.y, width: 150, alignItems: "center" }}>
+            <Pressable accessibilityRole={tests ? "button" : undefined} disabled={!tests} accessibilityLabel={tests ? `Test day${testLabel ? `, ${testLabel.toLowerCase()}` : ""}. Try a practice test.` : `Test day. ${testLabel ?? "Up ahead"}`} onPress={() => { play("pick"); go("test"); }}
+              style={({ pressed }) => ({ position: "absolute", left: x(last.x) - 75, top: last.y, width: 150, alignItems: "center", transform: [{ scale: pressed ? 0.96 : 1 }] })}>
               <Image source={PADS.gate} style={{ width: pad, height: pad, opacity: 0.9 }} contentFit="contain" />
-              <Plate note={testLabel ?? "Up ahead"} style={{ marginTop: 2 }}>Test day</Plate>
-            </View>
+              <Plate note={testLabel ?? (tests ? "Try it out" : "Up ahead")} style={{ marginTop: 2 }}>Test day</Plate>
+            </Pressable>
           )}
           <Animated.View key={nowId ?? "first"} entering={ZoomIn.springify().damping(12)} pointerEvents="none" style={{ position: "absolute", left: x(here.x) - 54, top: here.y - 42 + (pad - 128) * 0.35, width: 108, height: 108 }}>
             <Image source={STANDING} style={{ width: 108, height: 108 }} contentFit="contain" contentPosition="bottom" />
@@ -86,8 +87,9 @@ function Trail({ roomId, facts, late }: { roomId: string; facts: ClassFacts; lat
       <View style={{ alignItems: "center", gap: 18, paddingHorizontal: 14, paddingTop: 6, paddingBottom: safe.bottom + 10 }}>
         <Says tail="none">{late ? LINES.oldCopy : line}</Says>
         {empty ? <Key size="big" slant sound="pick" label="Add a page" note="Then I'll build the trail" onPress={bag} style={{ width: Math.min(340, width * 0.84) }} /> : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14, width: "100%", maxWidth: 440 }}>
-            <Key size="big" slant sound="pick" label={go.label} note={go.note} onPress={() => router.push(placeFor(go.href))} style={{ flex: 1, marginLeft: 10 }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14, width: "100%", maxWidth: 440 * grow }}>
+            <Round icon="talk" label="Ask Studigo" onPress={() => go("talk")} />
+            <Key size="big" slant sound="pick" label={next.label} note={next.note} onPress={() => router.push(placeFor(next.href))} style={{ flex: 1 }} />
             <Round icon="bag" label="My stuff" onPress={bag} />
           </View>
         )}

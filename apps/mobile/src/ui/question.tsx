@@ -5,7 +5,7 @@ import Animated, { FadeInUp } from "react-native-reanimated";
 import { readMathAsk } from "@/lib/math-question";
 import { oneLine, resultHeading, usesChoices, whySteps, SURE_WRONG_LINE, type RunQuestion, type RunResult } from "@/lib/quiz-run";
 import { play } from "~/studigo/him";
-import { Body, Key, Tablet, Title } from "./kit";
+import { Body, Tablet, Title } from "./kit";
 import { MathText, Steps, isMath } from "./math";
 import { C, F, useScreen } from "./theme";
 
@@ -61,18 +61,19 @@ export function Answer({ question, choice, written, locked, correct, onChoice, o
 }
 
 /** What the answer was and why, in a line or two, with the page it came from one tap away. */
-export function Why({ question, result, said, onNext }: { question: RunQuestion; result: RunResult; said: string; onNext: () => void }) {
+export function Why({ question, result, said, heading, line, next }: { question: RunQuestion; result: Pick<RunResult, "isCorrect" | "expectedAnswer" | "explanation" | "feedback" | "citations"> & Partial<RunResult>; said: string; heading?: string; /** Said before the reason. */ line?: string; /** The key. */ next: ReactNode }) {
   const [source, setSource] = useState(false), right = result.isCorrect, choosing = usesChoices(question.kind), worked = whySteps(result.explanation ?? "", right), pages = result.citations ?? [];
   return (
     <Animated.View entering={FadeInUp.duration(220)}>
       <Tablet style={{ gap: 11 }}>
-        <Title color={right ? C.gemLip : C.emberLip}>{resultHeading(right)}</Title>
+        <Title color={right ? C.gemLip : C.emberLip}>{heading ?? resultHeading(right)}</Title>
+        {line && <Body firm>{line}</Body>}
         {!right && !choosing && said ? <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}><Body>You said:</Body><Told text={said} /></View> : null}
         {!right && !worked && !choosing && result.expectedAnswer ? <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}><Body>Answer:</Body><Told text={result.expectedAnswer} /></View> : null}
         {!right && result.confidence === 3 && <Body firm>{SURE_WRONG_LINE}</Body>}
         {worked ? <Steps steps={worked} /> : <Body>{oneLine(result.explanation || result.feedback)}</Body>}
         {source && pages.map((page, i) => <Body key={i} color={C.soft}>{page.documentName}{page.pageNumber ? `, ${page.pageLabel ?? "page"} ${page.pageNumber}` : ""}</Body>)}
-        <Key size="big" slant wide tone={right ? "gem" : "gold"} label="Next" onPress={onNext} style={{ marginTop: 4 }} />
+        {next}
         {pages.length > 0 && (
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: source }} onPress={() => setSource(!source)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
             <Text style={{ fontFamily: F.firm, fontSize: 16, color: C.gemLip }}>{source ? "Hide the page" : "Where it says so"}</Text>

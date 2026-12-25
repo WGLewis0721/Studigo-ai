@@ -4,35 +4,18 @@ import "./closet.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useWear, useWorn } from "@/components/companion/live-studigo";
-import { FIRST, NEXT, shelves, type Choice, type ClosetCounts, type Worn } from "@/lib/closet";
+import { FIRST, NEXT, ON_LINES, PART_NAMES, TABS, firstLine, shelves, type Choice, type ClosetCounts, type Worn } from "@/lib/closet";
 import { playSound } from "@/lib/play-sound";
-import { FINISHES, PALETTES, PATTERNS, itemKey, itemName, paintSkin, type Skin } from "@/lib/skins";
+import { itemKey, itemName, paintSkin, plainRound, type Skin } from "@/lib/skins";
 import { ItemArt } from "./item-art";
 import { PlayLink, Says, SoundKey } from "./kit";
 import { PlayStudigo } from "./studigo";
 
-const TABS = [{ id: "palette", label: "Color" }, { id: "pattern", label: "Pattern" }, { id: "finish", label: "Material" }] as const;
-const NAMES: Record<Choice, (id: string) => string> = {
-  palette: (id) => PALETTES[id as keyof typeof PALETTES].name, pattern: (id) => PATTERNS[id as keyof typeof PATTERNS].name, finish: (id) => FINISHES[id as keyof typeof FINISHES].name
-};
-const ON = ["Ooh. Keep going.", "Now that's fast.", "Very hero.", "My ears approve.", "Bold. I like it.", "The mirror just winked."];
 const SIZE = 120;
 
-let round: Uint8ClampedArray<ArrayBuffer> | null = null;
-/** A plain round in the drawings' marker red, shaded a little, so a skin shows on it the way it does on a thing. */
-function blank(): Uint8ClampedArray<ArrayBuffer> {
-  if (round) return round;
-  round = new Uint8ClampedArray(SIZE * SIZE * 4);
-  for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) {
-    const dx = ((x + 0.5) / SIZE - 0.5) * 2, dy = ((y + 0.5) / SIZE - 0.5) * 2, r = Math.hypot(dx, dy), shade = 1 - 0.3 * r * r;
-    const shine = Math.max(0, 1 - Math.hypot(dx + 0.32, dy + 0.42) / 0.34) ** 2 * 150;
-    round.set([Math.min(255, 211 * shade + shine), 30 * shade + shine, 30 * shade + shine, 255 * Math.min(1, Math.max(0, (0.985 - r) / 0.025))], (y * SIZE + x) * 4);
-  }
-  return round;
-}
 function Swatch({ skin }: { skin: Skin }) {
   const ref = useRef<HTMLCanvasElement>(null), { palette, pattern, finish } = skin;
-  useEffect(() => { ref.current?.getContext("2d")?.putImageData(new ImageData(paintSkin(blank(), SIZE, SIZE, { palette, pattern, finish }), SIZE, SIZE), 0, 0); }, [palette, pattern, finish]);
+  useEffect(() => { ref.current?.getContext("2d")?.putImageData(new ImageData(paintSkin(plainRound(SIZE), SIZE, SIZE, { palette, pattern, finish }), SIZE, SIZE), 0, 0); }, [palette, pattern, finish]);
   return <canvas ref={ref} width={SIZE} height={SIZE} aria-hidden="true" />;
 }
 
@@ -43,7 +26,7 @@ function Swatch({ skin }: { skin: Skin }) {
 export function Closet({ counts, backHref }: { counts: ClosetCounts; backHref: string }) {
   const worn = useWorn(), wear = useWear(), open = shelves(counts);
   const [tab, setTab] = useState<Choice>("palette");
-  const [says, setSays] = useState(!open.goggles ? "Those goggles? Win a gem and they're ours." : worn ? "How do I look? Thought so." : "A hero needs goggles. Just saying.");
+  const [says, setSays] = useState(firstLine(open.goggles, Boolean(worn)));
   const [news, setNews] = useState<"achievement" | null>(null), [seen, setSeen] = useState<Element | null>(null), [aside, setAside] = useState<string | null>(null);
   const last = useRef<Worn>(worn ?? FIRST), kept = useRef<Worn | null>(worn), turn = useRef(0), told = useRef(0), figure = useRef<HTMLDivElement>(null);
   const skin = worn ?? last.current;
@@ -68,7 +51,7 @@ export function Closet({ counts, backHref }: { counts: ClosetCounts; backHref: s
     playSound("pick"); setAside(null);
     const next = { ...skin, [tab]: id } as Worn;
     setNews(worn ? null : "achievement");
-    setSays(`${NAMES[tab](id)}! ${ON[told.current++ % ON.length]}`);
+    setSays(`${PART_NAMES[tab](id)}! ${ON_LINES[told.current++ % ON_LINES.length]}`);
     void put(next);
   }
   function locked(target: Element) { playSound("notYet"); setAside(null); setSeen(target); setSays(NEXT[tab]); }
@@ -105,7 +88,7 @@ export function Closet({ counts, backHref }: { counts: ClosetCounts; backHref: s
         {open.goggles ? (
           <div className="pClosetRow" role="group" aria-label={TABS.find((item) => item.id === tab)!.label}>
             {ids.map((id) => (
-              <button key={id} type="button" className="pClosetPick" aria-pressed={skin[tab] === id} aria-label={NAMES[tab](id)} title={NAMES[tab](id)} onClick={() => choose(id)}>
+              <button key={id} type="button" className="pClosetPick" aria-pressed={skin[tab] === id} aria-label={PART_NAMES[tab](id)} title={PART_NAMES[tab](id)} onClick={() => choose(id)}>
                 <Swatch skin={{ ...skin, [tab]: id } as Skin} />
               </button>
             ))}

@@ -100,15 +100,16 @@ export function Results({ title, right, total, together = false, won, line, chil
   const skip = () => { if (done || skipped) return; setSkipped(true); cheer(); play("won"); };
   useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (reduced) { setSkipped(true); play("won"); } }); AccessibilityInfo.announceForAccessibility(`${title.replace(/[.!?]+$/, "")}. ${together ? "Done together" : ofWords(right, total)}.`); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once
 
-  const plate = Math.min(roomy ? 560 : 430, width * 0.94, height * (wide ? 0.52 : 0.45)), him = Math.max(short ? 120 : 150, Math.min(290, height * 0.22)), art = Math.max(44, Math.min(74, height * 0.062)), bubble = Math.min(roomy ? 230 : 180, width * 0.36);
+  const plate = Math.min(roomy ? 560 : 430, width * (wide ? 0.46 : 0.94), height * (wide ? 0.62 : 0.45)), him = Math.max(short ? 120 : 150, Math.min(290, height * (wide ? 0.27 : 0.22))), art = Math.max(44, Math.min(74, height * 0.062)), bubble = Math.min(roomy ? 230 : 180, width * 0.36);
   const landing = SlideInUp.duration(420).easing(Easing.out(Easing.back(1.3))).reduceMotion(ReduceMotion.System);
   return (
     <Pressable accessible={false} onPress={skip} style={{ flex: 1 }}>
-      <ScrollView scrollEnabled={done} contentContainerStyle={{ flexGrow: 1, alignItems: "center", justifyContent: "center", paddingTop: safe.top + 8, paddingBottom: safe.bottom + 14, paddingHorizontal: 12, gap: short ? 10 : 16 }}>
+      <ScrollView scrollEnabled={done} contentContainerStyle={{ flexGrow: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", paddingTop: safe.top + 8, paddingBottom: safe.bottom + 14, paddingHorizontal: 12, gap: wide ? 40 : short ? 10 : 16 }}>
+        <View style={{ alignItems: "center" }}>
         <View style={{ alignItems: "center", height: him, marginBottom: -plate * 0.12 }}>
           <View style={{ position: "absolute", left: "50%", top: him / 2 }}>{came("score") && <Rays size={Math.max(width, height) * 0.95} bright={gem} />}</View>
           <Studigo pose="celebrate" width={him * 1.7} height={him * 1.18} framing="cheer" news={news} style={{ marginTop: -him * 0.18 }} />
-          {came("score") && <Animated.View entering={still && ZoomIn.springify().damping(12)} style={{ position: "absolute", left: Math.min(him * 1.19, him * 0.85 + width / 2 - 24 - bubble), top: him * 0.06, width: bubble }}><Says tail="none" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>{words ?? line}</Says></Animated.View>}
+          {came("score") && <Animated.View entering={still && ZoomIn.springify().damping(12)} style={{ position: "absolute", left: Math.min(him * 1.19, him * 0.85 + (wide ? width * 0.24 : width / 2) - 24 - bubble), top: him * 0.06, width: bubble }}><Says tail="none" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>{words ?? line}</Says></Animated.View>}
         </View>
 
         <View style={{ width: plate, alignItems: "center" }}>
@@ -140,8 +141,10 @@ export function Results({ title, right, total, together = false, won, line, chil
             )}
           </View>
         </View>
+        </View>
 
-        <View accessibilityLabel="What you won" style={{ width: Math.min(plate * 1.16, width - 24), minHeight: won ? 0 : art * 2 + 52, flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        <View style={{ alignItems: "center", gap: short ? 10 : 16 }}>
+        <View accessibilityLabel="What you won" style={{ width: Math.min(plate * (wide ? 0.95 : 1.16), width - 24), minHeight: won ? 0 : art * 2 + 52, flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           {won?.map((block, i) => {
             const shown = came("block", i), { name, note } = blockWords(block), tile = TILES[block.kind] ?? PLAIN, alone = won.length % 2 === 1 && i === won.length - 1;
             return (
@@ -166,6 +169,7 @@ export function Results({ title, right, total, together = false, won, line, chil
           {done && <Animated.View entering={still && FadeInDown.duration(240)} style={{ alignSelf: "stretch", alignItems: "center", gap: 14 }}>
             {children}
           </Animated.View>}
+        </View>
         </View>
       </ScrollView>
     </Pressable>

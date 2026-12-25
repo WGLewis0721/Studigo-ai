@@ -2,16 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { familyPlan, type FamilyPlan, type FamilyStepKind } from "@/lib/family-plan";
-import type { Topic } from "@/lib/rooms";
+import type { PlanRoom } from "@/lib/grown-ups-store";
 import { SavePack } from "@/components/pack/SavePack";
-import { CHOICES_KEY, DEFAULT_CHOICES, MINUTE_CHOICES, parseChoices, toggleDay, type PlanChoices } from "./plan-choices";
+import { CHOICES_KEY, DAY_NAMES, DEFAULT_CHOICES, KIND_WORDS, MINUTE_CHOICES, parseChoices, planFor, testDay, toggleDay, type PlanChoices } from "./plan-choices";
 
-export type PlanRoom = { id: string; title: string; testDate: string | null; topics: Topic[] | null };
-
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const KIND_WORDS: Record<FamilyStepKind, string> = { remember: "Remember", learn: "Lesson", alone: "Try alone" };
 
 /** Choices are remembered on this device only. Storage can be blocked, so the defaults still work. */
 function readChoices(): PlanChoices {
@@ -28,19 +22,6 @@ function writeChoices(choices: PlanChoices) {
   } catch {
     // Not remembered on this device; the next visit starts from the defaults.
   }
-}
-
-function planFor(room: PlanRoom | undefined, choices: PlanChoices, now: number, zone: number): FamilyPlan | null {
-  if (!room?.topics) return null;
-  try {
-    return familyPlan({ topics: room.topics, testDate: room.testDate, days: choices.days, minutes: choices.minutes, now, zone });
-  } catch {
-    return null;
-  }
-}
-
-function testDay(date: string) {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export function PlanView({ rooms, now }: { rooms: PlanRoom[]; now: number }) {
@@ -80,16 +61,16 @@ export function PlanView({ rooms, now }: { rooms: PlanRoom[]; now: number }) {
       <fieldset className="guFieldset">
         <legend>Study on</legend>
         <div className="guDays">
-          {DAY_SHORT.map((short, day) => (
+          {DAY_NAMES.map((name, day) => (
             <button
-              key={short}
+              key={name}
               type="button"
               className="guToggle"
               aria-pressed={choices.days.includes(day)}
-              aria-label={DAY_NAMES[day]}
+              aria-label={name}
               onClick={() => change({ ...choices, days: toggleDay(choices.days, day) })}
             >
-              {short}
+              {name.slice(0, 3)}
             </button>
           ))}
         </div>
