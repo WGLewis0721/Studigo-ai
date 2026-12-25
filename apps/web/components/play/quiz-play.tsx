@@ -10,18 +10,24 @@ import { MathText } from "@/components/room/math-text";
 import { readMathAsk } from "@/lib/math-question";
 import { playSound } from "@/lib/play-sound";
 import { spokenQuestion } from "@/lib/practice-assessment";
+import type { Block } from "@/lib/results";
 import {
-  SURE_WRONG_LINE, bandMarks, choiceForKey, endLines, isAnswered, ofWords, resultHeading, summarize, usesChoices, whyLines,
+  SURE_WRONG_LINE, choiceForKey, countWord, endLines, isAnswered, resultHeading, summarize, usesChoices, whyLines,
   type QuizRun, type RunQuestion
 } from "@/lib/quiz-run";
-import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { Results, spokenResult } from "./results";
 import { PlayStudigo } from "./studigo";
 
 const BLANK = "____";
 
 /** The whole screen: one question, one key that matters, and the way out. */
-export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
+export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
   run: QuizRun;
+  /** What the round was about. */
+  title: string;
+  /** What the saved answers say it won. Undefined until that is known. */
+  won: Block[] | undefined;
   leaveHref: string;
   onLeave?: () => void;
   onDone: () => void;
@@ -31,7 +37,6 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
   const [showSource, setShowSource] = useState(false);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
-  const endRef = useRef<HTMLHeadingElement>(null);
 
   const question = run.question;
   const finished = run.phase === "finished";
@@ -61,7 +66,6 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
 
   useEffect(() => {
     if (run.phase === "result") { resultRef.current?.focus(); playSound(correct ? "right" : "notYet"); }
-    if (run.phase === "finished") { endRef.current?.focus(); playSound("won"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each phase
   }, [run.phase]);
 
@@ -116,7 +120,7 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
           <Link className="pRound" href={leaveHref} aria-label="Leave" title="Leave" onClick={leave}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
-          {run.total > 0 && !finished ? <Band marks={bandMarks(run.answers, run.total)} now={run.index} /> : <span />}
+          {run.total > 0 && !finished ? <HowFar now={run.index} total={run.total} /> : <span />}
           <SoundKey />
         </header>
 
@@ -138,18 +142,11 @@ export function QuizPlay({ run, leaveHref, onLeave, onDone }: {
           )}
 
           {finished && (
-            <section className="pQuizEnd" aria-labelledby="pqEndTitle">
-              <h2 id="pqEndTitle" className="pQuizScore" ref={endRef} tabIndex={-1}>{ofWords(summary.right, summary.total)}</h2>
-              <div className="pQuizEndBand">
-                <Band marks={bandMarks(run.answers, run.total)} now={run.total} />
-              </div>
-              <PlayStudigo pose="celebrate" size={180} news="setDone" />
-              <Says tail={false}>{endLines(summary).join(" ")}</Says>
-              <div className="pQuizEndKeys">
-                <PlayKey tone="ember" size="big" slant wide onClick={onDone}>Keep going</PlayKey>
-                <PlayKey tone="stone" size="small" onClick={run.again}>Another five</PlayKey>
-              </div>
-            </section>
+            <Results title={title} heading={spokenResult(title, summary.right, summary.total)} score={summary.right > 0 ? { right: summary.right, total: summary.total } : `Tried all ${countWord(summary.total)}`}
+              won={won} line={endLines(summary)[0]!}>
+              <PlayKey tone="ember" size="big" slant wide onClick={onDone}>Keep going</PlayKey>
+              <PlayKey tone="stone" size="small" onClick={run.again}>Another five</PlayKey>
+            </Results>
           )}
 
           {question && !finished && run.phase !== "building" && run.phase !== "failed" && (

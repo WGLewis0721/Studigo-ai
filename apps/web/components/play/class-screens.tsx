@@ -4,12 +4,15 @@ import "./home.css";
 import "./first-class.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { bagLine } from "@/lib/play-first";
 import { playSound } from "@/lib/play-sound";
 import type { StudyDocument, Topic } from "@/lib/rooms";
 import { useBag } from "@/lib/use-bag";
 import { Bag } from "./bag";
 import type { PlayClass } from "@/lib/play-class";
+import { summarize, type QuizRun } from "@/lib/quiz-run";
+import { nextPrize, wonBy, type Proof, type Block } from "@/lib/results";
 import type { IslandName } from "@/lib/play-world";
 import { useLesson } from "@/lib/use-lesson";
 import { useQuizRun } from "@/lib/use-quiz-run";
@@ -35,15 +38,40 @@ export function ClassMapScreen({ roomId, title, island, play, testLabel }: { roo
   );
 }
 
-export function QuizScreen({ roomId, topicIds }: { roomId: string; topicIds: string[] }) {
-  const router = useRouter(), map = `/app/rooms/${roomId}`;
-  const run = useQuizRun({ roomId, topicIds, companion: NO_WINDOW });
-  return <QuizPlay run={run} leaveHref={map} onDone={() => { router.push(map); router.refresh(); }} />;
+/** How long the results wait to hear what the round proved. After that they show what the child saw for themselves. */
+const PROOF_MS = 2600;
+
+/** Asks for the saved evidence again as the last answer goes in, and compares it with what there was before the round. */
+function useWon(run: QuizRun, proof: Proof | null, topicIds: string[], refresh: () => void): Block[] | undefined {
+  const [won, setWon] = useState<Block[]>(), before = useRef(proof), asked = useRef<number | null>(null), latest = useRef(proof);
+  const { phase, answers } = run, last = run.index + 1 >= run.total;
+  useEffect(() => { latest.current = proof; });
+  useEffect(() => {
+    if (phase === "building") { before.current = latest.current; asked.current = null; setWon(undefined); }
+    if (phase === "result" && last && before.current) { asked.current = latest.current?.at ?? null; refresh(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each phase, not for each new `refresh`
+  }, [phase, last]);
+  useEffect(() => {
+    if (phase !== "finished" || won) return;
+    const { beaten } = summarize(answers), settle = (after: Proof | null) => setWon(wonBy(before.current, after, topicIds, beaten));
+    if (!before.current || (proof && proof.at !== asked.current)) { settle(proof); return; }
+    const timer = window.setTimeout(() => settle(null), PROOF_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase, proof, won, answers, topicIds]);
+  return won;
 }
 
-export function LessonScreen({ roomId, topic }: { roomId: string; topic: Topic }) {
+export function QuizScreen({ roomId, topicIds, title, proof }: { roomId: string; topicIds: string[]; title: string; proof: Proof | null }) {
   const router = useRouter(), map = `/app/rooms/${roomId}`;
-  return <LessonPlay lesson={useLesson(roomId, topic)} leaveHref={map} bagHref={`${map}?mode=materials`} onQuiz={() => router.push(`${map}?mode=quiz&topic=${topic.id}`)} />;
+  const run = useQuizRun({ roomId, topicIds, companion: NO_WINDOW });
+  const won = useWon(run, proof, topicIds, () => router.refresh());
+  return <QuizPlay run={run} title={title} won={won} leaveHref={map} onDone={() => { router.push(map); router.refresh(); }} />;
+}
+
+export function LessonScreen({ roomId, topic, proof }: { roomId: string; topic: Topic; proof: Proof | null }) {
+  const router = useRouter(), map = `/app/rooms/${roomId}`;
+  const next = useMemo(() => proof && nextPrize(proof, [topic.id]), [proof, topic.id]);
+  return <LessonPlay lesson={useLesson(roomId, topic)} proof={proof?.topics.find((item) => item.id === topic.id)} next={next} leaveHref={map} bagHref={`${map}?mode=materials`} onQuiz={() => router.push(`${map}?mode=quiz&topic=${topic.id}`)} />;
 }
 
 /** The class's files. Adding one uploads and reads it; once it is read, the way back to the island is the big key. */

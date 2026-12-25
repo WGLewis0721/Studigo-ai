@@ -3,6 +3,7 @@ import { loadStudyEvidence } from "@/lib/study-evidence";
 import { requireUser } from "@/lib/auth";
 import { buildHomeNext, daysUntil } from "@/lib/home-next";
 import { playClass, quizTopics } from "@/lib/play-class";
+import { proofOf } from "@/lib/results";
 import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
@@ -46,9 +47,10 @@ export default async function RoomPage({
   ]);
 
   const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
-  if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
+  const proof = play ? proofOf(topics, Date.now()) : null;
+  if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} title={topics.find((item) => item.id === topic)?.title ?? room.title} proof={proof} />;
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
-  if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} />;
+  if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} proof={proof} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
   if (play && (!mode || mode === "quiz")) {
     const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);

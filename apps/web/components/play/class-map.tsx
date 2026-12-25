@@ -48,6 +48,7 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
   const known = at >= 0;
   const here = known ? at : 0;
   const hereY = spots[here].y;
+  const newest = topics.map((topic) => Boolean(topic.gem) && !arrived.has(topic.id)).lastIndexOf(true), wonY = newest < 0 ? null : spots[newest].y;
   const last = spots[spots.length - 1];
   const empty = topics.length === 0;
   const picked = topics.find((topic) => topic.id === pickedId);
@@ -62,8 +63,10 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
     const box = scroller.current;
     if (!box) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollTo({ top: Math.max(0, hereY + 66 - box.clientHeight / 2), behavior: reduced ? "auto" : "smooth" });
-  }, [hereY]);
+    // a gem that has just been won lands where they can see it, with him still in the picture
+    box.scrollTo({ top: Math.max(0, (wonY === null ? hereY : (wonY + hereY) / 2) + 66 - box.clientHeight / 2), behavior: reduced ? "auto" : "smooth" });
+  }, [hereY, wonY]);
+  useEffect(() => { if (wonY !== null) playSound("pop", 2); }, [wonY]);
 
   useEffect(() => {
     const dialog = sheet.current;

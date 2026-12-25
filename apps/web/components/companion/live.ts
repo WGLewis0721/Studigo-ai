@@ -1,6 +1,6 @@
 import {
   Character, CharacterView, VoicePlayer, bodyImages, readAloud, webSpeaker,
-  type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
+  type AchievementEvent, type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
 import { pageAudio } from "@/lib/play-sound";
 import { Pace } from "./pace";
@@ -17,7 +17,9 @@ const SHOTS = {
   band: { at: [0, 1.25, 0.25], yaw: 0.12, pitch: 0.03, distance: 3.45, fov: 20 },
   stage: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 },
   // standing behind a panel that hides his feet: all of him with room to spare, and closer when there is little
-  behind: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 }
+  behind: { at: [-0.05, 0.92, 0.1], yaw: 0, pitch: 0.06, distance: 6.6, fov: 20 },
+  // the same, with the air above him that a jump for joy needs
+  cheer: { at: [-0.05, 1.12, 0.1], yaw: 0, pitch: 0.06, distance: 7.75, fov: 20 }
 } satisfies Record<string, Shot>;
 export type Framing = keyof typeof SHOTS;
 /** The card's picture grows downward when there is no hint under it. His face stays where it was and more of him shows. */
@@ -61,7 +63,7 @@ export type LiveOptions = {
 };
 
 export type Live = {
-  event(event: LearningEvent): void;
+  event(event: LearningEvent | AchievementEvent): void;
   /** A tap at a point on the screen. False when it landed beside him. */
   poke(x: number, y: number): boolean;
   /** A tap without a point: the keyboard. */
@@ -87,7 +89,7 @@ export type Live = {
   stop(): void;
 };
 
-const PLACEMENT: Record<Framing, Placement> = { card: "window", small: "window", band: "question", stage: "stage", behind: "stage" };
+const PLACEMENT: Record<Framing, Placement> = { card: "window", small: "window", band: "question", stage: "stage", behind: "stage", cheer: "stage" };
 const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
 /** Set only where there is no graphics card at all: the checks on GitHub. */
 const PATIENT = process.env.NEXT_PUBLIC_STUDIGO_COMPANION_PATIENT === "1";

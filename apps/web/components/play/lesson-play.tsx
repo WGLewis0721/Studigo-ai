@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { RichText } from "@/components/room/rich-text";
 import { guideLine, lessonPage, pageText, type PageBlock, type QuestionBeat } from "@/lib/lesson-run";
 import type { Lesson } from "@/lib/use-lesson";
-import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
 import { ListenKey } from "./quiz-play";
+import type { NextPrize, TopicProof } from "@/lib/results";
+import { Results } from "./results";
 import { PlayStudigo } from "./studigo";
 
 function PageText({ blocks }: { blocks: PageBlock[] }) {
@@ -22,7 +24,15 @@ function PageText({ blocks }: { blocks: PageBlock[] }) {
 }
 
 /** A lesson in the quiz's own clothes: his page on the tablet, then one question at a time. It is never graded. */
-export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Lesson; leaveHref: string; bagHref: string; onQuiz: () => void }) {
+export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHref, onQuiz }: {
+  lesson: Lesson;
+  /** What the saved answers said about this topic when the lesson opened. A lesson is help, so it never changes this. */
+  proof?: TopicProof | null;
+  next?: NextPrize | null;
+  leaveHref: string;
+  bagHref: string;
+  onQuiz: () => void;
+}) {
   const [slow, setSlow] = useState(false);
   const [showPage, setShowPage] = useState(false);
   const headRef = useRef<HTMLHeadingElement>(null), scrollRef = useRef<HTMLDivElement>(null);
@@ -51,7 +61,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           <Link className="pRound" href={leaveHref} aria-label="Back to the map" title="Back to the map">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </Link>
-          {asking ? <Band marks={lesson.marks} now={lesson.now} /> : phase === "reading" ? <p className="pLessonName">{topic.title}</p> : <span />}
+          {asking ? <HowFar now={lesson.now} total={lesson.total} /> : phase === "reading" ? <p className="pLessonName">{topic.title}</p> : <span />}
           <SoundKey />
         </header>
 
@@ -148,15 +158,11 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           )}
 
           {phase === "done" && (
-            <section className="pQuizEnd" aria-labelledby="plEnd">
-              <h2 id="plEnd" className="pQuizScore pLessonEnd" ref={headRef} tabIndex={-1}>{topic.title}</h2>
-              <PlayStudigo pose="celebrate" size={180} news="missionComplete" />
-              <Says tail={false}>That was us together. Now win it without me. That&apos;s how you get the gem.</Says>
-              <div className="pQuizEndKeys">
-                <PlayKey tone="ember" size="big" slant wide onClick={onQuiz}>Win the gem</PlayKey>
-                <PlayKey tone="stone" size="small" disabled={lesson.busy} onClick={lesson.again}>Show me again</PlayKey>
-              </div>
-            </section>
+            <Results title={topic.title} heading={`${topic.title.replace(/[.!?]+$/, "")}. You did this one together.`} score="Done together"
+              won={next ? [{ kind: "next", ...next }] : []} line={proof?.has ? "Old friends, you and this one." : "Now win it without me. That's how you get the gem."}>
+              <PlayKey tone="ember" size="big" slant wide onClick={onQuiz}>{proof?.has ? "Try it myself" : "Win the gem"}</PlayKey>
+              <PlayKey tone="stone" size="small" disabled={lesson.busy} onClick={lesson.again}>Show me again</PlayKey>
+            </Results>
           )}
         </div>
       </div>

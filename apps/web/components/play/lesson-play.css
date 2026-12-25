@@ -43,8 +43,6 @@
 .pLesson[data-page] .pQuizNext { position: sticky; bottom: -12px; margin: 0 -22px; padding: 10px 22px 0; background: var(--cream); }
 .pLessonFile { display: inline-flex; align-items: center; min-height: 44px; color: var(--plum-ink); font: 700 1rem/1.2 var(--sans); }
 
-.pLessonEnd { max-width: 12ch; font-size: clamp(2rem, 9vw, 3.2rem); text-wrap: balance; }
-
 @media (max-height: 740px) {
   .pLessonKeys { padding-top: 10px; }
   .pLessonGo[data-size="big"] { min-height: 60px; font-size: 1.5rem; }

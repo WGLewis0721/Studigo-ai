@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SURE_WRONG_LINE, attemptBody, bandMarks, buildBody, choiceForKey, countWord, endLines, isAnswered, ofWords,
+  SURE_WRONG_LINE, attemptBody, buildBody, choiceForKey, countWord, endLines, isAnswered, ofWords,
   oneLine, whyLines, plainFailure, resultHeading, summarize, usesChoices, type RunAnswer
 } from "./quiz-run";
 
 const answer = (isCorrect: boolean, confidence: number | null, comeback = false): RunAnswer => ({ score: isCorrect ? 100 : 0, confidence, isCorrect, comeback });
-
-test("the band shows a done, missed or waiting tooth for each question", () => {
-  assert.deepEqual(bandMarks([answer(true, 3), answer(false, 1)], 5), ["done", "missed", "left", "left", "left"]);
-  assert.deepEqual(bandMarks([], 3), ["left", "left", "left"]);
-});
 
 test("the end says the count in words and never as a percentage", () => {
   assert.equal(ofWords(4, 5), "Four of five");

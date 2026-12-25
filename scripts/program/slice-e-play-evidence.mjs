@@ -46,6 +46,9 @@ await studentRun({
     }
   }
 
+  /** What the results screen says was won, block by block. */
+  const blocks = () => page.locator('.pResBlock').evaluateAll((nodes) => nodes.map((node) => ({ kind: node.dataset.kind, value: node.querySelector('.pResArt').innerText.trim(), name: node.querySelector('b:not(.pResArt b)').innerText, note: node.querySelector('small').innerText })));
+
   // --- The first minute ---------------------------------------------------------------------------
   await logIn(afterUrl);
   await page.waitForURL(/\/app\/new/, { timeout: 60_000 });
@@ -103,8 +106,8 @@ await studentRun({
   await look('lesson-read', { main: '.pLessonGo', fixed: true });
   await page.locator('.pLessonGo').click();
   for (let index = 0; index < 12; index += 1) {
-    await page.locator('.pQuizPrompt, .pLessonEnd').first().waitFor({ timeout: 60_000 });
-    if (await page.locator('.pLessonEnd').count()) break;
+    await page.locator('.pQuizPrompt, .pResult').first().waitFor({ timeout: 60_000 });
+    if (await page.locator('.pResult').count()) break;
     const asked = { prompt: await page.locator('.pQuizPrompt').innerText(), choices: await page.locator('.pQuizText').allInnerTexts() };
     if (index === 0) {
       await look('lesson-question', { main: '.pQuizChoice', fixed: true });
@@ -125,15 +128,17 @@ await studentRun({
     report.lesson.questions.push(asked);
     if (index < 2) await look(index ? 'lesson-answered' : 'lesson-shown', { main: '.pQuizNext .pKey', fixed: true });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await page.waitForFunction((was) => document.querySelector('.pLessonEnd') || (document.querySelector('.pQuizPrompt') && !document.querySelector('.pQuizVerdictTitle') && document.querySelector('.pQuizPrompt').innerText !== was), asked.prompt, { timeout: 60_000 });
+    await page.waitForFunction((was) => document.querySelector('.pResult') || (document.querySelector('.pQuizPrompt') && !document.querySelector('.pQuizVerdictTitle') && document.querySelector('.pQuizPrompt').innerText !== was), asked.prompt, { timeout: 60_000 });
   }
   check('Every question in the lesson has exactly one right answer', () => {
     assert.ok(report.lesson.questions.length > 0);
     assert.ok(report.lesson.questions.every((item) => item.right === 1), JSON.stringify(report.lesson.questions));
   });
   check('No lesson question is built from a heading on the page', () => assert.ok(report.lesson.questions.every((item) => !/^(topic \d|study guide)/i.test(item.prompt)), JSON.stringify(report.lesson.questions)));
-  await page.getByRole('button', { name: 'Win the gem' }).waitFor();
-  await look('lesson-done', { main: '.pQuizEndKeys .pKey', fixed: true });
+  await page.locator('.pResult[data-done]').waitFor();
+  report.lesson.end = await blocks();
+  check('A lesson ends on what is still to be won, and claims nothing', () => assert.deepEqual(report.lesson.end.map((block) => block.kind), ['next']));
+  await look('lesson-done', { main: '.pResKeys .pKey', fixed: true });
   const helped = await attempts(room);
   check('A lesson is never counted as an answer the child gave alone', () => assert.equal(helped.length, 0));
   await page.getByRole('link', { name: 'Back to the map' }).click();
@@ -171,11 +176,19 @@ await studentRun({
     if (index < 2) await look(right ? 'got-it' : 'not-yet', { main: '.pQuizNext .pKey', fixed: true });
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
-  await page.locator('.pQuizScore').waitFor();
-  report.end = await page.locator('.pQuizEnd').innerText();
+  await page.locator('.pResult[data-done]').waitFor({ timeout: 30_000 });
+  report.end = await page.locator('.pResult').innerText();
+  report.results = await blocks();
   check('The end says it in words, not a percentage', () => { assert.match(report.end, / of /i); assert.doesNotMatch(report.end, /%/); });
-  await look('set-done', { main: '.pQuizEndKeys .pKey', fixed: true });
+  await look('set-done', { main: '.pResKeys .pKey', fixed: true });
   const answered = await attempts(room);
+  check('The results show the gem this round won, and count only answers the child got alone', () => {
+    const at = (kind) => report.results.filter((block) => block.kind === kind), right = answered.filter((item) => item.is_correct).length;
+    assert.deepEqual(at('gem').map((block) => block.note), [EQUATIONS], JSON.stringify(report.results));
+    assert.ok(Number(at('alone')[0]?.value) >= 1 && Number(at('alone')[0].value) <= right, JSON.stringify(report.results));
+    assert.equal(at('next').length, 1);
+    assert.ok(report.results.length <= 4);
+  });
   report.attempts = answered.map(({ is_correct, confidence }) => ({ is_correct, confidence }));
   check('Every answer is saved as the same kind of evidence, with how sure they were', () => {
     assert.equal(answered.length, questions.length);

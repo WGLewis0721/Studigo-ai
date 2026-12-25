@@ -6,14 +6,13 @@ import { formativeReflection } from "./learning-mission-stages";
 import { playSound } from "./play-sound";
 import type { Topic } from "./rooms";
 
-export type LessonMark = "done" | "missed" | "left";
 export type Lesson = {
   phase: "opening" | "failed" | "thin" | "reading" | "asking" | "answered" | "done";
   topic: Topic;
   step: LessonStep | null;
   /** Counted over the questions only. */
-  marks: LessonMark[];
   now: number;
+  total: number;
   source: LessonSnapshot["source"];
   documentId: string | null;
   picked: number[];
@@ -44,7 +43,6 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
   const [picked, setPicked] = useState<number[]>([]);
   const [crossed, setCrossed] = useState<number | null>(null);
   const [outcome, setOutcome] = useState<"right" | "wrong" | "shown" | null>(null);
-  const [results, setResults] = useState<Record<number, LessonMark>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Lesson["failure"]>(null);
   const [told, setTold] = useState<Lesson["told"]>(null);
@@ -109,7 +107,6 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
   }
 
   const open = (fresh: boolean) => run(async () => {
-    setResults({});
     const response = await fetch(`/api/learn/mission?roomId=${encodeURIComponent(roomId)}`, { cache: "no-store" }).catch(() => null);
     const saved = await response?.json().catch(() => null) as LessonSnapshot | null;
     if (!response?.ok || !saved) throw new LessonError(response?.status ?? null);
@@ -125,7 +122,7 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
       snap = await send({ action: "advance", reflection: snap.mission.phase === "try" ? "review" : null }, snap.mission);
     }
     show(snap);
-    playSound(snap.mission?.phase === "done" ? "won" : "next");
+    playSound("next");
   });
 
   useEffect(() => {
@@ -135,7 +132,6 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
 
   function settle(result: "right" | "wrong" | "shown") {
     setOutcome(result);
-    setResults((all) => ({ ...all, [now]: result === "right" ? "done" : "missed" }));
     playSound(result === "right" ? "right" : "notYet");
   }
 
@@ -165,7 +161,7 @@ export function useLesson(roomId: string, topic: Topic): Lesson {
   return {
     phase: !snapshot ? failure ? "failed" : "opening" : failure ? "failed" : mission?.phase === "done" ? "done" : !step ? "thin" : beat?.kind === "read" ? "reading" : outcome ? "answered" : "asking",
     topic, step, now, source, documentId: mission?.document_id ?? null, picked, crossed, busy, failure, told,
-    marks: asked.map((_, index) => results[index] ?? (index < now || mission?.phase === "done" ? "done" : "left")),
+    total: asked.length,
     shown: outcome === "shown", hit: outcome === "right",
     pick(index) {
       if (outcome || !beat || beat.kind === "read" || index === crossed) return;

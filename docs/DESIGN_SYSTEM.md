@@ -304,13 +304,13 @@ Everything a child sees follows this section when the flag is on. The rest of th
 
 **World.** Studigo lives on a floating island at dusk. His island is Home. Every class is an island of its own. Every topic is a stone pad on that island's trail. Questions happen through the portal, with no app around them. A child is always somewhere, never on a page.
 
-**Signature.** The zigzag band of terracotta, cream and plum along every cliff edge. It is the hem of every reading surface and the progress strip in play. The flame swirl marks his places. Nothing else is decorated.
+**Layout.** William: "Just use spacing, essential text, quadrants, and alignment to show the viewer what's important." So: no divider strips, zigzags or rules between things. One thing is biggest. Several facts become equal blocks on a two-by-two grid with shared edges. Every word has to earn its place. Progress is said, "2 of 5", not drawn. The zigzag stays only where it is part of a painted thing, such as a cliff or an item's pattern.
 
 **Color.** Night `#1f1147`, dusk `#4a2c80`, plum `#34195c`, cream `#fff6e3`, stone `#eccfa0`, ember `#ff8b3a`, gold `#ffc83d`, gem `#19cdb6`, clay `#c8512a`. Ember is the one thing to do now. Gem is done. Gold is "not yet", never red. Tokens are on `.play` in `components/play/play.css`.
 
 **Type.** The same two families. Bricolage Grotesque at 800 for anything Studigo says and every key. Figtree for reading. Nothing under 15 px for a child, and no labels in small capitals.
 
-**Surfaces.** `pTablet` (cream, plum outline, banded hem) for reading. `pName` (plum plate) for names. Text never sits on bare art.
+**Surfaces.** `pTablet` (cream, plum outline) for reading. `pName` (plum plate) for names. Text never sits on bare art.
 
 **Keys.** One button, `PlayKey`: thick, with a lip that sinks. One slanted key on a screen, for the one thing to do now. Everything else is quiet.
 
@@ -319,6 +319,8 @@ Everything a child sees follows this section when the flag is on. The rest of th
 **Motion.** Big moments move: arriving, winning, landing. A pop or a bounce, under half a second. Nothing loops beside text a child is reading. All of it stops for reduced motion.
 
 **Sound.** Made in the browser from one five-note scale (`lib/play-sound.ts`). Quiet, one tap to mute, remembered on the device. A miss gets two soft notes, never a buzzer.
+
+**Results.** Every quiz and lesson ends on one screen (`components/play/results.tsx`). The plate lands, the banner drops, the right answers are counted up, and then up to four blocks arrive one at a time: what they have got right by themselves, what they won, what comes next. A new gem comes last, is gold, and is the only loud one. Each part has its own sound. One tap shows everything at once, and so does reduced motion. What was won is worked out in `lib/results.ts` by comparing the saved evidence before and after the round, so the screen can never claim more than was proved. If the server does not answer in time it shows the score and claims nothing. No invented points, no percentage, nothing about speed.
 
 **Items are skeletons plus skins.** William: "make as many skeletons and skins as you can... That way the items can have exponentially more permutations without needing redraws of items." Each item is drawn once in three marker colors (red main, green trim, blue details). `lib/skins.ts` repaints it with a palette, a pattern and a finish. A new look is a line of data. Never draw the same item twice in another color. 32 skeletons, 20 palettes, 14 patterns and 7 finishes make 62,720 items today. On screen now: the gems on the class map. Things Studigo wears are solid 3D objects on his body, never pictures laid over him, so they arrive with the 3D character.
 

@@ -41,7 +41,6 @@ export type RunAnswer = { score: number; confidence: number | null; isCorrect: b
 
 export type RunPhase = "building" | "answering" | "checking" | "result" | "finished" | "failed";
 
-export type Mark = "done" | "missed" | "left";
 
 export type QuizRun = {
   phase: RunPhase;
@@ -83,14 +82,6 @@ export function usesChoices(kind: RunKind): boolean {
 /** Whether there is something to send: a choice picked, or text typed. */
 export function isAnswered(question: Pick<RunQuestion, "kind">, choice: number | null, written: string): boolean {
   return usesChoices(question.kind) ? choice !== null : written.trim().length > 0;
-}
-
-export function bandMarks(answers: ReadonlyArray<Pick<RunAnswer, "isCorrect">>, total: number): Mark[] {
-  return Array.from({ length: total }, (_, index) => {
-    const answer = answers[index];
-    if (!answer) return "left";
-    return answer.isCorrect ? "done" : "missed";
-  });
 }
 
 export type Summary = { right: number; total: number; beaten: number; sureWrong: number; lucky: number };

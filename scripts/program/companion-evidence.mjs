@@ -198,7 +198,7 @@ await studentRun({
     if (index < 2) await inGame(right ? 'got-it' : 'not-yet');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
-  await page.locator('.pQuizScore').waitFor();
+  await page.locator('.pResult[data-done]').waitFor({ timeout: 30_000 });
   await inGame('done');
   check('Game: he has something to say about their answers, and never the same thing twice in a row', () => {
     assert.ok(report.game.said.length >= 2, JSON.stringify(report.game.said));

@@ -16,7 +16,8 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Gem skeletons | Eight gem cuts painted only in red, green and blue | 268 credits | `apps/web/public/play/bases/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Wearable skeletons | Eight things to wear, same three marker colors | 268 credits | `apps/web/public/play/bases/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Island skeletons | Eight things for an island, same three marker colors | 268 credits | `apps/web/public/play/bases/` |
+| 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Results plate | An ornate gold nameplate with teal gems and a blank plum center | 268 credits | `apps/web/public/play/results/plate.webp` |
 
 ## Running total
 
-4,184 ElevenLabs credits.
+4,452 ElevenLabs credits.

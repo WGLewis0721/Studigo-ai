@@ -1,7 +1,7 @@
 "use client";
 
 import "./companion.css";
-import type { LearningEvent } from "@studigo/character";
+import type { AchievementEvent, LearningEvent } from "@studigo/character";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { MIRRORED, STAGE_POSES, dirPose, type GazePose, type StagePose } from "@/lib/companion-logic";
 import { onSoundChange, soundOn } from "@/lib/play-sound";
@@ -26,9 +26,11 @@ export type StageHandle = {
   /** One leap from where he stands to a box on the page (viewport pixels). Resolves when he has landed. */
   leapTo(target: { left: number; top: number; width: number; height: number }): Promise<void>;
   /** Something the app has just saved about their learning. Only the live character reacts. */
-  tell(event: LearningEvent): void;
+  tell(event: LearningEvent | AchievementEvent): void;
   /** What is going on. While they work he keeps to breathing, blinking and looking. */
   mind(now: { thinking: boolean; working: boolean }): void;
+  /** Something on the page worth a look, in viewport pixels. */
+  look(at: { x: number; y: number }): void;
 };
 
 const SPARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"/></svg>';
@@ -48,8 +50,8 @@ export const StudigoStage = forwardRef<StageHandle, {
   /** The 3D character, behind STUDIGO_COMPANION_3D. In the game he is always live when that is on. */
   live?: boolean;
   className?: string;
-  /** He stands behind a panel that covers his feet, so on a small screen he can come closer. */
-  behind?: boolean;
+  /** He stands behind a panel that covers his feet, so on a small screen he can come closer. "cheer" leaves him room to jump. */
+  behind?: boolean | "cheer";
   /** Seen and never touched. The page hides him from screen readers as well. */
   forShow?: boolean;
   /** Where his words go when the page has its own bubble for him. Null when he is done. He stays silent there until the first tap, so a greeting is never said over the page's own line. */
@@ -79,7 +81,7 @@ export const StudigoStage = forwardRef<StageHandle, {
     const later = (fn: () => void, ms: number) => { const id = window.setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); };
 
     let he: Live | null = null, wantsLive = live && canSummon(), welcome = false;
-    let news: { event: LearningEvent; at: number } | null = null, mood = { thinking: false, working: false }, heard = -1, hush = 0;
+    let news: { event: LearningEvent | AchievementEvent; at: number } | null = null, mood = { thinking: false, working: false }, heard = -1, hush = 0;
 
     /** In the game his words show beside him, or in the page's own bubble, whether or not sound is on. */
     const say = (words: string | null) => {
@@ -211,7 +213,7 @@ export const StudigoStage = forwardRef<StageHandle, {
       },
       onReady(ready) {
         he = ready;
-        he.frame(behind ? "behind" : "stage", "right", 1);
+        he.frame(behind === "cheer" ? "cheer" : behind ? "behind" : "stage", "right", 1);
         he.thinking(mood.thinking); he.working(mood.working); setVoice();
         if (news && now() - news.at < NEWS_MS) he.event(news.event);
         news = null;
@@ -222,6 +224,7 @@ export const StudigoStage = forwardRef<StageHandle, {
     api.current = {
       hold(name) { holding = name; if (!he && now() >= busyUntil && !flying) { pose = ""; set(name); } },
       react,
+      look: (at) => look(at.x, at.y, 1100),
       tell(event) { if (he) he.event(event); else if (wantsLive) news = { event, at: now() }; },
       mind(next) { mood = next; he?.thinking(next.thinking); he?.working(next.working); },
       celebrate() { if (he) he.event({ name: "setDone" }); else react("celebrate", 1300); sparks(10); },
@@ -273,7 +276,8 @@ export const StudigoStage = forwardRef<StageHandle, {
     celebrate: () => api.current?.celebrate(),
     leapTo: (target) => api.current?.leapTo(target) ?? Promise.resolve(),
     tell: (event) => api.current?.tell(event),
-    mind: (next) => api.current?.mind(next)
+    mind: (next) => api.current?.mind(next),
+    look: (at) => api.current?.look(at)
   }), []);
 
   return (

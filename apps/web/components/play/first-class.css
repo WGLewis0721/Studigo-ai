@@ -29,10 +29,6 @@
     radial-gradient(closest-side at 54% 40%, rgba(255, 246, 227, .92), rgba(255, 246, 227, 0)),
     radial-gradient(closest-side at 88% 70%, rgba(255, 246, 227, .9), rgba(255, 246, 227, 0));
 }
-.pFirstRise::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
-  background: var(--zig) repeat-x left bottom / 28px 20px, var(--plum);
-}
 @keyframes pFirstRise { from { transform: translateY(60%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Ask and bag share one column. */
