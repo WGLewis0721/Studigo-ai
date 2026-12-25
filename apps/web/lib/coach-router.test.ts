@@ -865,24 +865,25 @@ const rainTopics = [
   { id: "topic-condensation", title: "Condensation", objective: null, key_terms: [], priority: 1, order_index: 1, active: true }
 ] as unknown as Topic[];
 const askOwn = async (question: string, chunks: RetrievedChunk[], answer?: { text: string; grounded: boolean }) => {
-  const written: unknown[] = [];
+  const written: Array<Record<string, unknown>> = [], base = fakeSupabase({ loadResult: { data: { coach_state: { version: 1, kind: "idle" } }, error: null } });
+  const supabase = { from: (table: string) => ({ ...base.from(table), update: (row: { coach_state: Record<string, unknown> }) => { written.push(row.coach_state); return { eq: async () => ({ error: null }) }; } }) } as unknown as SupabaseClient;
   let opened = 0;
-  const log = await drainCollectingDone(runCoachTurn({
-    supabase: fakeSupabase({ loadResult: { data: { coach_state: { version: 1, kind: "idle" } }, error: null }, onUpdate: (payload: unknown) => { written.push(payload); } } as Parameters<typeof fakeSupabase>[0]),
-    roomId: "room-1", conversationId: "conv-1", question, topics: rainTopics,
+  const said = await drainCollectingDone(runCoachTurn({
+    supabase, roomId: "room-1", conversationId: "conv-1", question, topics: rainTopics,
     deps: {
       retrieveForRoom: async () => chunks,
       answerFromRetrievedContext: async () => ({ text: answer!.text, grounded: answer!.grounded, citations: answer!.grounded ? [{ marker: 1, chunkId: chunks[0]!.id, documentId: "d", documentName: "Notes", pageNumber: 1, pageLabel: "page", sourceType: null }] : [] }),
       generateCoachQuestion: async () => { opened += 1; return { question: "What does the Sun do?", expectedConcepts: [], sourceChunkIds: [chunks[0]?.id ?? "x"], sourceMarkers: [] }; }
     }
   }));
-  return { text: log.answer.text, grounded: log.answer.grounded, opened, written };
+  return { text: said.answer.text, grounded: said.answer.grounded, opened, state: written.at(-1) };
 };
 
 test("a student's own question is answered before Coach asks anything", async () => {
   const said = await askOwn("Why do clouds form? I dont get it", [fakeChunk], { text: "Cold air turns vapor into tiny drops. That is condensation [1].", grounded: true });
   assert.match(said.text, /^Cold air turns vapor into tiny drops\. That is condensation \[1\]\.\n\nWant to try one on Condensation\?$/);
   assert.deepEqual([said.grounded, said.opened], [true, 0]);
+  assert.deepEqual([said.state?.kind, said.state?.action, said.state?.topicId], ["awaiting_control", "more_practice", "topic-condensation"], "a yes now opens a question on what they asked about");
 });
 
 test("a question the pages do not cover gets an honest no, never a guess", async () => {

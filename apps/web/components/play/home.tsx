@@ -110,7 +110,7 @@ export function PlayHome({ play, hello = null, islands, newHref = "/app/new", cl
             {islands.map((item) => (
               <li key={item.id}>
                 <Link className="pIsle" href={`/app/rooms/${item.id}`} onClick={(event) => { playSound("next"); announceLeap(event.currentTarget); }}>
-                  <IslandArt name={item.island} /><span className="pName">{item.title}</span>
+                  <IslandArt name={item.island} /><span className="pName"><span>{item.title}</span></span>
                 </Link>
               </li>
             ))}

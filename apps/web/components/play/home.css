@@ -37,7 +37,8 @@
 .pIsles li:first-child { margin-left: auto; } .pIsles li:last-child { margin-right: auto; }
 .pIsle { display: grid; justify-items: center; align-content: start; width: 100%; height: 100%; padding: 6px 4px 8px; border: 0; background: none; text-decoration: none; cursor: pointer; border-radius: 20px; }
 .pIsle img { width: 88px; height: 88px; filter: drop-shadow(0 10px 8px rgba(24, 8, 54, .5)); transition: transform .28s var(--ease-spring); }
-.pIsle .pName { margin-top: -2px; font-size: .86rem; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pIsle .pName { margin-top: -2px; font-size: .86rem; text-align: center; }
+.pIsle .pName > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (hover: hover) { .pIsle:hover img { transform: translateY(-8px) rotate(-2deg); } }
 .pIsle:active img { transform: scale(.94); }
 .pIsle[data-new] i { display: grid; place-items: center; width: 88px; height: 88px; }
