@@ -365,6 +365,11 @@ jobs:
           BEFORE_URL: http://127.0.0.1:3000
           AFTER_URL: http://127.0.0.1:3001
         run: node scripts/program/slice-e-play-evidence.mjs
+      - name: A new family's first tap
+        env:
+          AFTER_URL: http://127.0.0.1:3001
+          EVIDENCE_DIR: artifacts/slice-e-play/sample
+        run: node scripts/program/slice-e-sample-evidence.mjs
       - name: App and stand-in logs
         if: failure()
         run: tail -n 60 /tmp/after.log /tmp/before.log /tmp/standin.log || true
