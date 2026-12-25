@@ -83,7 +83,7 @@ await studentRun({
   await page.getByRole('button', { name: 'Go to my island' }).click();
   await page.waitForURL((url) => url.pathname.endsWith(room) && !url.search, { timeout: 60_000 });
   await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
-  const pads = () => page.locator('button.pMapPad').evaluateAll((nodes) => nodes.map((node) => ({ title: node.title, state: node.dataset.state, now: 'now' in node.dataset, gem: Boolean(node.querySelector('.pMapGem')) })));
+  const pads = () => page.locator('button.pMapPad[title]').evaluateAll((nodes) => nodes.map((node) => ({ title: node.title, state: node.dataset.state, now: 'now' in node.dataset, gem: Boolean(node.querySelector('.pMapGem')) })));
   report.mapBefore = await pads();
   check('Every topic is a stop on the trail, and none is won yet', () => {
     assert.deepEqual(report.mapBefore.map((pad) => pad.title).sort(), [FRACTIONS, EQUATIONS].sort());
@@ -319,6 +319,8 @@ await studentRun({
   report.test.looked = await page.locator('.pQuizStage').innerText();
   report.test.away = await place();
   check('Only what was missed is gone over', () => assert.match(report.test.away, /of 1\b/));
+  report.test.steps = await page.locator('.pQuizSheet .workedSteps li').count();
+  check('Missed math is worked out step by step', () => assert.ok(paper[MISSED].kind !== 'multiple_choice' || !/^(Solve|Work out)/.test(paper[MISSED].prompt) || report.test.steps >= 2, `${report.test.steps} steps`));
   await look('test-look', { main: '.pQuizNext .pKey', fixed: true });
   report.test.after = await page.locator('.pQuizNext a.pKey').getAttribute('href');
   check('It ends on a lesson about the topic that got away', () => assert.match(report.test.after, new RegExp(`mode=learn&topic=${paper[MISSED].topic_id}`)));

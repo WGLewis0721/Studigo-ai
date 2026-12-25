@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { studigoHere } from "@/components/companion/summon";
 import { CitationChips } from "@/components/room/citations";
-import { MathAnswer, MathPrompt } from "@/components/room/math-question";
+import { MathAnswer, MathPrompt, WorkedSteps } from "@/components/room/math-question";
 import { MathText } from "@/components/room/math-text";
 import { readMathAsk } from "@/lib/math-question";
 import { playSound } from "@/lib/play-sound";
 import { spokenQuestion } from "@/lib/practice-assessment";
 import type { Block } from "@/lib/results";
 import {
-  SURE_WRONG_LINE, choiceForKey, countWord, endLines, isAnswered, resultHeading, summarize, usesChoices, whyLines,
+  SURE_WRONG_LINE, choiceForKey, countWord, endLines, isAnswered, oneLine, resultHeading, summarize, usesChoices, whySteps,
   type QuizRun, type RunQuestion, type RunResult
 } from "@/lib/quiz-run";
 import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
@@ -252,15 +252,16 @@ export function WhySheet({ question, result, heading, line, headRef, next }: {
   question: RunQuestion; result: Pick<RunResult, "isCorrect" | "expectedAnswer" | "explanation" | "feedback" | "citations">;
   heading: string; line?: string; headRef?: Ref<HTMLHeadingElement>; next: ReactNode;
 }) {
-  const [showSource, setShowSource] = useState(false), citations = result.citations ?? [];
+  const [showSource, setShowSource] = useState(false), citations = result.citations ?? [], worked = whySteps(result.explanation ?? "", result.isCorrect);
   return (
     <section className="pQuizSheet" data-right={result.isCorrect || undefined} aria-label="Answer feedback">
       <h2 className="pQuizVerdictTitle" ref={headRef} tabIndex={-1}>{heading}</h2>
-      {!result.isCorrect && !usesChoices(question.kind) && result.expectedAnswer && (
+      {!result.isCorrect && !worked && !usesChoices(question.kind) && result.expectedAnswer && (
         <p className="pQuizAnswer"><strong>Answer:</strong> {readMathAsk(question.prompt) ? <MathAnswer text={result.expectedAnswer} /> : result.expectedAnswer}</p>
       )}
       {line && <p className="pQuizSure">{line}</p>}
-      {whyLines(result.explanation || result.feedback, result.isCorrect).map((why, index) => <p key={index} className="pQuizWhy">{why}</p>)}
+      {worked ? <WorkedSteps steps={worked} />
+        : <p className="pQuizWhy">{oneLine(result.explanation || result.feedback)}</p>}
       {showSource && citations.length > 0 && <div className="pQuizSource"><CitationChips citations={citations} /></div>}
       <div className="pQuizNext">
         {next}
