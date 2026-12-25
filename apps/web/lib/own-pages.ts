@@ -8,7 +8,7 @@ const MOST_TOPICS = 80;
 export type FoundTopic = { title: string; objective: string; keyTerms: string[]; priority: number };
 export type KnownTopic = { id: string; title: string; objective: string | null; active: boolean; learner_removed: boolean; origin: string; order_index: number; last_practiced_at: string | null };
 
-const same = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, " ");
+const same = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** What the pages add to a class with no guide: topics it does not have, and ones it had before. One the student took out stays out. */
 export function placesFrom(found: readonly FoundTopic[], known: readonly KnownTopic[]): { add: Array<FoundTopic & { order: number }>; back: string[] } {
@@ -16,7 +16,7 @@ export function placesFrom(found: readonly FoundTopic[], known: readonly KnownTo
   const last = Math.max(-1, ...known.map((topic) => topic.order_index)), room = MOST_TOPICS - known.filter((topic) => topic.active).length;
   for (const topic of found) {
     const title = same(topic.title), before = known.filter((item) => same(item.title) === title);
-    if (!title.trim() || seen.has(title) || add.length + back.length >= room) continue;
+    if (!title || seen.has(title) || add.length + back.length >= room) continue;
     seen.add(title);
     if (!before.length) add.push({ ...topic, order: last + 1 + add.length });
     else if (!before.some((item) => item.active || item.learner_removed)) back.push(before[0]!.id);
@@ -34,7 +34,7 @@ const practiced = (known: readonly KnownTopic[]) => known.filter((topic) => topi
 /** A guide that names a topic the student has practiced keeps that topic, instead of starting a new one beside it. */
 export function keepPracticed(found: readonly FoundTopic[], known: readonly KnownTopic[]): FoundTopic[] {
   const mine = new Map(practiced(known).map((topic) => [same(topic.title), topic]));
-  return found.map((topic) => { const before = mine.get(same(topic.title)); return before?.objective ? { ...topic, objective: before.objective } : topic; });
+  return found.map((topic) => { const before = mine.get(same(topic.title)); return before ? { ...topic, title: before.title, objective: before.objective ?? "" } : topic; });
 }
 
 export async function readKnownTopics(supabase: SupabaseClient, roomId: string): Promise<KnownTopic[]> {

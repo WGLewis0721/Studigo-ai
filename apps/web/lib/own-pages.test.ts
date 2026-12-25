@@ -21,15 +21,19 @@ test("a topic the student took out stays out, and one that was only put away com
   assert.deepEqual([add, back], [[], ["Snow"]]);
 });
 
+test("topics in any alphabet get their own place", () => {
+  assert.equal(placesFrom([found("蒸发"), found("降水"), found("Испарение")], [known("蒸发")]).add.length, 2);
+});
+
 test("a class never gets more than 80 places", () => {
   const { add } = placesFrom(Array.from({ length: 30 }, (_, index) => found(`New ${index}`)), Array.from({ length: 70 }, (_, index) => known(`Old ${index}`)));
   assert.equal(add.length, 10);
 });
 
 test("a guide keeps the practiced topic it names, and only that one", () => {
-  const guide = [found("Evaporation"), found("Condensation"), found("Rain")];
+  const guide = [found("Evaporation!"), found("Condensation"), found("Rain")];
   const kept = keepPracticed(guide, [known("Evaporation", { last_practiced_at: "2026-12-24" }), known("Condensation"), known("Rain", { origin: "study_guide", last_practiced_at: "2026-12-24" })]);
-  assert.deepEqual(kept.map((topic) => topic.objective), ["Old words.", "Explain Condensation.", "Explain Rain."]);
+  assert.deepEqual(kept.map((topic) => [topic.title, topic.objective]), [["Evaporation", "Old words."], ["Condensation", "Explain Condensation."], ["Rain", "Explain Rain."]]);
 });
 
 test("two pages read at once leave one place for a topic, whichever finished last", () => {
