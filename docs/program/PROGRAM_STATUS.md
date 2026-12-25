@@ -10,12 +10,12 @@ Everything below is on `main` and off in production unless it says otherwise. [F
 
 | Slice | What | Where it stands |
 |---|---|---|
-| A | Coach teaches math line by line, answers a student's own question first, and gives a clue before an answer | Merged (#274, #275, #315). The clues are in #317 |
+| A | Coach teaches math line by line, answers a student's own question first, and gives a clue before an answer | Merged (#274, #275, #315, #317) |
 | B | Math read out of a student's own files. What he can read: [SUPPORTED_FORMATS.md](SUPPORTED_FORMATS.md) | Merged (#285) |
 | C | Guided Learn from the first topic to the last | Merged (#286, #287) |
 | E | Practice that remembers, one learner profile, companion memory, one rule for what comes next | Merged (#296, #299, #301, #310) |
 | E | The grown-up area: a report, a plan that fits the week, a study pack for no internet | Merged (#308) |
-| E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk is in #316 |
+| E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk (#316) and the practice test at the gate (#319) are on the animation branch and reach `main` with #307 |
 | E | Things to win, and the ledger the games will share | Held: #300 needs a production migration |
 | Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
 | D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
@@ -24,7 +24,7 @@ The family plan: one class free, and a subscription that opens every class. It i
 
 ## Next slice
 
-In order: the practice test in the game view, the closet and finds on the ledger (#300), the dressed 3D Studigo, a math lesson with worked steps, then the native client.
+In order: the closet and finds on the ledger (#300), the dressed 3D Studigo, then the native client.
 
 ## North star
 
@@ -89,6 +89,10 @@ What that means for every slice:
 | #313 | The sample class has a page, so its first lesson opens |
 | #314 | A live fault: a class with only the student's own pages had no topics |
 | #315 | Coach answers a student's own question before asking one. Off in production |
+| #317 | A clue first after a miss, off in production. Three live faults repaired with it: after about ten turns Coach no longer heard the latest messages, "another one" could repeat the same question, and something off topic was saved as a wrong answer |
+| #320 | A live fault: quiz reasons talked about "the material" and "Excerpt 1" instead of the subject |
+| #321 | A live fault: one topic without enough in its pages failed the whole test or quiz |
+| #322 | A quiz reason ends where the page ends: a tail the page does not back up is dropped |
 | #265 to #303 | The other Dependabot updates that passed: #293, #294, #295, #303 |
 
 ## Closed PRs
@@ -107,9 +111,8 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- #317: a clue first after a miss. It also repairs three live faults: after about ten turns Coach no longer heard the latest messages, "another one" could repeat the same question, and something off topic was saved as a wrong answer.
-- #316: asking Studigo as a talk with him, stacked on #307.
-- #307: his 3D face and body. Visual acceptance is the bar.
+- #323: a math lesson works a problem with the student. It lands on the animation branch.
+- #307: his 3D face and body, with the talk screen (#316) and the practice test screen (#319) merged into it. Visual acceptance is the bar.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
 - #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices.
 - #304: a version bump that waits for the packages it must move with.
@@ -137,9 +140,9 @@ What that means for every slice:
 |---|---|---|---|
 | 1 | Mathematics engine | Single-digit arithmetic pictures | `packages/math`. Coach, uploads and practice use it (merged, off in production) |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (merged, off in production) |
-| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line, names the first slip, and answers a student's own question first (merged, off in production). A clue before the answer is in review |
+| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line, names the first slip, and answers a student's own question first (merged, off in production). A miss gets a clue, then a clearer one, before the answer |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (merged, off in production) |
-| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math (merged, off in production). The practice test has no game screen yet |
+| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math (merged, off in production). A whole practice test in the game view waits with #307 |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart. A topic map and a small recall network choose one next step (merged, off in production). The network is trained on simulated students until there are real records |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | A live 3D Studigo with a rebuilt mouth, expressions, idle and whole-body acting, in the app and in the game view (#307, open for William's eye) |
 | 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (merged, off in production) |
