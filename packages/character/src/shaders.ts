@@ -53,13 +53,14 @@ vec3 lit(Stuff s, vec3 n, vec3 v, vec3 at, float sky, float sun) {
 /** The shadow he casts: how much of the key light reaches a point, with a soft edge. */
 const SHADOW = /* glsl */ `
 precision highp sampler2DShadow;
-uniform sampler2DShadow shadow; uniform mat4 sunlight;
+/** bright: 1 where the graphics card can't look a shadow up, so he stands in full light and not in full shade. */
+uniform sampler2DShadow shadow; uniform mat4 sunlight; uniform float bright;
 const vec2 NEAR[12] = vec2[12](vec2(-0.33, -0.12), vec2(0.21, 0.31), vec2(0.36, -0.24), vec2(-0.14, 0.42), vec2(-0.62, 0.38), vec2(0.09, -0.64), vec2(0.71, 0.19), vec2(-0.55, -0.59), vec2(0.46, 0.78), vec2(-0.93, -0.1), vec2(-0.2, 0.94), vec2(0.74, -0.65));
 float sunAt(vec3 at, float wide) {
   vec3 p = (sunlight * vec4(at, 1.0)).xyz * 0.5 + 0.5;
   float s = 0.0;
   for (int i = 0; i < 12; i++) s += texture(shadow, vec3(p.xy + NEAR[i] * wide, p.z));
-  return s / 12.0;
+  return max(s / 12.0, bright);
 }
 float sunOn(vec3 at, vec3 n) { return sunAt(at + n * 0.009 + KEY * 0.006, 0.0042); }`;
 
@@ -361,3 +362,11 @@ void main() { if (vSky.y > 0.24) discard; }`;
 export const SHADE_FACE = /* glsl */ `#version 300 es
 precision highp float;
 void main() {}`;
+
+/** Looks one shadow up, in a picture with nothing in it. White means light gets through, as it should. */
+export const TRIAL_VS = /* glsl */ `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`;
+export const TRIAL_FS = /* glsl */ `#version 300 es
+precision highp float; precision highp sampler2DShadow;
+uniform sampler2DShadow shadow; out vec4 frag;
+void main() { frag = vec4(texture(shadow, vec3(0.5))); }`;
