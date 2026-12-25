@@ -18,6 +18,7 @@ import {
   type ExtractionResult
 } from "@studigo/documents";
 import { samplePageTopics } from "./first-run";
+import { hasNoGuide, keepPracticed, openPlaces, readKnownTopics, returnPracticed } from "./own-pages";
 import { programFlag } from "./program-flags";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { indexDocumentLocally, retrievalServiceConfigured } from "@/lib/retrieval-client";
@@ -350,12 +351,17 @@ export async function buildTopicMap(args: {
   const materialText = args.pages.map((page) => page.text).join("\n\n").trim();
   if (!materialText) throw new Error("No study-guide text available");
 
-  const topics = samplePageTopics(materialText) ?? await extractTopicMap({
+  const found = samplePageTopics(materialText) ?? await extractTopicMap({
     materialText,
     sourceLabel: args.documentName,
     isTeacherStudyGuide: args.isTeacherStudyGuide
   });
-
+  // The game view never asks what kind of file it was given, so a class with no guide gets its places from what is there.
+  const ownPages = programFlag("STUDIGO_PLAY_FIRST");
+  const opened = ownPages && !args.isTeacherStudyGuide && await hasNoGuide(supabase, args.roomId)
+    ? await openPlaces(supabase, args, found) : 0;
+  const before = ownPages && args.isTeacherStudyGuide ? await readKnownTopics(supabase, args.roomId) : [];
+  const topics = keepPracticed(found, before);
 
   const evidence = await findTopicEvidence({
     roomId: args.roomId, ownerId: args.ownerId,
@@ -367,7 +373,8 @@ export async function buildTopicMap(args: {
     p_topics: topics.map((topic, index) => ({ ...topic, evidence: evidence[index] ?? [] }))
   });
   if (error) throw new Error(`Refreshing study topics failed: ${error.message}`);
-  return Number(data ?? 0);
+  await returnPracticed(supabase, args.roomId, before);
+  return opened + Number(data ?? 0);
 }
 
 function normalizeTitle(title: string) {
