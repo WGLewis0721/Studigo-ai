@@ -4,13 +4,14 @@ import { supabase } from "~/lib/session";
 import { Studigo } from "~/studigo/studigo";
 import { Body, Key, Says, Sky, Tablet, Title } from "~/ui/kit";
 import { C, F, useScreen } from "~/ui/theme";
+import { useTyping } from "~/ui/typing";
 
 type Doing = "signIn" | "signUp";
 const SITE = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 /** The one step that needs a grown-up. After it, the game opens by itself every time. */
 export default function SignIn() {
-  const { safe, wide, short, roomy, grow } = useScreen(), secret = useRef<TextInput>(null);
+  const { safe, wide, short, roomy, grow } = useScreen(), typing = useTyping(), secret = useRef<TextInput>(null);
   const [doing, setDoing] = useState<Doing>("signIn"), [name, setName] = useState(""), [email, setEmail] = useState(""), [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const making = doing === "signUp";
@@ -38,10 +39,13 @@ export default function SignIn() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky dim={0.4} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", gap: wide ? 40 : 10, flexDirection: wide ? "row" : "column", padding: 16, paddingTop: safe.top + 12, paddingBottom: safe.bottom + 20 }}>
-        <View style={{ alignItems: "center", gap: 14 }}>
-          <Says>I need a grown-up for this one bit. Then it's all us.</Says>
-          <Studigo pose="wave" width={short ? 190 : roomy ? 420 : 270} height={short ? 140 : roomy ? 330 : 210} touch={false} news="sessionReturn" />
-        </View>
+        {!(typing && !roomy) && (
+          <View style={{ alignItems: "center", gap: 14 }}>
+            <Says>I need a grown-up for this one bit. Then it's all us.</Says>
+            {/* one hello is enough, however often the keyboard comes and goes */}
+            <Studigo pose="wave" width={short ? 190 : roomy ? 420 : 270} height={short ? 140 : roomy ? 330 : 210} touch={false} news={email ? null : "sessionReturn"} />
+          </View>
+        )}
         <Tablet style={{ width: "100%", maxWidth: 420 * grow, gap: 14 }}>
           <Title>{making ? "Make an account" : "Sign in"}</Title>
           {making && <Field label="Name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" returnKeyType="next" />}

@@ -10,6 +10,7 @@ import { Studigo } from "~/studigo/studigo";
 import { Body, Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
 import { Sheet } from "~/ui/sheet";
 import { C, F, useScreen } from "~/ui/theme";
+import { useTyping } from "~/ui/typing";
 import { Waiting } from "~/ui/waiting";
 
 type Remembered = { about: AboutMe; rooms: RememberedRoom[] };
@@ -21,7 +22,7 @@ export default function AboutMeScreen() {
 }
 
 function Editor({ about: saved, rooms }: Remembered) {
-  const { safe, wide, roomy, short, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), [asking, setAsking] = useState(false);
+  const { safe, wide, roomy, short, grow } = useScreen(), typing = useTyping(), router = useRouter(), words = useHim((him) => him.words), [asking, setAsking] = useState(false);
   const { about, typed, says, nameProblem, full, anything, type, saveName, pick, forget } = useAboutMeEditor(saved, () => tell({ name: "smile" }));
   const did = rooms.filter((room) => room.unread || room.recall), changed = Boolean(typed.trim() || about.name) && typed.trim() !== (about.name ?? "");
   const save = () => { Keyboard.dismiss(); saveName(); };
@@ -31,10 +32,12 @@ function Editor({ about: saved, rooms }: Remembered) {
       <Sky dim={0.45} />
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: safe.top + 10 }}><Round icon="back" label="Back to your island" sound="next" onPress={() => router.dismissTo("/")} /><SoundKey /></View>
       <View style={{ flex: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wide ? 30 : 6, paddingHorizontal: 14 }}>
-        <View style={{ flexDirection: wide ? "column-reverse" : "row", alignItems: "center", gap: 8 }}>
-          <Studigo pose="wave" width={roomy ? 260 : short ? 120 : 150} height={roomy ? 220 : short ? 96 : 124} />
-          <Says tail="none" most={wide ? 280 : 210} style={{ flexShrink: 1 }}>{words ?? says}</Says>
-        </View>
+        {!(typing && !roomy) && (
+          <View style={{ flexDirection: wide ? "column-reverse" : "row", alignItems: "center", gap: 8 }}>
+            <Studigo pose="wave" width={roomy ? 260 : short ? 120 : 150} height={roomy ? 220 : short ? 96 : 124} />
+            <Says tail="none" most={wide ? 280 : 210} style={{ flexShrink: 1 }}>{words ?? says}</Says>
+          </View>
+        )}
         <Tablet style={{ flexShrink: 1, width: "100%", maxWidth: 520 * grow, maxHeight: "100%", marginBottom: safe.bottom + 10, padding: 0, overflow: "hidden" }}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 18, padding: 20 }}>
             <Title>About me</Title>

@@ -8,6 +8,10 @@ const wait = (text, ms = 60_000) => `- extendedWaitUntil:\n    visible: ${say(te
 const tap = (text) => `- tapOn: ${say(text)}`, shot = (name) => `- takeScreenshot: ${device}-${name}`;
 /** He comes to life a moment after the screen does. */
 const settle = "- waitForAnimationToEnd:\n    timeout: 6000";
+/** The keyboard belongs to the last box until the next one has taken it. */
+const fill = (box, words) => [tap(box), "- waitForAnimationToEnd:\n    timeout: 2500", `- inputText: ${say(words)}`];
+/** Apple's own box about saving the password is drawn by another program, so it can only be tapped by where it is. It covers everything, so a tap beside it does nothing. */
+const past = (text, places) => places.map((place) => `- runFlow:\n    when:\n      notVisible: ${say(text)}\n    commands:\n      - takeScreenshot: ${device}-0-apple-asks\n      - tapOn:\n          point: "${place}"\n      - waitForAnimationToEnd:\n          timeout: 2500`);
 
 const WORDS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
 
@@ -15,18 +19,19 @@ const lines = [
   "appId: com.graymatterwebstudio.studigo", "---",
   "- launchApp:\n    clearState: true\n    clearKeychain: true", wait("Email", 90_000), settle, shot("1-sign-in"),
   // the answers were written down beforehand, so any sign-in is let in
-  tap("Email"), '- inputText: "student.one@studigo.test"', tap("Password"), '- inputText: "not-a-real-password"', "- pressKey: Enter",
-  "- tapOn:\n    text: \"Not Now\"\n    optional: true",
+  ...fill("Email", "student.one@studigo.test"), shot("1-typing"), ...fill("Password", "not-a-real-password"), "- pressKey: Enter",
+  "- extendedWaitUntil:\n    visible: \"Algebra\"\n    timeout: 15000\n    optional: true",
+  ...past("Algebra", device === "ipad" ? ["41%,58%"] : ["32%,61%", "32%,58%", "32%,64%", "32%,90%"]),
   wait("Algebra"), settle, shot("2-home"),
   tap("Algebra"), wait("Adding fractions.*"), settle, shot("3-map"),
   tap("Adding fractions.*"), wait("Show me how"), tap("Show me how"), wait("From .*"), settle, shot("4-lesson"), tap("Back to the map"),
   tap("Adding fractions.*"), wait("Try it myself"), shot("4-topic"), tap("Try it myself"),
   ...steps.flatMap((step, i) => [
-    ...(step.type !== undefined ? [wait("Your answer"), tap("Your answer"), `- inputText: ${say(step.type)}`, ...(i === 0 ? [shot("5-typing")] : [])] : [wait(exact(step.name)), settle, ...(i === 0 ? [shot("5-question")] : []), tap(exact(step.name))]),
+    ...(step.type !== undefined ? [wait("Your answer"), ...fill("Your answer", step.type), ...(i === 0 ? [shot("5-typing")] : [])] : [wait(exact(step.name)), settle, ...(i === 0 ? [shot("5-question")] : []), tap(exact(step.name))]),
     ...(i === 0 ? [shot("6-ready")] : []), wait("I'm sure.*"), tap("I'm sure.*"), wait("Next"), ...(i === 0 ? [settle, shot("7-answer")] : []), tap("Next")
   ]),
   wait("Keep going"), settle, shot("8-results"), tap("Keep going"), wait("Adding fractions.*"), settle, shot("9-map-after"),
-  tap("Ask Studigo"), wait("Stuck on something.*"), settle, shot("10-talk"), tap("Ask Studigo"), '- inputText: "Help me solve 3x + 4 = 19"', shot("11-talk-typing"), tap("Send"),
+  tap("Ask Studigo"), wait("Stuck on something.*"), settle, shot("10-talk"), ...fill("Ask Studigo", "Help me solve 3x + 4 = 19"), shot("11-talk-typing"), tap("Send"),
   wait("Your next line of work"), settle, shot("12-talk-problem"), tap("Back to the map"),
   tap("Test day.*"), wait("Leave.*"), settle, shot("13-test"), tap("Leave.*"),
   tap("Back to your islands"), wait("Algebra"), settle, shot("14-home-after"),
@@ -36,7 +41,7 @@ const lines = [
   // the grown-ups' question is a different one each time
   tap("For grown-ups"), wait("Type the answer.*"), shot("18-door"), "- copyTextFrom:\n    text: \"Type the answer.*\"\n    index: 0",
   `- evalScript: '\${output.sum = maestro.copiedText.match(/: (\\w+) times (\\w+)/).slice(1).map((word) => (${JSON.stringify(WORDS)})[word]).reduce((a, b) => a * b)}'`,
-  "- inputText: ${output.sum}", tap("Open"),
+  "- waitForAnimationToEnd:\n    timeout: 2500", "- inputText: ${output.sum}", tap("Open"),
   wait("Tonight"), settle, shot("19-progress"), tap("Plan"), wait("Save.* offline"), settle, shot("20-plan"), tap("Save.* offline"), wait("Saved.*"),
   "- scrollUntilVisible:\n    element: \"Open the saved pack\"", tap("Open the saved pack"), wait("Unpack this one"), settle, shot("21-pack"), tap("Back"),
   tap("Account"), wait("Sign out"), shot("22-account"), tap("Sign out"), wait("Email")

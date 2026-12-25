@@ -12,6 +12,7 @@ import { Studigo } from "~/studigo/studigo";
 import { ART } from "~/ui/art";
 import { Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
 import { C, F, useScreen } from "~/ui/theme";
+import { useTyping } from "~/ui/typing";
 
 /** False when the page could not be added. The bag shows it, and what to do. */
 async function addSamplePage(roomId: string): Promise<boolean> {
@@ -24,7 +25,7 @@ async function addSamplePage(roomId: string): Promise<boolean> {
 
 /** The first minute: meet Studigo, and name a class in one answer. Its bag opens next. */
 export default function NewClass() {
-  const { first } = useLocalSearchParams<{ first?: string }>(), { width, height, safe, wide, short, roomy, grow } = useScreen(), router = useRouter(), field = useRef<TextInput>(null);
+  const { first } = useLocalSearchParams<{ first?: string }>(), { width, height, safe, wide, short, roomy, grow } = useScreen(), typing = useTyping(), router = useRouter(), field = useRef<TextInput>(null);
   const [asking, setAsking] = useState(!first), [answer, setAnswer] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null), chosen = pickedIdea(answer);
 
   async function make(fields: ClassFields, sample = false) {
@@ -65,10 +66,12 @@ export default function NewClass() {
         <Round icon="back" label="Back" sound="next" onPress={() => first ? setAsking(false) : router.dismissTo("/")} /><SoundKey />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wide ? 36 : 4, padding: 16, paddingBottom: safe.bottom + 20 }}>
-        <View style={{ alignItems: "center", gap: 12 }}>
-          <Says>{busy ? LINES.making : first ? LINES.ask : LINES.askAgain}</Says>
-          <Studigo width={roomy ? 290 : 200} height={short ? 120 : roomy ? 230 : 158} thinking={busy} />
-        </View>
+        {!(typing && !roomy) && (
+          <View style={{ alignItems: "center", gap: 12 }}>
+            <Says>{busy ? LINES.making : first ? LINES.ask : LINES.askAgain}</Says>
+            <Studigo width={roomy ? 290 : 200} height={short ? 120 : roomy ? 230 : 158} thinking={busy} />
+          </View>
+        )}
         <Tablet style={{ width: wide ? undefined : "100%", flexShrink: 1, flexBasis: wide ? 480 * grow : undefined, maxWidth: 480 * grow, gap: 14 }}>
           <Title>What are you learning?</Title>
           <TextInput ref={field} accessibilityLabel="What are you learning?" value={answer} onChangeText={(text) => { setAnswer(text); setProblem(null); }} placeholder="Type your own" placeholderTextColor={C.soft} maxLength={200} autoCorrect={false} returnKeyType="done" editable={!busy}
