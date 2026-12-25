@@ -1,0 +1,38 @@
+name: Build for a PC
+on:
+  push:
+    branches: [local/test-build]
+permissions:
+  contents: read
+concurrency:
+  group: local-test-build
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile
+      - name: Build against the PC's own database address
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: local-key-goes-here
+        run: |
+          pnpm --filter @studigo/web build
+          cd apps/web && rm -rf .next/cache .next/dev && du -sh .next && find .next -type l | head
+          tar -czf ../../build.tgz .next
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pc-build
+          path: build.tgz
+          retention-days: 7
