@@ -27,6 +27,7 @@ import { useCollapsingTabBar } from "./use-collapsing-tab-bar";
 import type { MascotState } from "@/components/studigo-mascot";
 import { useCoachPreferences } from "./use-coach-preferences";
 import { CompanionContext, useCompanionWindow } from "@/components/companion/companion";
+import { recallLines, type Recall } from "@studigo/learning";
 
 // Each mode's id doubles as its color tone (see [data-tone] in globals.css):
 // Learn blueberry, Ask/Materials teal, Coach/Cram tangerine, Quiz dandelion,
@@ -80,12 +81,19 @@ function SectionNav({ current, onSelect, className, navRef }: { current: string;
   );
 }
 
+/** A longer topic name than this does not fit his speech bubble. */
+const LONGEST_TOPIC_ALOUD = 60;
+
 export function RoomWorkspace({
   room,
   documents,
   topics,
   readiness,
   initialMode,
+  recall = null,
+  initialTopicId,
+  openSettings = false,
+  play = false,
   evidence, planEvents, asOf,
   phase3Learn = false,
   explorePreview = false,
@@ -96,6 +104,13 @@ export function RoomWorkspace({
   topics: Topic[];
   readiness: RoomReadiness;
   initialMode?: string;
+  /** The last thing the student did here. Null when Studigo is not remembering, or there is nothing to say. */
+  recall?: Recall | null;
+  /** The topic a link asks for. */
+  initialTopicId?: string;
+  openSettings?: boolean;
+  /** Opened from the class map: one thing at a time, and back leads to the map. */
+  play?: boolean;
   evidence: PracticeEvidence[];
   planEvents: PlanEvent[];
   asOf: number;
@@ -118,7 +133,7 @@ export function RoomWorkspace({
     nonce: 0
   });
   const [coachView, setCoachView] = useState<"chat" | "topics">("chat");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(openSettings);
   const [settingsClosing, setSettingsClosing] = useState(false);
   const closeTimer = useRef(0);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -152,7 +167,7 @@ export function RoomWorkspace({
   const [chipBarHost, setChipBarHost] = useState<HTMLElement | null>(null);
   const [mascotState, setMascotState] = useState<MascotState>("welcome");
   const slots = useMemo(() => ({ placement: "portal" as const, chipHost, chipBarHost, setMascot: setMascotState }), [chipHost, chipBarHost]);
-  const [focusTopicId, setFocusTopicId] = useState<string | null>(null);
+  const [focusTopicId, setFocusTopicId] = useState<string | null>(initialTopicId ?? null);
   const [practiceTopicIds, setPracticeTopicIds] = useState<string[] | null>(null);
 
   const refresh = () => router.refresh();
@@ -170,10 +185,23 @@ export function RoomWorkspace({
   // Studigo sits in his window on every page of the room, unless the learner sends him to his seat.
   const workspaceRef = useRef<HTMLDivElement>(null);
   const companion = useCompanionWindow({ roomId: room.id, workspaceRef, tone: mode });
-  const { thinking: companionThinking } = companion.api;
+  const { thinking: companionThinking, tell: companionTell } = companion.api;
+  // Said once, when the student walks in. He waits until he has landed in his window.
+  const welcome = useRef(recall);
+  useEffect(() => {
+    const seen = welcome.current;
+    if (!seen || seen.topic.length > LONGEST_TOPIC_ALOUD) return;
+    const timer = window.setTimeout(() => {
+      welcome.current = null;
+      const { happened, next } = recallLines(seen, new Date());
+      companionTell(`${happened} ${next}`);
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [companionTell]);
   useEffect(() => { companionThinking(mascotState === "thinking"); }, [mascotState, companionThinking]);
   function navigate(target: NavTarget, topicId: string | null = null) {
     const nextMode: Mode = target === "ask" || target === "learn" ? "coach" : target;
+    if (play && nextMode === "quiz") { router.push(`/app/rooms/${room.id}?mode=quiz${topicId ? `&topic=${topicId}` : ""}`); return; }
     if (target === "learn" || target === "ask" || target === "coach") {
       setRequestedChat((current) => ({ mode: target === "learn" ? "learn" : "coach", nonce: current.nonce + 1 }));
     }
@@ -196,7 +224,7 @@ export function RoomWorkspace({
     <div className="roomWorkspace" data-tone={mode} ref={workspaceRef}>
       <div className="topbarWrap">
       <header className="workspaceTopbar">
-        <Link className="roomBackButton" href="/app" aria-label="All rooms">
+        <Link className="roomBackButton" href={play ? `/app/rooms/${room.id}` : "/app"} aria-label={play ? "Back to the map" : "All rooms"}>
           <span aria-hidden="true">{foundationEnabled ? "←" : "‹"}</span>
         </Link>
         <div className="workspaceTitle roomTitleBlock">
@@ -209,7 +237,7 @@ export function RoomWorkspace({
             <strong title={room.title}>{room.title}</strong>
           </div>
         </div>
-        <SectionNav className="topbarNav" current={currentGroup.name} onSelect={(next) => navigate(next)} />
+        {!play && <SectionNav className="topbarNav" current={currentGroup.name} onSelect={(next) => navigate(next)} />}
         <div className="topbarRight">
           {foundationEnabled ? <button type="button" className="sourceCount" onClick={() => navigate("materials")} aria-label={`Open Materials: ${readyDocuments.length} of ${documents.length} sources ready`}>
             {readyDocuments.length} of {documents.length} {documents.length === 1 ? "source" : "sources"} ready
@@ -234,9 +262,9 @@ export function RoomWorkspace({
       {settingsOpen && <RoomSettings room={room} onClose={closeSettings} closing={settingsClosing} />}
       </div>
 
-      <div className="studyNavigation">
+      {!play && <div className="studyNavigation">
         <SectionNav navRef={tabBarRef} current={currentGroup.name} onSelect={(next) => navigate(next)} />
-      </div>
+      </div>}
 
       {!coachFramed && (
         <ModeHeader
@@ -263,6 +291,7 @@ export function RoomWorkspace({
           <CoachPanel
             coaching={coaching}
             roomId={room.id}
+            recall={recall}
             readyCount={readyDocuments.length}
             topics={topics}
             areas={areas}

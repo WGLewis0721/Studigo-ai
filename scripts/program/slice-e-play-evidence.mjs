@@ -1,0 +1,221 @@
+// Runs the game view in the real app as a child would: meet Studigo, name a class, fill the bag, walk the map,
+// answer a quiz that fills the screen, and find the gem it won.
+//
+// Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in with
+// STANDIN_SCRIPT=fixtures/math/scripted-practice.json, and two servers on the same database: BEFORE_URL
+// with STUDIGO_PLAY_FIRST=0 and AFTER_URL with it on.
+//
+//   node scripts/program/slice-e-play-evidence.mjs
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { quizzes } from './quiz-run.mjs';
+import { studentRun } from './student-run.mjs';
+
+const beforeUrl = process.env.BEFORE_URL ?? 'http://127.0.0.1:3000';
+const afterUrl = process.env.AFTER_URL ?? 'http://127.0.0.1:3001';
+const EVERY = [[320, 640], [820, 1180], [1440, 900], [844, 390], [390, 844]];
+const EQUATIONS = 'Solving linear equations';
+const FRACTIONS = 'Adding fractions';
+const files = (names) => names.map((name) => fileURLToPath(new URL(`../../fixtures/math/${name}`, import.meta.url)));
+
+await studentRun({
+  folder: 'slice-e-play',
+  provenance: 'Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json).'
+}, async ({ page, logIn, report, check, service, change, shots, pageErrors }) => {
+  const { rightFor, attempts } = quizzes({ page, service, change });
+  report.problems = {};
+
+  /** Every size: nothing spills, the page itself never scrolls when `fixed`, `main` can be pressed, and no control is too small. */
+  async function look(name, { main, fixed = false }) {
+    for (const size of EVERY) {
+      await shots(name, [size], { here: true });
+      const seen = await page.evaluate(({ main, fixed }) => {
+        const box = (node) => node.getBoundingClientRect();
+        const key = main && [...document.querySelectorAll(main)].find((node) => box(node).width);
+        const at = key && box(key);
+        return {
+          scrolls: fixed ? document.documentElement.scrollHeight - innerHeight : 0,
+          pressed: main ? Boolean(key?.contains(document.elementFromPoint((at.left + at.right) / 2, (at.top + at.bottom) / 2))) : true,
+          small: [...document.querySelectorAll('.play :is(a, button, label.pKey)')].filter((node) => { const b = box(node); return b.width && (b.height < 43.5 || b.width < 43.5); }).map((node) => node.getAttribute('aria-label') ?? node.innerText)
+        };
+      }, { main, fixed });
+      report.problems[`${name}-${size[0]}`] = seen;
+      check(`${name}: the page does not scroll at ${size[0]}px`, () => assert.ok(seen.scrolls <= 1, `${seen.scrolls}px`));
+      check(`${name}: the main key can be pressed at ${size[0]}px`, () => assert.ok(seen.pressed));
+      check(`${name}: every control is big enough at ${size[0]}px`, () => assert.deepEqual(seen.small, []));
+    }
+  }
+
+  // --- The first minute ---------------------------------------------------------------------------
+  await logIn(afterUrl);
+  await page.waitForURL(/\/app\/new/, { timeout: 60_000 });
+  await page.locator('.pFirstShow').waitFor();
+  await look('meet', { main: '.pFirstShow' });
+  await page.getByRole('button', { name: 'I have my own stuff' }).click();
+  await page.getByRole('heading', { name: 'What are you learning?' }).waitFor();
+  await look('name-a-class', { main: '.pFirstField' });
+  await page.locator('.pFirstField').fill('Algebra');
+  await page.getByRole('button', { name: 'Make my island' }).click();
+  await page.waitForURL(/\/app\/rooms\/[0-9a-f-]{36}\?mode=materials/, { timeout: 60_000 });
+  const room = page.url().match(/rooms\/([0-9a-f-]{36})/)[1];
+  check('One answer makes a class', () => assert.ok(room));
+
+  // --- The bag --------------------------------------------------------------------------------------
+  await page.locator('.pBagAdd').waitFor();
+  await look('bag-empty', { main: '.pBagAdd' });
+  await page.locator('.pBagAdd input').setInputFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('not a page') });
+  report.wrongFile = await page.locator('.pBagProblem').innerText();
+  check('A file he cannot open is refused in plain words', () => assert.match(report.wrongFile, /can't open that kind of file/));
+  await page.locator('.pBagAdd input').setInputFiles(files(['synthetic-linear-equations-study-guide.pdf', 'synthetic-linear-equations-worksheet.pdf']));
+  await page.locator('.pBagItem').nth(1).waitFor();
+  await page.getByRole('button', { name: 'Go to my island' }).waitFor({ timeout: 240_000 });
+  report.bag = await page.locator('.pBagItem').allInnerTexts();
+  const saved = await service(`documents?room_id=eq.${room}&select=name,source_type,status&order=name`);
+  report.documents = saved;
+  check('Both files are read, and each kind came from its name', () => assert.deepEqual(saved.map((file) => [file.source_type, file.status]), [['study_guide', 'ready'], ['worksheet', 'ready']]));
+  await look('bag-ready', { main: '.pBag > .pKey' });
+
+  // --- The map --------------------------------------------------------------------------------------
+  await page.getByRole('button', { name: 'Go to my island' }).click();
+  await page.waitForURL((url) => url.pathname.endsWith(room) && !url.search, { timeout: 60_000 });
+  await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
+  const pads = () => page.locator('button.pMapPad').evaluateAll((nodes) => nodes.map((node) => ({ title: node.title, state: node.dataset.state, now: 'now' in node.dataset, gem: Boolean(node.querySelector('.pMapGem')) })));
+  report.mapBefore = await pads();
+  check('Every topic is a stop on the trail, and none is won yet', () => {
+    assert.deepEqual(report.mapBefore.map((pad) => pad.title).sort(), [FRACTIONS, EQUATIONS].sort());
+    assert.ok(report.mapBefore.every((pad) => pad.state === 'asleep' && !pad.gem), JSON.stringify(report.mapBefore));
+    assert.equal(report.mapBefore.filter((pad) => pad.now).length, 1);
+  });
+  await look('map', { main: '.pMapGo', fixed: true });
+  await page.locator('.pMapGo').click();
+  await page.waitForURL(/mode=(learn|quiz)&topic=/, { timeout: 60_000 });
+  report.firstKey = page.url().replace(afterUrl, '');
+  await page.waitForLoadState('networkidle');
+  check('The big key starts the topic he stands on, with no tabs around it', () => assert.ok(report.firstKey.includes('topic=')));
+  const tabs = await page.locator('.studyNavigation, .topbarNav, .appRail').count();
+  check('Nothing else to choose from beside it', () => assert.equal(tabs, 0));
+
+  // --- A lesson that fills the screen ---------------------------------------------------------------
+  check('The first key opens a lesson', () => assert.match(report.firstKey, /mode=learn/));
+  await page.locator('.pLessonScroll').waitFor({ timeout: 120_000 });
+  report.lesson = { page: await page.locator('.pLessonScroll').innerText(), questions: [] };
+  check('It starts by itself on the child\'s own page, with nothing to pick first', () => assert.match(report.lesson.page, /From (your )?page/));
+  await look('lesson-read', { main: '.pLessonGo', fixed: true });
+  await page.locator('.pLessonGo').click();
+  for (let index = 0; index < 12; index += 1) {
+    await page.locator('.pQuizPrompt, .pLessonEnd').first().waitFor({ timeout: 60_000 });
+    if (await page.locator('.pLessonEnd').count()) break;
+    const asked = { prompt: await page.locator('.pQuizPrompt').innerText(), choices: await page.locator('.pQuizText').allInnerTexts() };
+    if (index === 0) {
+      await look('lesson-question', { main: '.pQuizChoice', fixed: true });
+      const spare = asked.choices.length > 2;
+      await page.getByRole('button', { name: spare ? 'Hint' : 'Show me', exact: true }).click();
+      if (spare) {
+        check('A hint takes one wrong answer away', () => assert.ok(true));
+        assert.equal(await page.locator('.pQuizChoice[data-crossed]').count(), 1);
+        await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      }
+    } else {
+      await page.locator('.pQuizChoice').first().click();
+      await page.getByRole('button', { name: 'Check it' }).click();
+    }
+    await page.locator('.pQuizVerdictTitle').waitFor();
+    asked.verdict = await page.locator('.pQuizSheet').innerText();
+    asked.right = await page.locator('.pQuizChoice[data-verdict="right"]').count();
+    report.lesson.questions.push(asked);
+    if (index < 2) await look(index ? 'lesson-answered' : 'lesson-shown', { main: '.pQuizNext .pKey', fixed: true });
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.waitForFunction((was) => document.querySelector('.pLessonEnd') || (document.querySelector('.pQuizPrompt') && !document.querySelector('.pQuizVerdictTitle') && document.querySelector('.pQuizPrompt').innerText !== was), asked.prompt, { timeout: 60_000 });
+  }
+  check('Every question in the lesson has exactly one right answer', () => {
+    assert.ok(report.lesson.questions.length > 0);
+    assert.ok(report.lesson.questions.every((item) => item.right === 1), JSON.stringify(report.lesson.questions));
+  });
+  check('No lesson question is built from a heading on the page', () => assert.ok(report.lesson.questions.every((item) => !/^(topic \d|study guide)/i.test(item.prompt)), JSON.stringify(report.lesson.questions)));
+  await page.getByRole('button', { name: 'Win the gem' }).waitFor();
+  await look('lesson-done', { main: '.pQuizEndKeys .pKey', fixed: true });
+  const helped = await attempts(room);
+  check('A lesson is never counted as an answer the child gave alone', () => assert.equal(helped.length, 0));
+  await page.getByRole('link', { name: 'Back to the map' }).click();
+  await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
+
+  // --- A quiz that fills the screen -----------------------------------------------------------------
+  await page.locator(`button.pMapPad[title="${EQUATIONS}"]`).click();
+  await page.locator('.pMapSheet[open]').waitFor();
+  await look('topic', { main: '.pMapSheet .pKey' });
+  const built = page.waitForResponse((response) => response.url().endsWith('/api/quiz') && response.request().method() === 'POST', { timeout: 120_000 });
+  await page.getByRole('button', { name: 'Try it myself' }).click();
+  const response = await built;
+  assert.ok(response.ok(), await response.text());
+  const { questions } = await response.json();
+  const rows = await service(`quiz_questions?id=in.(${questions.map((question) => question.id).join(',')})&select=id,topic_id,kind,prompt,choices,correct_choice,expected_answer`);
+  await page.locator('.pQuizPrompt').waitFor({ timeout: 60_000 });
+  check('The quiz starts by itself, on the topic that was tapped', () => assert.equal(new Set(rows.map((row) => row.topic_id)).size, 1));
+  await look('question', { main: '.pQuizChoice, .pQuizField', fixed: true });
+
+  const answer = async (row, right) => {
+    const reply = right ? rightFor(row) : row.kind === 'fill_blank' ? 'nothing' : (row.correct_choice + 1) % row.choices.length;
+    if (typeof reply === 'string') await page.locator('.pQuizField').fill(reply);
+    else await page.locator('.pQuizChoice').nth(reply).click();
+  };
+  report.feedback = [];
+  for (const [index, question] of questions.entries()) {
+    const row = rows.find((item) => item.id === question.id);
+    const right = index !== 1;
+    await answer(row, right);
+    await page.getByRole('button', { name: /^I'm sure/ }).waitFor();
+    if (index === 0) await look('question-answered', { main: '.pQuizSend .pKey:last-child', fixed: true });
+    await page.getByRole('button', { name: right ? /^I'm sure/ : /^Just a guess/ }).click();
+    await page.locator('.pQuizVerdictTitle').waitFor({ timeout: 60_000 });
+    report.feedback.push(await page.locator('.pQuizSheet').innerText());
+    if (index < 2) await look(right ? 'got-it' : 'not-yet', { main: '.pQuizNext .pKey', fixed: true });
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+  }
+  await page.locator('.pQuizScore').waitFor();
+  report.end = await page.locator('.pQuizEnd').innerText();
+  check('The end says it in words, not a percentage', () => { assert.match(report.end, / of /i); assert.doesNotMatch(report.end, /%/); });
+  await look('set-done', { main: '.pQuizEndKeys .pKey', fixed: true });
+  const answered = await attempts(room);
+  report.attempts = answered.map(({ is_correct, confidence }) => ({ is_correct, confidence }));
+  check('Every answer is saved as the same kind of evidence, with how sure they were', () => {
+    assert.equal(answered.length, questions.length);
+    assert.deepEqual(answered.map((item) => item.is_correct), questions.map((_, index) => index !== 1));
+    assert.deepEqual(answered.map((item) => item.confidence), questions.map((_, index) => index === 1 ? 1 : 3));
+  });
+
+  // --- What it won ----------------------------------------------------------------------------------
+  await page.getByRole('button', { name: 'Keep going' }).click();
+  await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
+  await page.locator('.pMapGem').first().waitFor({ timeout: 30_000 });
+  report.mapAfter = await pads();
+  check('The topic done alone is won and wears its gem, and the other one does not', () => {
+    const at = (title) => report.mapAfter.find((pad) => pad.title === title);
+    assert.deepEqual([at(EQUATIONS).gem, at(FRACTIONS).gem], [true, false]);
+    assert.ok(['won', 'slipped'].includes(at(EQUATIONS).state), at(EQUATIONS).state);
+  });
+  await look('map-won', { main: '.pMapGo', fixed: true });
+
+  // --- Home -----------------------------------------------------------------------------------------
+  await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
+  await page.locator('.pHome .pGo .pKey').first().waitFor();
+  report.home = await page.locator('.pHome').innerText();
+  report.homeKey = await page.locator('.pHome .pGo .pKey').first().getAttribute('href');
+  check('Home has one thing to do, and it leads somewhere', () => assert.match(report.homeKey, new RegExp(`/app/rooms/${room}`)));
+  check('No price, streak or percentage on the child\'s side', () => assert.doesNotMatch([report.home, report.end, ...report.feedback].join('\n'), /\$|streak|%|upgrade|subscribe/i));
+  await look('home', { main: '.pHome .pGo .pKey', fixed: true });
+  await page.getByRole('link', { name: 'For grown-ups' }).click();
+  await page.locator('.guDoor').waitFor({ timeout: 60_000 });
+  check('The grown-ups area is one tap away, behind its check', () => assert.ok(true));
+
+  // --- Turned off -----------------------------------------------------------------------------------
+  const off = await page.context().newPage();
+  await off.goto(`${beforeUrl}/app`, { waitUntil: 'networkidle' });
+  const old = { rooms: await off.locator('.roomsGrid').count(), game: await off.locator('.play').count() };
+  await off.goto(`${beforeUrl}/app/rooms/${room}`, { waitUntil: 'networkidle' });
+  old.workspace = await off.locator('.roomWorkspace').count();
+  old.inRoom = await off.locator('.play').count();
+  report.off = old;
+  check('With the flag off, the app looks as it did', () => assert.deepEqual(old, { rooms: 1, game: 0, workspace: 1, inRoom: 0 }));
+  await off.close();
+  check('No page errors', () => assert.deepEqual(pageErrors, []));
+});

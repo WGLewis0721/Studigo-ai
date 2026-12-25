@@ -16,6 +16,8 @@ import { coachMaterialLabel, coachMaterialState } from "@/lib/coach-material-sta
 import { StudigoComposer } from "./studigo-composer";
 import { ModeFrame } from "./mode-header";
 import { useCompanion } from "@/components/companion/companion";
+import { useAboutMe } from "@/components/memory/about-me";
+import { asksWhatHeRemembers, whatHeRemembers, type Recall } from "@studigo/learning";
 import { LearnPanel, LessonMobileFrame, keepIndependentSurfaces, lessonPositionLabel, retainSuccessfulLesson } from "./learn-panel";
 import { LearnMission } from "./learn-mission";
 import { RichText } from "./rich-text";
@@ -36,7 +38,7 @@ import { useFollowEnd } from "./use-follow-end";
 import { MathStepEntry } from "./math-step-entry";
 
 type ChatMode = "coach" | "learn";
-type Message = { id: string; role: "user" | "assistant"; content: string; mode?: ChatMode; /** Fixed product copy, not a model answer: never sent back as history. */ kind?: "guide"; citations?: Citation[]; grounded?: boolean; streaming?: boolean; outcome?: LearnOutcome };
+type Message = { id: string; role: "user" | "assistant"; content: string; mode?: ChatMode; /** Fixed product copy, not a model answer: never sent back as history. */ kind?: "guide" | "memory"; citations?: Citation[]; grounded?: boolean; streaming?: boolean; outcome?: LearnOutcome };
 type MessagesByMode = Record<ChatMode, Message[]>;
 type ModeState<T> = Record<ChatMode, T>;
 
@@ -70,6 +72,7 @@ const MAKE_SIMPLER = { label: "Make it simpler", send: "Make it simpler" };
 function answerLabel(message: Message): string {
   const state = coachMaterialState({ content: message.content, grounded: message.grounded, streaming: message.streaming });
   if (message.kind === "guide") return "LEARN · HOW IT WORKS";
+  if (message.kind === "memory") return "WHAT I REMEMBER";
   if (message.mode === "learn") {
     if (state === "streaming") return "LEARN · READING YOUR MATERIALS…";
     if (message.outcome) {
@@ -82,8 +85,9 @@ function answerLabel(message: Message): string {
   return state === "insufficient" ? "COACH · NEEDS MORE MATERIAL" : "COACH · PRACTICE";
 }
 
-export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMaterials, onOpenPractice, view, onViewChange, focusTopicId, onClearFocus, onTopicsChanged, phase3Learn = false, explorePreview = false, requestedChat = { mode: "coach", nonce: 0 } }: {
+export function CoachPanel({ roomId, recall = null, coaching, readyCount, topics, onOpenMaterials, onOpenPractice, view, onViewChange, focusTopicId, onClearFocus, onTopicsChanged, phase3Learn = false, explorePreview = false, requestedChat = { mode: "coach", nonce: 0 } }: {
   roomId: string;
+  recall?: Recall | null;
   coaching: ReturnType<typeof useCoachPreferences>;
   readyCount: number;
   topics: Topic[];
@@ -99,6 +103,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
   explorePreview?: boolean;
   requestedChat?: { mode: "learn" | "coach"; nonce: number };
 }) {
+  const about = useAboutMe();
   const [draft, setDraft] = useState(coaching.applied);
   const [learnDraft, setLearnDraft] = useState<LearnPreferences>(coaching.learnApplied);
   const coachDirty = !sameCoachPreferences(draft, coaching.applied);
@@ -230,8 +235,10 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
   const activeTopicIds = chatMode === "coach" ? coachTopicIds : learnTopicIds;
   const messages = messagesByMode[chatMode];
   /** The math problem on the table. It stays put while the next reply is on its way, so the keys do not jump. */
+  // What he remembers is an aside: the problem above it is still the one being worked on.
+  const lastTurn = messages.filter((message) => !message.kind).at(-1);
   const activeMath: MathView | null = chatMode === "coach"
-    ? parseMathMessage(messages.filter((message) => message.role === "assistant" && !message.streaming).at(-1)?.content ?? "")?.view ?? null
+    ? parseMathMessage(messages.filter((message) => message.role === "assistant" && !message.streaming && !message.kind).at(-1)?.content ?? "")?.view ?? null
     : null;
   const cursorTopicId = activeTopicId(activeTopicIds, cursors[chatMode]);
   const selectedTopics = topics.filter((topic) => topic.id === cursorTopicId);
@@ -554,6 +561,11 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     const messageMode: ChatMode = replying === "ask" ? "learn" : "coach";
     const text = input.trim();
     if (!text || pendingRef.current[messageMode] || (messageMode === "coach" ? coaching.applying : coaching.learnApplying)) return;
+    if (about && asksWhatHeRemembers(text)) {
+      setPrompts((current) => ({ ...current, [messageMode]: "" }));
+      showLocal(messageMode, "memory", text, whatHeRemembers(about, recall, new Date()));
+      return;
+    }
     if (messageMode === "learn" && /\b(explain all topics|teach my selected topics)\b/i.test(text)) {
       void teachSelected(text);
       return;
@@ -577,7 +589,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
     // streaming placeholder are added — so the engine can dedupe a new
     // batch of practice questions against everything already asked.
     const priorHistory = messagesByMode[messageMode]
-      .filter((message) => !message.streaming && message.kind !== "guide")
+      .filter((message) => !message.streaming && !message.kind)
       .map((message) => ({ role: message.role, content: message.content }));
     const scopedTopicIds = topicIdsOverride ?? (activeTopicId(replying === "coach" ? coachTopicIds : learnTopicIds, cursorRef.current[messageMode]) ? [activeTopicId(replying === "coach" ? coachTopicIds : learnTopicIds, cursorRef.current[messageMode]) as string] : []);
     const scopedTopics = topics.filter((topic) => scopedTopicIds.includes(topic.id));
@@ -699,14 +711,18 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
 
   /** The "How Learn works" starter: answered locally with fixed copy, no model call. */
   function showLearnGuide(text: string) {
-    if (pendingRef.current.learn) return;
-    setErrors((current) => ({ ...current, learn: null }));
+    if (!pendingRef.current.learn) showLocal("learn", "guide", text, LEARN_GUIDE_TEXT);
+  }
+
+  /** Puts a fixed answer in the chat. It is not saved and no model ever sees it. */
+  function showLocal(mode: ChatMode, kind: NonNullable<Message["kind"]>, text: string, answer: string) {
+    setErrors((current) => ({ ...current, [mode]: null }));
     setMessagesByMode((current) => ({
       ...current,
-      learn: [
-        ...current.learn,
-        { id: crypto.randomUUID(), role: "user", content: text, mode: "learn", kind: "guide" },
-        { id: crypto.randomUUID(), role: "assistant", content: LEARN_GUIDE_TEXT, mode: "learn", kind: "guide", grounded: false }
+      [mode]: [
+        ...current[mode],
+        { id: crypto.randomUUID(), role: "user", content: text, mode, kind },
+        { id: crypto.randomUUID(), role: "assistant", content: answer, mode, kind, grounded: false }
       ]
     }));
   }
@@ -1075,7 +1091,7 @@ export function CoachPanel({ roomId, coaching, readyCount, topics, onOpenMateria
               <span className="answerKicker"><StudigoMascot state={message.streaming ? "thinking" : "sources"} size={28} mark />{answerLabel(message)}</span>
               {combo ? <MathComboView combo={combo.combo} /> : null}
               {model ? <MathModelView model={model} /> : null}
-              {math ? <MathReply view={math.view} words={math.words} current={index === messages.length - 1} disabled={busy || restoring} onSend={(text) => void coach(text)} />
+              {math ? <MathReply view={math.view} words={math.words} current={message === lastTurn} disabled={busy || restoring} onSend={(text) => void coach(text)} />
                 : combo ? (combo.prompt ? <div className="answerText">{combo.prompt}</div> : null) : <div className="answerText"><RichText text={message.content} />{message.streaming && <span className="caret" aria-hidden="true" />}</div>}
               {message.citations && <div className="lessonCitations"><CitationChips citations={message.citations} /></div>}
               {outcomeView && message.outcome?.kind === "partial_coverage" && <p className="formNotice" role="status">{outcomeView.message}</p>}

@@ -10,6 +10,14 @@ export type CanonicalTopicEvidence = {
   rematchAt: string | null; supported: boolean;
   /** What the student showed, as four separate facts. Set when STUDIGO_LEARNER_PROFILE is on (lib/learner-profile.ts). */
   profile?: LearnerProfile;
+  /** What choosing the next step needs. Set when STUDIGO_LEARNING_LOOP is on too (lib/learning-loop.ts). */
+  loop?: LoopFacts;
+};
+export type LoopFacts = {
+  /** The estimated chance of a right answer without help, right now. It orders topics. It is never shown, saved or used to grant anything. */
+  chance: number | null;
+  failureStreak: number;
+  testAt: string | null;
 };
 type TopicRow = { id:string;room_id:string;mastery_score:number;status:string;last_practiced_at:string|null };
 /** Existing presentation accepts a number. It is a compatibility index, never a policy input. */

@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
 import { grownUpsReport } from "@/lib/grown-ups-report";
-import { programFlag } from "@/lib/program-flags";
+import { betaDeletionLabel } from "@/lib/account-retention";
+import { memoryOn } from "@/lib/companion-memory";
+import { playFirst, programFlag } from "@/lib/program-flags";
 import { listRooms, listTopics, type Topic } from "@/lib/rooms";
 import { GrownUpsGate } from "@/components/grown-ups/door";
 import { testDateOf } from "@/components/grown-ups/plan-choices";
@@ -34,6 +36,10 @@ export default async function GrownUpsPage() {
   const topicsByRoom = new Map<string, Topic[] | null>(
     await Promise.all(rooms.map(async (room) => [room.id, await readTopics(room.id)] as const))
   );
+  // The game view has no sidebar, so the way back and the notice that sits there are shown here.
+  const alone = playFirst();
+  const remembers = await memoryOn();
+  const retention = alone ? await betaDeletionLabel(user.id) : null;
   const report = grownUpsReport(rooms, topicsByRoom, now);
   const planRooms: PlanRoom[] = rooms.map((room) => ({
     id: room.id,
@@ -46,6 +52,8 @@ export default async function GrownUpsPage() {
     <GrownUpsGate>
       <div className="guPage">
         <header className="guHeader">
+          {alone && <Link className="guLink" href="/app">Back to Studigo</Link>}
+          {retention && <p className="guNote">{retention}</p>}
           <p className="guKicker">Grown-ups</p>
           <h1>What your child can really do</h1>
         </header>
@@ -66,6 +74,7 @@ export default async function GrownUpsPage() {
           <h2 className="guSectionTitle" id="grown-ups-account">Account</h2>
           <p className="guBody">{user.is_anonymous ? "This is a guest session. Make an account to keep this work." : `Signed in as ${user.email}.`}</p>
           <p className="guBody"><Link className="guLink" href="/pack" prefetch={false}>Study packs saved on this device</Link></p>
+          {remembers && <p className="guBody"><Link className="guLink" href="/app/memory">What Studigo remembers about your child</Link>. All of it is on that page, and you can wipe it there.</p>}
           {!user.is_anonymous && (
             <form action={signOutAction}>
               <SignOutButton className="guButton" />

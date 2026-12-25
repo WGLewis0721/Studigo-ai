@@ -86,6 +86,8 @@ export function progressHeadline(topics: Topic[], areas: WeakArea[], now: Date |
   const canonical = topic.canonical!;
   const action = (label: string) => ({ label, mode, topicId: topic.id });
   if (first.blindSpots) return { title: 'Wait, I want to look at one with you.', line: `You felt sure about ${topic.title}, and it didn't go your way. Those are the best ones to fix.`, action: action('Try it again') };
+  if (first.step?.why === 'build_first' && first.step.helps) return { title: 'I found the sticky bit.', line: `${topic.title} is what makes ${first.step.helps} work. Let's get it solid first.`, action: action('Start with this one') };
+  if (first.step?.why === 'stretch') return { title: 'Want a trickier one?', line: `You've got ${topic.title}. Let's see how far it goes.`, action: action('Go further') };
   if (canonical.needsCheck) return { title: 'One slipped. Let\'s get it back.', line: `You had ${topic.title} before, so it'll come back faster this time.`, action: action('Get it back') };
   if (canonical.reviewDue) return { title: 'Did it stick?', line: `You did ${topic.title} on your own before. Let's see if you still have it.`, action: action('Start a memory check') };
   if (canonical.stage === 'not_checked') return stamps
