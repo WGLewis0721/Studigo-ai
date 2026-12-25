@@ -3,7 +3,7 @@ import {
   type AchievementEvent, type BodyPart, type CharacterState, type LearningEvent, type MotionLevel, type Placement, type Shot, type ViewAssets
 } from "@studigo/character";
 import { pageAudio } from "@/lib/play-sound";
-import { Pace } from "./pace";
+import { Pace, noGraphicsCard } from "./pace";
 
 /* Studigo in 3D, drawn into one canvas. This file and the character package are
    only downloaded after the page is ready to use, so they never slow it down.
@@ -98,6 +98,12 @@ export async function startLive(canvas: HTMLCanvasElement, options: LiveOptions)
   // Without a graphics card the browser would draw him on the processor and every tap in the app would wait for him.
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power", failIfMajorPerformanceCaveat: !PATIENT });
   if (!gl) throw new Error("no WebGL 2");
+  // the option above is meant to refuse this, and Chrome lets it through
+  const card = gl.getExtension("WEBGL_debug_renderer_info");
+  if (!PATIENT && noGraphicsCard(gl.getParameter(card?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER))) {
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    throw new Error("no graphics card");
+  }
   const view = await CharacterView.open(gl, await loadAssets());
   if (options.heard) try { pageAudio(); } catch { /* he is quiet on this device */ }
   const he = new Character({ seed: Math.floor(Math.random() * 1e6), motion: options.motion });
