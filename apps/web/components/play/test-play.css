@@ -38,3 +38,7 @@
   .pTest .pQuizCenter > :not(.stg, .studigoFigure, .pTestHost, .pQuizPortal) { grid-column: 2; }
   .pTest .pTestKeys .pKey, .pTest .pTestKeys .pRound { min-height: 52px; height: 52px; }
 }
+@media (min-aspect-ratio: 1 / 1) and (max-height: 380px) {
+  .pTest .pQuizNext .pKey small { display: none; }
+  .pTest .pQuizSheet { padding-top: 12px; }
+}
