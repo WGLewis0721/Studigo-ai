@@ -20,6 +20,7 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Local testing with the real model: one made-up science page read, mapped, quizzed and coached four times, and about 130 short answers to tune how Coach answers a student's own question | Questions a child would type about four short made-up pages | Not shown by the gateway to this session. About 170 short calls. See the AI Gateway page in Vercel | None |
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Tuning what Coach says after a miss, and trying the talk screen | About 400 short replies to made-up wrong answers on two short made-up pages, and three short chats | Not shown per call on this route | none |
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini` | Measuring whether Coach takes a joke for a wrong answer. Two changes were tried and neither was kept | About 800 short replies to made-up jokes and wrong guesses on three short made-up pages | Not shown per call on this route | none |
+| 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Comparing how quiz questions explain themselves, before and after a change, and one whole practice test | 48 sets of five questions on six short made-up pages, one test of ten, and 16 local test pages filed again | Not shown per call on this route | none |
 
 ## Running total
 
