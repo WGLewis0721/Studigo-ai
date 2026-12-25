@@ -57,12 +57,39 @@ test("he leans in at a minute, sleeps at three, and any touch wakes him", () => 
   assert.equal(c.state().activity, "reacting");
 });
 
-test("he is quiet while a student works", () => {
-  const c = new Character({ seed: 5 });
+test("beside a student who is working he reads along and breathes, and nothing more", () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const c = new Character({ seed });
+    c.working(true);
+    const seen = watch(c, 58);
+    assert.ok(seen.length >= 3 && seen.length <= 5, `seed ${seed} did ${seen.length}`);
+    assert.ok(seen.every((h) => HABITS[h.habit].company), seen.map((h) => h.habit).join());
+    c.working(false);
+    const after = watch(c, 40);
+    assert.ok(after.length >= 1 && after.every((h) => !HABITS[h.habit].company), after.map((h) => h.habit).join());
+  }
+});
+
+test("what he does beside them is small: no hands, no feet, no sound, and his head hardly turns", () => {
+  const most = { headX: 0.06, headY: 0.1, headZ: 0.08, neckY: 0.05, neckX: 0.03, chestX: 0.08, chestZ: 0.04, hipsX: 0.02, hipsRoll: 0.05, stretch: 0.02 } as Record<string, number>;
+  for (const [name, { beats, company, size }] of Object.entries(HABITS)) {
+    if (!company) continue;
+    assert.equal(size, "small", name);
+    for (const { pose } of beats) for (const [k, v] of Object.entries(pose)) {
+      assert.ok(!/^(hand|foot|toe|curl|thumb|fan|wrist|elbow|root|hipsY|jaw)/.test(k), `${name} moves ${k}`);
+      if (k in most) assert.ok(Math.abs(v!) <= most[k]!, `${name}: ${k} ${v}`);
+    }
+  }
+  assert.equal(watch((() => { const c = new Character({ seed: 5, motion: "calm" }); c.working(true); return c; })(), 58).length, 0);
+});
+
+test("he stays up with a student who is still working after three minutes", () => {
+  const c = new Character({ seed: 4 });
   c.working(true);
-  assert.equal(watch(c, 58).length, 0);
-  c.working(false);
-  assert.ok(watch(c, 20).length >= 1);
+  watch(c, 400);
+  assert.notEqual(c.state().activity, "sleep");
+  watch(c, 30);
+  assert.equal(c.state().activity, "sleep");
 });
 
 test("a habit stops the moment something happens", () => {
@@ -88,8 +115,9 @@ test("his eyes start every turn of his head", () => {
   }
 });
 
-test("nothing jumps in three minutes of idling", () => {
-  const c = new Character({ seed: 12 }), size = { ...c.update(0).face, ...c.update(0).body };
+for (const work of [false, true]) test(`nothing jumps in three minutes of ${work ? "keeping a student company" : "idling"}`, () => {
+  const c = new Character({ seed: 12 }); c.working(work);
+  const size = { ...c.update(0).face, ...c.update(0).body };
   let before = { ...size };
   for (let i = 0; i < 60 * 175; i++) {
     const p = c.update(1 / 60), now = { ...p.face, ...p.body };
