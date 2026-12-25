@@ -16,9 +16,13 @@ jobs:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      # the app's type check reads the website's code, which needs the website's own packages
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 pnpm install --frozen-lockfile
+        working-directory: .
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck && npm test
       - name: Build the phone app as a web page
