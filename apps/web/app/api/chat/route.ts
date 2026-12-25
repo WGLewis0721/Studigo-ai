@@ -12,7 +12,7 @@ import { MIN_SIMILARITY } from "@/lib/retrieval";
 import { InvalidTopicScopeError, LearnStageError, runStudigoEngine } from "@/lib/engine";
 import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutcome } from "@/lib/learn-outcome";
 import { isUuid } from "@/lib/ids";
-import { parseMathMessage } from "@/lib/math-view";
+import { recentTalk } from "@/lib/recent-talk";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
 import { openQuestionOf, savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
@@ -154,16 +154,7 @@ async function guardedPost(request: Request) {
   // student has already seen. A failed save costs the reload, not the answer.
   if (surface !== "ask") await savePointer(service, { ownerId: user.id, roomId, surface }, { conversationId });
 
-  const { data: priorMessages } = await supabase
-    .from("messages")
-    .select("role, content")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
-    .limit(20);
-
-  const history = ((priorMessages ?? []) as Array<{ role: string; content: string }>)
-    .filter((message) => message.role === "user" || message.role === "assistant")
-    .map((message) => ({ role: message.role as "user" | "assistant", content: parseMathMessage(message.content)?.words ?? message.content }));
+  const history = await recentTalk(supabase, conversationId);
 
   // Stored preferences are authoritative, including after a reload or tab change.
   // No browser-supplied directive text reaches the system prompt: the engine

@@ -285,13 +285,18 @@ test("14. a correct answer after a reveal cannot become independent", async () =
   assert.equal(w.replay().masteryEvidence, "not_demonstrated");
 });
 
-test("15. an irrelevant reply is not incorrect mastery evidence; only its clue is recorded", async () => {
-  const w = world(pending(undefined, 0));
-  const { ix } = await turn(w, "pizza", { evaluation: { intent: "irrelevant", concepts: [] } });
-  assert.equal(byId(w, ix, "attempt"), undefined);
-  assert.equal(byId(w, ix, "support")?.result, "help");
-  assert.equal(w.replay().incorrectStreak, 0);
-  assert.ok(![...w.events.values()].some((e) => e.result === "incorrect"));
+test("15. an irrelevant reply is not incorrect mastery evidence; only a clue it earned is recorded", async () => {
+  for (const on of [true, false]) {
+    process.env.STUDIGO_TRY_AGAIN = on ? "1" : "0";
+    try {
+      const w = world(pending(undefined, 0));
+      const { ix } = await turn(w, "pizza", { evaluation: { intent: "irrelevant", concepts: [] } });
+      assert.equal(byId(w, ix, "attempt"), undefined);
+      assert.equal(byId(w, ix, "support")?.result, on ? undefined : "help");
+      assert.equal(w.replay().incorrectStreak, 0);
+      assert.ok(![...w.events.values()].some((e) => e.result === "incorrect"));
+    } finally { delete process.env.STUDIGO_TRY_AGAIN; }
+  }
 });
 
 test("16. an explicit skip of an issued question records skipped", async () => {
