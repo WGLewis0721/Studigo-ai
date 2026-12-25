@@ -278,7 +278,8 @@ export async function generateQuizQuestions(args: {
   return result.questions
     .map((raw) => normalizeGeneratedQuestion(raw, args.chunks.length))
     .filter((question): question is GeneratedQuestion => question !== null)
-    .filter((question) => !allowed || allowed.includes(question.kind));
+    .filter((question) => !allowed || allowed.includes(question.kind))
+    .map((question) => ({ ...question, explanation: keepToPages(question.explanation, args.chunks.map((chunk) => chunk.content).join(" ")) }));
 }
 
 const PAGE = String.raw`(?:(?:the|your|this|these|our) )?(?:(?:study|source|class|course|provided|supplied|given|numbered|reading) )?(?:materials?|excerpts?|sources?|text|passage|document|description)(?: \d+)?`;
@@ -292,6 +293,20 @@ export function plainReason(text: string): string {
     .replace(/\s*(?:\((?:see )?(?:excerpts?|sources?) [\d, and]+\)|\[\d+\])/gi, "")
     .replace(TOLD_LAST, "")
     .replace(TOLD_FIRST, (_, before: string, first: string) => before + first.toUpperCase());
+}
+
+const ADDED_MEANING = /,\s+(?:each (?:one )?|which )?(?:represent|symboli[sz]|signif|stand(?:s|ing)? for|show|highlight|emphasi[sz]|reflect|demonstrat)\w*\b([^,.;!?]*)(?=[.!?]|$)/gi;
+const LINKING = new Set(["that", "this", "these", "those", "their", "there", "they", "from", "with", "into", "each", "have", "been", "were", "which", "what", "when", "will", "your", "importance", "important", "role"]);
+const stem = (word: string): string => word.toLowerCase().slice(0, 5);
+
+/**
+ * "…is a national symbol, representing strength and freedom": a meaning the model hangs on the end, often true and often
+ * not on the student's pages. It stays only when every word that matters in it is on the pages too.
+ */
+export function keepToPages(explanation: string, pages: string): string {
+  const said = new Set((pages.match(/[a-z]{4,}/gi) ?? []).map(stem));
+  return explanation.replace(ADDED_MEANING, (ending, meaning: string) =>
+    (meaning.match(/[a-z]{4,}/gi) ?? []).filter((word) => !LINKING.has(word.toLowerCase())).every((word) => said.has(stem(word))) ? ending : "");
 }
 
 /**

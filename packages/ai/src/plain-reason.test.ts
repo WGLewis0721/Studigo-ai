@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { normalizeGeneratedQuestion, plainReason } from "./study";
+import { normalizeGeneratedQuestion, keepToPages, plainReason } from "./study";
 
 test("a reason talks about the subject, not about the page it came from", () => {
   const said: Array<[string, string]> = [
@@ -37,4 +37,13 @@ test("a question does not point at a page the student cannot see", () => {
 test("a question reaches the student with a plain reason", () => {
   const question = normalizeGeneratedQuestion({ kind: "true_false", prompt: "Ice floats.", correct_choice: 0, explanation: "The material states that ice floats on water (Excerpt 1).", source_markers: [1] }, 1);
   assert.equal(question?.explanation, "Ice floats on water.");
+});
+
+test("a meaning the pages do not give is dropped, and one they do give stays", () => {
+  const pages = "The bald eagle is a national symbol of the United States. The flag has 50 stars, one for each state, and 13 stripes, one for each of the first colonies.";
+  assert.equal(keepToPages("The bald eagle is a national symbol of the United States, representing strength and freedom.", pages), "The bald eagle is a national symbol of the United States.");
+  assert.equal(keepToPages("The bald eagle is a national symbol, which symbolizes power. It is on the page.", pages), "The bald eagle is a national symbol. It is on the page.");
+  for (const kept of ["The flag has 50 stars, each representing one of the states.", "There are 13 stripes, representing the first colonies.", "Water heats up, then it rises.", "Start with 2x + 4 = 10. So x = 3."]) {
+    assert.equal(keepToPages(kept, pages), kept);
+  }
 });
