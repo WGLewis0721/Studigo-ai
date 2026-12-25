@@ -21,7 +21,8 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Tuning what Coach says after a miss, and trying the talk screen | About 400 short replies to made-up wrong answers on two short made-up pages, and three short chats | Not shown per call on this route | none |
 | 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini` | Measuring whether Coach takes a joke for a wrong answer. Two changes were tried and neither was kept | About 800 short replies to made-up jokes and wrong guesses on three short made-up pages | Not shown per call on this route | none |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Finds, the alcove | One carved stone alcove with a teal gem and a warm light | 190 credits | `apps/web/public/play/finds/alcove.webp` |
+| 2026-12-25 | ElevenLabs | gpt-image-2.5-sunburst | Closet, inside the tower | A round stone dressing room with a tall mirror, lanterns and an empty round stage | 268 credits | `apps/web/public/play/tower.webp` |
 
 ## Running total
 
-4,642 ElevenLabs credits.
+4,910 ElevenLabs credits.

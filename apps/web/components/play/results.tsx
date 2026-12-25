@@ -2,6 +2,7 @@
 
 import "./results.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { partItem, partWords } from "@/lib/closet";
 import { FINDS } from "@/lib/finds";
 import { playSound } from "@/lib/play-sound";
 import { ofWords } from "@/lib/quiz-run";
@@ -49,6 +50,7 @@ function told(block: Block, shown: boolean, now: boolean): { art: ReactNode; nam
     case "beaten": return { art: picture("boomerang"), name: "Rematch won", note: block.count === 1 ? "It got you before" : `${block.count} that got you before` };
     case "back": return { art: picture("firefly"), name: "Got it back", note: block.title };
     case "richer": return { art: <ItemArt item={block.item} size="100%" />, name: block.item.finish === "prism" ? "It shines now" : "It glows now", note: block.title };
+    case "closet": return { art: <ItemArt item={partItem(block.part)} size="100%" />, ...partWords(block.part) };
     case "find": return { art: picture(block.id), name: FINDS[block.id].name, note: FINDS[block.id].why };
     case "gem": return { art: <ItemArt item={block.item} size="100%" />, name: "New gem", note: block.title };
     case "next": return {

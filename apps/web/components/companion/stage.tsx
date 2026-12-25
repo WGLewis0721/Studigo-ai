@@ -4,9 +4,10 @@ import "./companion.css";
 import type { AchievementEvent, LearningEvent } from "@studigo/character";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { MIRRORED, STAGE_POSES, dirPose, type GazePose, type StagePose } from "@/lib/companion-logic";
+import type { Worn } from "@/lib/closet";
 import { onSoundChange, soundOn } from "@/lib/play-sound";
 import { SPRITES } from "./engine";
-import { useLiveStudigo } from "./live-studigo";
+import { useLiveStudigo, useWorn } from "./live-studigo";
 import type { Live } from "./live";
 import { canSummon, summonLive } from "./summon";
 
@@ -32,6 +33,7 @@ export type StageHandle = {
   /** Something on the page worth a look, in viewport pixels. */
   look(at: { x: number; y: number }): void;
 };
+type Stage = StageHandle & { wear(item: Worn | null): void };
 
 const SPARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c.6 4.2 3.8 7.4 8 8-4.2.6-7.4 3.8-8 8-.6-4.2-3.8-7.4-8-8 4.2-.6 7.4-3.8 8-8Z"/></svg>';
 const HEART = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 14.2 2.6 8.9a3.5 3.5 0 0 1 5-4.9l.4.4.4-.4a3.5 3.5 0 0 1 5 4.9Z"/></svg>';
@@ -63,11 +65,12 @@ export const StudigoStage = forwardRef<StageHandle, {
   const fxRef = useRef<HTMLSpanElement>(null);
   const saysRef = useRef<HTMLSpanElement>(null);
   const touchRef = useRef(onTouch), wordsRef = useRef(onSays);
-  const api = useRef<StageHandle | null>(null);
-  const restRef = useRef(rest);
+  const api = useRef<Stage | null>(null), worn = useWorn();
+  const restRef = useRef(rest), wornRef = useRef(worn);
 
   useEffect(() => { touchRef.current = onTouch; wordsRef.current = onSays; });
   useEffect(() => { restRef.current = rest; api.current?.hold(rest); }, [rest]);
+  useEffect(() => { wornRef.current = worn; api.current?.wear(worn); }, [worn]);
 
   useEffect(() => {
     const node = nodeRef.current, body = bodyRef.current, fx = fxRef.current;
@@ -214,6 +217,7 @@ export const StudigoStage = forwardRef<StageHandle, {
       onReady(ready) {
         he = ready;
         he.frame(behind === "cheer" ? "cheer" : behind ? "behind" : "stage", "right", 1);
+        he.wear(game ? wornRef.current : null);
         he.thinking(mood.thinking); he.working(mood.working); setVoice();
         if (news && now() - news.at < NEWS_MS) he.event(news.event);
         news = null;
@@ -225,6 +229,7 @@ export const StudigoStage = forwardRef<StageHandle, {
       hold(name) { holding = name; if (!he && now() >= busyUntil && !flying) { pose = ""; set(name); } },
       react,
       look: (at) => look(at.x, at.y, 1100),
+      wear: (item) => { if (game) he?.wear(item); },
       tell(event) { if (he) he.event(event); else if (wantsLive) news = { event, at: now() }; },
       mind(next) {
         // what he said was about the last answer, so it leaves when they start on the next question

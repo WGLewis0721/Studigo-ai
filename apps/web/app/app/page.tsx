@@ -11,6 +11,7 @@ import { programFlag } from "@/lib/program-flags";
 import { RoomCardLink } from "@/components/room-card-link";
 import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
 import { requireUser } from "@/lib/auth";
+import { closetOn } from "@/lib/closet-store";
 import { loadFinds } from "@/lib/finds-store";
 import { HomeWall } from "@/components/play/finds";
 import { PlayHome } from "@/components/play/home";
@@ -69,6 +70,7 @@ async function playHome(rooms: Awaited<ReturnType<typeof listRooms>>) {
       play={homePlay(room, next, playTopic(next), now)}
       hello={hello}
       islands={rooms.map(({ id, title }) => ({ id, title, island: islands[id] }))}
+      closetHref={await closetOn() ? "/app/closet" : undefined}
       findsHref={programFlag("STUDIGO_LEARNER_PROFILE") ? "/app/finds" : undefined}
       wall={<Suspense fallback={null}><Wall /></Suspense>}
       grownUpsHref="/app/grown-ups"

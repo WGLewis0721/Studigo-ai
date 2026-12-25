@@ -234,6 +234,7 @@ await studentRun({
     assert.ok(Number(at('alone')[0]?.value) >= 1 && Number(at('alone')[0].value) <= right, JSON.stringify(report.results));
     assert.equal(at('next').length, 1);
     assert.ok(report.results.length <= 4);
+    assert.deepEqual(at('closet').map((block) => block.name), ['Goggles'], JSON.stringify(report.results));
   });
   report.attempts = answered.map(({ is_correct, confidence }) => ({ is_correct, confidence }));
   check('Every answer is saved as the same kind of evidence, with how sure they were', () => {
@@ -253,6 +254,29 @@ await studentRun({
     assert.ok(['won', 'slipped'].includes(at(EQUATIONS).state), at(EQUATIONS).state);
   });
   await look('map-won', { main: '.pMapGo', fixed: true });
+
+  // --- His closet -----------------------------------------------------------------------------------
+  await page.goto(`${afterUrl}/app`, { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'Closet' }).click();
+  await page.locator('.pClosetThing').waitFor({ timeout: 60_000 });
+  const shelf = async () => ({ on: await page.locator('.pClosetThing').getAttribute('aria-pressed'), name: await page.locator('.pClosetThing').getAttribute('aria-label'), picks: await page.locator('.pClosetPick:not([data-next])').count(), next: await page.locator('.pClosetPick[data-next]').count() });
+  report.closet = { first: await shelf() };
+  check('The first gem opens one pair of goggles, and one more color is up ahead', () => { assert.equal(report.closet.first.on, 'false'); assert.equal(report.closet.first.picks, 1); assert.equal(report.closet.first.next, 1); });
+  const kept = page.waitForResponse((response) => response.url().endsWith('/api/closet') && response.request().method() === 'PUT');
+  await page.locator('.pClosetThing').click();
+  assert.equal((await kept).status(), 200);
+  await page.locator('.pClosetPick[data-next]').click();
+  report.closet.how = await page.locator('.pClosetSays .pSays').innerText();
+  check('Tapping the next one says how it is won', () => assert.match(report.closet.how, /next gem/));
+  await look('closet', { main: '.pClosetThing', fixed: true });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.pClosetThing').waitFor({ timeout: 60_000 });
+  report.closet.after = await shelf();
+  check('What he has on is still on him after coming back', () => assert.equal(report.closet.after.on, 'true'));
+  report.closet.refused = await page.evaluate(async () => (await fetch('/api/closet', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ worn: 'goggles:galaxy:stars:prism' }) })).status);
+  check('The server refuses a look that is not open yet', () => assert.equal(report.closet.refused, 403));
+  await page.goto(`${afterUrl}/app/rooms/${room}`, { waitUntil: 'networkidle' });
+  await page.locator('button.pMapPad').first().waitFor({ timeout: 60_000 });
 
   // --- Asking him -----------------------------------------------------------------------------------
   await page.getByRole('button', { name: /Ask Studigo/ }).first().click();

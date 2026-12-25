@@ -77,3 +77,10 @@ test("a find arrives last, only the first time, and says the rematch it was abou
   const beats = blockBeats([{ kind: "beaten", count: 1 }, { kind: "find", id: "jar" }]);
   assert.ok(beats[1]!.at - beats[0]!.at > 600);
 });
+
+test("something new in the closet is said once, after what won it", () => {
+  const before: Proof = { ...proof(1, topic("a"), topic("z")), closet: { gems: 0, kept: 0, finds: 0 } }, after: Proof = { ...proof(2, topic("a", { has: true, alone: 2 }), topic("z")), closet: { gems: 1, kept: 0, finds: 0 } };
+  assert.deepEqual(kinds(wonBy(before, after, ["a"], 0)), ["alone", "gem", "closet", "next"]);
+  assert.deepEqual(wonBy(before, after, ["a"], 0)[2], { kind: "closet", part: { kind: "goggles" } });
+  assert.ok(!kinds(wonBy(after, { ...after, at: 3 }, ["a"], 0)).includes("closet"));
+});
