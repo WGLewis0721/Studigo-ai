@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { signOutAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth";
+import { hasPassword } from "@/lib/delete-account";
 import { grownUpsFacts } from "@/lib/grown-ups-store";
 import { playFirst, programFlag } from "@/lib/program-flags";
+import { DeleteAccount } from "@/components/grown-ups/delete-account";
 import { GrownUpsGate } from "@/components/grown-ups/door";
 import { PlanView } from "@/components/grown-ups/plan-view";
 import { ReportView, TonightView } from "@/components/grown-ups/report-view";
@@ -50,9 +52,12 @@ export default async function GrownUpsPage() {
           <p className="guBody"><Link className="guLink" href="/pack" prefetch={false}>Study packs saved on this device</Link></p>
           {remembers && <p className="guBody"><Link className="guLink" href="/app/memory">What Studigo remembers about your child</Link>. All of it is on that page, and you can wipe it there.</p>}
           {!user.is_anonymous && (
-            <form action={signOutAction}>
-              <SignOutButton className="guButton" />
-            </form>
+            <>
+              <form action={signOutAction}>
+                <SignOutButton className="guButton" />
+              </form>
+              <DeleteAccount password={hasPassword(user)} />
+            </>
           )}
         </section>
       </div>

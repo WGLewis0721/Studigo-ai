@@ -17,7 +17,7 @@ const WORDS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
 await studentRun({
   folder: 'native-app-more',
   provenance: 'The phone app exported as a web page, the real server, local Supabase, synthetic files and a seeded test student. No language model: the questions about ideas were written by hand.'
-}, async ({ page, report, check, service, change, pageErrors }) => {
+}, async ({ page, report, check, service, change, someone, pageErrors }) => {
   const output = `${root}${process.env.EVIDENCE_DIR ?? 'artifacts/native-app-more'}/`, flow = [];
   const { key, look, signIn, round, rightFor, wrongFor, attempts } = appHands({ page, report, check, service, change }, { output, flow, email, password });
   const shown = (text) => page.getByText(text).filter({ visible: true }).last(), says = (text) => shown(text).waitFor({ timeout: 30_000 });
@@ -276,6 +276,29 @@ await studentRun({
   await says('Saved. It opens with no internet.');
   await page.waitForTimeout(1500);
   await writeFile(`${output}flow.json`, JSON.stringify(flow, null, 2));
+
+  // --- Deleting an account from the phone -----------------------------------------------------------------------
+  const them = await someone(`gone.${Date.now()}@studigo.test`);
+  await tab('Account').click();
+  await key('Sign out').click();
+  await page.getByLabel('Email').fill(them.email);
+  await page.getByLabel('Password').fill(them.password);
+  await key('Sign in').click();
+  await key('For grown-ups').click();
+  await pass();
+  await tab('Account').click();
+  await key('Delete this account').click();
+  const secret = page.getByLabel("The account's password");
+  await secret.fill('not the password');
+  await key('Delete everything').click();
+  await says(/Nothing was deleted/);
+  report.keptOnWrongPassword = await them.known();
+  await look('delete-account');
+  await secret.fill(them.password);
+  await key('Delete everything').click();
+  await page.getByLabel('Email').waitFor({ timeout: 30_000 });
+  report.deleted = { known: await them.known(), rooms: (await service(`study_rooms?owner_id=eq.${them.id}&select=id`)).length };
+  check('An account can be deleted from the phone, and only with its password', () => assert.deepEqual([report.keptOnWrongPassword, report.deleted.known, report.deleted.rooms], [true, false, 0]));
   report.pageErrors = pageErrors;
   check('Nothing broke along the way', () => assert.deepEqual(pageErrors.filter((message) => !/internet|fetch/i.test(message)), []));
 });

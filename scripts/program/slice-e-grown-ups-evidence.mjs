@@ -20,7 +20,7 @@ const NUMBERS = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 
 await studentRun({
   folder: 'slice-e-grown-ups',
   provenance: 'Real app, local Supabase, a synthetic worksheet and study guide, seeded test student. No language model: the topic list and the questions about ideas were written by hand (fixtures/math/scripted-practice.json).'
-}, async ({ page, report, check, service, change, shots, upload, signIn, pageErrors }) => {
+}, async ({ page, report, check, service, change, someone, shots, upload, signIn, pageErrors }) => {
   const { startQuiz, wrongFor, rightFor, reply, next, attempts } = quizzes({ page, service, change });
   const words = (selector) => page.locator(selector).allInnerTexts();
   const small = () => page.evaluate(() => [...document.querySelectorAll('.guPage a, .guPage button, .guDoor button, .guDoor input, .pack button, .pack a')]
@@ -152,5 +152,43 @@ await studentRun({
   check('Signing out removes saved packs from the device', () => assert.ok(true));
   const refused = await page.evaluate(async (path) => (await fetch(path)).status, link);
   check('A signed-out visitor cannot get a pack', () => assert.equal(refused, 401));
+
+  // --- Deleting an account ------------------------------------------------------------------------
+  const them = await someone(`gone.${Date.now()}@studigo.test`), others = (await service('study_rooms?select=id')).length;
+  const enter = async () => {
+    await page.goto(`${afterUrl}/login`, { waitUntil: 'networkidle' });
+    await page.locator('input[name="email"]').fill(them.email);
+    await page.locator('input[name="password"]').fill(them.password);
+    await page.locator('.authSubmit').click();
+  };
+  await enter();
+  await page.waitForURL(/\/app/, { timeout: 60_000 });
+  await page.goto(`${afterUrl}/app/grown-ups`, { waitUntil: 'networkidle' });
+  if (await answer.isVisible()) { await answer.fill(String(await ask())); await answer.press('Enter'); }
+  await page.getByRole('button', { name: 'Delete this account' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete this account?' });
+  await dialog.waitFor();
+  await shots('delete-account', EVERY, { here: true });
+  await dialog.getByLabel("The account's password").fill('not the password');
+  await dialog.getByRole('button', { name: 'Delete everything' }).click();
+  await dialog.getByRole('alert').waitFor();
+  report.wrongPassword = await dialog.getByRole('alert').innerText();
+  const still = await them.known();
+  check('A wrong password deletes nothing', () => { assert.match(report.wrongPassword, /Nothing was deleted/); assert.ok(still); });
+  await dialog.getByLabel("The account's password").fill(them.password);
+  await dialog.getByRole('button', { name: 'Delete everything' }).click();
+  await page.waitForURL(/\/login/, { timeout: 60_000 });
+  const left = { account: await them.known(), rooms: (await service(`study_rooms?owner_id=eq.${them.id}&select=id`)).length, documents: (await service(`documents?owner_id=eq.${them.id}&select=id`)).length, others: (await service('study_rooms?select=id')).length };
+  check("The account and every row of it are gone, and nobody else's", () => assert.deepEqual(left, { account: false, rooms: 0, documents: 0, others: others - 1 }));
+  await enter();
+  await page.getByText("That email and password don't match an account.").waitFor({ timeout: 30_000 });
+  check('It cannot be signed in to again', () => assert.ok(true));
+  // the nightly clean-up leaves a file alone for its first ten minutes, so those are moved along
+  await change(`storage_cleanup_jobs?owner_id=eq.${them.id}`, { created_at: new Date(Date.now() - 3_600_000).toISOString() });
+  const waiting = await them.stored(), cleaned = await fetch(`${afterUrl}/api/internal/storage-cleanup`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  const files = { waiting, cleaned: cleaned.status, stored: await them.stored(), jobs: (await service(`storage_cleanup_jobs?owner_id=eq.${them.id}&select=id`)).length };
+  check('The nightly clean-up removes the uploaded files', () => assert.deepEqual(files, { waiting: true, cleaned: 200, stored: false, jobs: 0 }));
+  const nobody = await fetch(`${afterUrl}/api/v1/account`, { method: 'DELETE' }), hidden = await fetch(`${beforeUrl}/api/v1/account`, { method: 'DELETE' });
+  check('Nobody signed in deletes nothing, and with the flag off there is nothing there', () => assert.deepEqual([nobody.status, hidden.status], [401, 404]));
   check('No page errors', () => assert.deepEqual(pageErrors, []));
 });

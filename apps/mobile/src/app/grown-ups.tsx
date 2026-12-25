@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { doorQuestion, isDoorAnswer } from "@/components/grown-ups/door-check";
 import { CHOICES_KEY, DAY_NAMES, DEFAULT_CHOICES, KIND_WORDS, MINUTE_CHOICES, parseChoices, planFor, testDay, toggleDay, type PlanChoices } from "@/components/grown-ups/plan-choices";
+import { DELETE_WORDS, hasPassword } from "@/lib/delete-account";
 import type { ClassReport } from "@/lib/grown-ups-report";
 import type { GrownUpsFacts } from "@/lib/grown-ups-store";
 import { useFacts } from "~/lib/facts";
@@ -215,6 +216,39 @@ function Account({ remembers, retention }: { remembers: boolean; retention: stri
       {remembers && <Key wide size="small" tone="stone" label="What Studigo remembers" onPress={() => router.push("/about-me")} />}
       {Boolean(packs?.length) && <Key wide size="small" tone="stone" label="Saved study packs" onPress={() => router.push("/pack")} />}
       <Key wide size="small" tone="stone" label="Sign out" onPress={() => { openUntil = 0; void supabase.auth.signOut({ scope: "local" }); }} />
+      {session && <DeleteAccount password={hasPassword(session.user)} />}
     </Tablet>
+  );
+}
+
+function DeleteAccount({ password }: { password: boolean }) {
+  const { grow } = useScreen(), [asking, setAsking] = useState(false), [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState<string | null>(null);
+  function close() { if (busy) return; setAsking(false); setTyped(""); setProblem(null); }
+  async function go() {
+    if (busy || (password && !typed)) return;
+    setBusy(true); setProblem(null);
+    const response = await fetch("/api/v1/account", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: typed }) }).catch(() => null);
+    if (response?.ok) { openUntil = 0; setAsking(false); await supabase.auth.signOut({ scope: "local" }); return; }
+    const { error } = await response?.json().catch(() => ({})) as { error?: string } ?? {};
+    setProblem(error ?? DELETE_WORDS.failed); setBusy(false);
+  }
+  return (
+    <>
+      <Key wide size="small" tone="stone" label="Delete this account" onPress={() => setAsking(true)} />
+      <Sheet open={asking} onClose={close} label="Delete this account">
+        <Title size={22}>Delete this account?</Title>
+        <Body>{DELETE_WORDS.what}</Body>
+        {password && (
+          <View style={{ gap: 6 }}>
+            <Body firm>{DELETE_WORDS.password}</Body>
+            <TextInput accessibilityLabel={DELETE_WORDS.password} value={typed} onChangeText={setTyped} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" editable={!busy}
+              style={{ minHeight: 56 * grow, paddingHorizontal: 16, borderRadius: 16, borderWidth: 3, borderColor: C.stoneLip, backgroundColor: "#fffdf6", fontFamily: F.read, fontSize: 18 * grow, color: C.ink }} />
+          </View>
+        )}
+        {problem && <Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16 * grow, color: "#8c2f0b" }}>{problem}</Text>}
+        <Key wide size="small" tone="gem" label="Keep it" disabled={busy} onPress={close} />
+        <Key wide size="small" tone="stone" label={busy ? "Deleting" : "Delete everything"} disabled={busy || (password && !typed)} onPress={() => void go()} />
+      </Sheet>
+    </>
   );
 }
