@@ -2,6 +2,7 @@ import { embedText, rerankByOverlap, type RetrievedChunk } from "@studigo/ai";
 import { isPageCitable, type PageCoverageEntry } from "@studigo/documents";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toRetrievedChunks } from "@/lib/ingest";
+import { programFlag } from "@/lib/program-flags";
 import { writeStudyTrace } from "@/lib/study-trace";
 
 export const MAX_RETRIEVAL_CHUNKS = Number(process.env.STUDIGO_MAX_RETRIEVAL_CHUNKS || 8);
@@ -62,6 +63,21 @@ export async function retrieveForRoom(args: {
     latencyMs: Date.now() - started
   });
   return ranked;
+}
+
+/** A child's short question can score low against the very page that answers it. Below this nothing is worth a look. */
+const WORTH_A_LOOK = 0.1;
+
+/**
+ * The pages for a student's own question. When none is a sure match, the closest few are
+ * still read: the answer rules refuse what those pages do not say, and an answer with no
+ * source is never shown.
+ */
+export async function retrieveForQuestion(args: Parameters<typeof retrieveForRoom>[0], retrieve: typeof retrieveForRoom = retrieveForRoom): Promise<RetrievedChunk[]> {
+  if (!programFlag("STUDIGO_OWN_QUESTIONS")) return retrieve(args);
+  const near = await retrieve({ ...args, minSimilarity: WORTH_A_LOOK });
+  const sure = near.filter((chunk) => chunk.similarity >= MIN_SIMILARITY);
+  return sure.length ? sure : near.slice(0, 4);
 }
 
 function rerankChunks(query: string, chunks: RetrievedChunk[]) {
