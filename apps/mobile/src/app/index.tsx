@@ -53,19 +53,21 @@ function OnTheIsland({ island, finds, closet, late }: { island: Island; finds: H
   const art = wide ? { w: Math.max(width, height * 1.5), ratio: 1.5 } : { w: Math.max(width * 1.18, height * 0.46), ratio: 2 / 3 }, high = art.w / art.ratio;
   const left = (width - art.w) / 2, top = wide ? (height - high) / 2 : 0, tall = roomy ? Math.min(330, height * 0.27) : short ? 170 : 206;
   const feet = Math.min(top + high * (wide ? 0.62 : short ? 0.57 : 0.535), (keysTop || height) - 14), over = short || wide;
+  // he takes the taps where he stands, so on a narrow screen his box keeps clear of the names
+  const box = tall * (wide ? 1.3 : short ? 0.95 : 1);
   const spot = (at: (typeof PLACES)[keyof typeof PLACES]) => { const [x, y, w, h] = at[wide ? 1 : 0]; return { left: Math.max(6, left + art.w * x), top: top + high * y, width: art.w * w, height: high * h }; };
   const line = late ? LINES.oldCopy : words ?? hello;
 
   return (
     <View style={{ flex: 1, overflow: "hidden", backgroundColor: C.night }}>
       <Image source={wide ? ART.homeWide : ART.homeTall} style={{ position: "absolute", left, top, width: art.w, height: high }} contentFit="cover" priority="high" />
-      <LinearGradient colors={["rgba(31,17,71,0)", "rgba(31,17,71,0.8)", C.night]} locations={[0, 0.6, 1]} style={{ position: "absolute", left: 0, right: 0, top: wide ? "60%" : top + high * 0.62, bottom: 0 }} pointerEvents="none" />
+      <LinearGradient colors={["rgba(31,17,71,0)", "rgba(31,17,71,0.8)", C.night]} locations={[0, 0.6, 1]} style={{ position: "absolute", left: 0, right: 0, top: wide ? "60%" : top + high * 0.62, ...(wide ? { bottom: 0 } : { height: high * 0.38 + 1 }) }} pointerEvents="none" />
       {finds && <Wall found={finds.map((find) => find.id)} art={art.w} left={left} top={top} high={high} wide={wide} />}
-      {finds && <Place name="Your finds" onPress={() => router.push("/finds")} style={spot(PLACES.finds)} />}
+      {finds && <Place name="Your finds" onPress={() => router.push("/finds")} style={spot(PLACES.finds)} label={over ? wide ? "under" : "corner" : "over"} />}
       {closet && <Place name="Closet" onPress={() => router.push("/closet")} style={spot(PLACES.closet)} />}
 
-      <View style={{ position: "absolute", left: width / 2 - tall * 0.65, top: feet - tall * 0.94 }}>
-        <Studigo pose="wave" width={tall * 1.3} height={tall} news="sessionReturn" />
+      <View style={{ position: "absolute", left: (width - box) / 2, top: feet - tall * 0.94 }}>
+        <Studigo pose="wave" width={box} height={tall} news="sessionReturn" />
       </View>
       <View pointerEvents="none" style={[{ position: "absolute", left: 16, right: 16, alignItems: "center" }, over ? { bottom: height - (feet - tall * 0.96) } : { top: feet + 14 }]}>
         <Says tail={over ? "down" : "up"} most={330}>{line}</Says>
@@ -95,11 +97,11 @@ function OnTheIsland({ island, finds, closet, late }: { island: Island; finds: H
   );
 }
 
-/** Somewhere to go that is drawn in the picture, with its name under it. */
-function Place({ name, onPress, style }: { name: string; onPress: () => void; style: ViewStyle }) {
+/** Somewhere to go that is drawn in the picture, with its name on it. */
+function Place({ name, onPress, style, label = "under" }: { name: string; onPress: () => void; style: ViewStyle; /** Where the name fits without him or his words on top of it. */ label?: "under" | "over" | "corner" }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => { play("tap"); onPress(); }} style={({ pressed }) => [{ position: "absolute", justifyContent: "flex-end", transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
-      <View style={{ marginBottom: -18 }}><Plate lines={1}>{name}</Plate></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={() => { play("tap"); onPress(); }} style={({ pressed }) => [{ position: "absolute", justifyContent: label === "over" ? "flex-start" : "flex-end", alignItems: label === "corner" ? "flex-start" : "center", transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
+      <View style={label === "over" ? { marginTop: -12 } : { marginBottom: -18 }}><Plate lines={1}>{name}</Plate></View>
     </Pressable>
   );
 }
