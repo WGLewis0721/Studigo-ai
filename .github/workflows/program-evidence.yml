@@ -97,7 +97,7 @@ jobs:
         run: |
           pnpm --filter @studigo/web build
           cd apps/web
-          STUDIGO_MATH_COACH=0 STUDIGO_OWN_QUESTIONS=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
+          STUDIGO_MATH_COACH=0 STUDIGO_OWN_QUESTIONS=0 STUDIGO_TRY_AGAIN=0 pnpm exec next start --hostname 127.0.0.1 -p 3000 > /tmp/before.log 2>&1 &
           STUDIGO_MATH_COACH=1 pnpm exec next start --hostname 127.0.0.1 -p 3001 > /tmp/after.log 2>&1 &
           for port in 3000 3001; do
             for i in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$port/login" && break; sleep 1; done
