@@ -62,7 +62,7 @@ export default function NewClass() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky dim={0.45} />
       <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: safe.top + 10 }}>
-        <Round icon="back" label="Back" sound="next" onPress={() => first ? setAsking(false) : router.back()} /><SoundKey />
+        <Round icon="back" label="Back" sound="next" onPress={() => first ? setAsking(false) : router.dismissTo("/")} /><SoundKey />
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wide ? 36 : 4, padding: 16, paddingBottom: safe.bottom + 20 }}>
         <View style={{ alignItems: "center", gap: 12 }}>

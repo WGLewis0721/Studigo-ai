@@ -29,7 +29,7 @@ function Editor({ about: saved, rooms }: Remembered) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky dim={0.45} />
-      <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: safe.top + 10 }}><Round icon="back" label="Back to your island" sound="next" onPress={() => router.back()} /><SoundKey /></View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingTop: safe.top + 10 }}><Round icon="back" label="Back to your island" sound="next" onPress={() => router.dismissTo("/")} /><SoundKey /></View>
       <View style={{ flex: 1, flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: "center", gap: wide ? 30 : 6, paddingHorizontal: 14 }}>
         <View style={{ flexDirection: wide ? "column-reverse" : "row", alignItems: "center", gap: 8 }}>
           <Studigo pose="wave" width={roomy ? 260 : short ? 120 : 150} height={roomy ? 220 : short ? 96 : 124} />

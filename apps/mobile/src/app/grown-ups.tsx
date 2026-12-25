@@ -30,7 +30,7 @@ function Page({ children, top }: { children: ReactNode; top?: ReactNode }) {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <Sky />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: safe.top + 10, paddingBottom: 8 }}><Round icon="back" label="Back to the island" sound="next" onPress={() => router.back()} />{top}</View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: safe.top + 10, paddingBottom: 8 }}><Round icon="back" label="Back to the island" sound="next" onPress={() => router.dismissTo("/")} />{top}</View>
       {children}
     </KeyboardAvoidingView>
   );

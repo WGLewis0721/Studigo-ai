@@ -56,6 +56,7 @@ function Talk({ roomId, title, ask: { topic, ready, about, recall } }: { roomId:
   }, [waiting]);
 
   const bag = () => router.push({ pathname: "/class/[roomId]/bag", params: { roomId } });
+  const map = () => router.dismissTo({ pathname: "/class/[roomId]", params: { roomId } });
   function send(words: string) {
     if (waiting || phase === "opening" || !words.trim()) return;
     Keyboard.dismiss(); // so the answer has the whole screen
@@ -64,7 +65,7 @@ function Talk({ roomId, title, ask: { topic, ready, about, recall } }: { roomId:
   const quiet = (move: Move) => <Key key={move.label} size="small" tone="stone" label={move.label} onPress={() => send(move.send)} style={{ flexGrow: 1 }} />;
 
   if (!ready) return (
-    <Page title={title} onBack={() => router.back()}>
+    <Page title={title} onBack={map}>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20, padding: 20 }}>
         <Studigo pose="read" width={260} height={210} />
         <Says tail="up">I need something to read first. Then you can ask me anything about it.</Says>
@@ -88,7 +89,7 @@ function Talk({ roomId, title, ask: { topic, ready, about, recall } }: { roomId:
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-      <Page title={title} onBack={() => router.back()} onEarlier={earlier.length ? () => setLooking(true) : undefined}>
+      <Page title={title} onBack={map} onEarlier={earlier.length ? () => setLooking(true) : undefined}>
         <View style={{ flex: 1, flexDirection: wide ? "row" : "column", alignItems: wide ? "center" : "stretch", justifyContent: "flex-end", gap: wide ? 24 : 0, width: "100%", maxWidth: wide ? 1120 : 620 * grow, alignSelf: "center", paddingHorizontal: 14, paddingBottom: typing ? 8 : safe.bottom + 10 }}>
           {!small && (wide ? <View style={{ flex: 0.8, alignItems: "center" }}>{him}</View> : him)}
           <View style={{ flexShrink: 1, flex: wide ? 1 : undefined, maxHeight: wide ? "100%" : undefined, gap: 12 }}>

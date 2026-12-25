@@ -34,7 +34,7 @@ function Wall({ found }: { found: FindId[] }) {
     <View style={{ flex: 1 }}>
       <Sky />
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 14, paddingTop: safe.top + 10 }}>
-        <Round icon="back" label="Back to your island" sound="next" onPress={() => router.back()} /><Plate size={18}>Your finds</Plate><SoundKey />
+        <Round icon="back" label="Back to your island" sound="next" onPress={() => router.dismissTo("/")} /><Plate size={18}>Your finds</Plate><SoundKey />
       </View>
       <View style={{ flex: 1, flexDirection: wide ? "row" : "column", alignItems: "center", paddingBottom: safe.bottom + 8 }}>
         <View style={{ width: wide ? width * host : "100%", flexDirection: wide ? "column-reverse" : "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 14 }}>

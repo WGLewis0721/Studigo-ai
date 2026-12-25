@@ -79,7 +79,7 @@ function Closet({ counts }: { counts: ClosetCounts }) {
           </View>
         )}
       </View>
-      {!open.goggles ? <Key slant sound="next" label="Win a gem" onPress={() => router.back()} style={{ marginBottom: 12 }} />
+      {!open.goggles ? <Key slant sound="next" label="Win a gem" onPress={() => router.dismissTo("/")} style={{ marginBottom: 12 }} />
         : wide ? <View accessibilityRole="radiogroup" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>{choices}</View>
         : <ScrollView key={tab} horizontal showsHorizontalScrollIndicator={false} style={{ alignSelf: "stretch" }} contentContainerStyle={{ flexGrow: 1, justifyContent: "center", gap: 8, paddingHorizontal: 6, paddingVertical: 4 }}>{choices}</ScrollView>}
     </Tablet>
@@ -91,7 +91,7 @@ function Closet({ counts }: { counts: ClosetCounts }) {
         <Image source={TOWER} style={{ position: "absolute", left: (view.w - art) / 2, bottom: -sunk, width: art, height: high }} contentFit="cover" />
         {view.w > 0 && <Studigo width={him} height={him} news={news} style={{ position: "absolute", left: (view.w - him) / 2, bottom: high * 0.291 - sunk }} />}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 14, paddingTop: safe.top + 10 }}>
-          <Round icon="back" label="Back to your island" sound="next" onPress={() => router.back()} /><Plate size={18}>Closet</Plate><SoundKey />
+          <Round icon="back" label="Back to your island" sound="next" onPress={() => router.dismissTo("/")} /><Plate size={18}>Closet</Plate><SoundKey />
         </View>
         <View pointerEvents="none" style={{ alignItems: "center", marginTop: short ? 6 : 12, paddingHorizontal: 16 }}><Says>{words ?? says}</Says></View>
       </View>
