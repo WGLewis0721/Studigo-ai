@@ -18,11 +18,12 @@ Everything below is on `main` and off in production unless it says otherwise. [F
 | E | The child's side as a game: Home, class map, bag, lesson, quiz | Merged (#309, #313, #314). Asking Studigo as a talk is in #316 |
 | E | Things to win, and the ledger the games will share | Held: #300 needs a production migration |
 | Paid plan | One free class, and a family plan that opens the rest | Held: #311 needs a production migration, prices and store accounts |
+| F | The iPhone and iPad app: everything a child does on the website's game view, the parents' side, a study pack that opens with no internet, and deleting the account | #328, #329 and the account deletion PR, stacked on #307. Played end to end as a web page; simulators in the "iPhone and iPad app" workflow. Nothing is sold in it yet |
 | D | Animation. Its record is in `docs/animation/`; start at `docs/animation/AGENTS.md` | #307 is open until William has seen the face, the whole-body acting and the first gear on his body |
 
 ## Next slice
 
-In order: the practice test in the game view, the closet and finds on the ledger (#300), the dressed 3D Studigo, a math lesson with worked steps, then the native client.
+In order: the ledger as the permanent record of finds and gear (#300, held), more gear fitted to his body once William has seen the first piece, livelier waiting habits, then a second round of screen reviews.
 
 ## North star
 
@@ -105,11 +106,10 @@ What that means for every slice:
 
 ## Open PRs from this run
 
-- #317: a clue first after a miss. It also repairs three live faults: after about ten turns Coach no longer heard the latest messages, "another one" could repeat the same question, and something off topic was saved as a wrong answer.
-- #316: asking Studigo as a talk with him, stacked on #307.
-- #307: his 3D face and body. Visual acceptance is the bar.
+- #307: his 3D face and body, and the game view built on them (#312 to #327 are merged into it). Visual acceptance is the bar.
+- #328, #329 and the account deletion PR: the iPhone and iPad app, stacked on #307.
 - #300: things to win. **Held:** production needs `20261222130000_reward_ledger.sql` first.
-- #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices.
+- #311: the family plan. **Held:** production needs `20261224200000_family_membership.sql` first, and prices. Deleting an account does not end a paid renewal yet. That has to be added here before anyone can pay.
 - #304: a version bump that waits for the packages it must move with.
 - #268 and #164 close when #307 and what follows it replace them. #50 is a game plan. It is labeled `games` and left open.
 
@@ -127,7 +127,8 @@ What that means for every slice:
 - Two migration files share the version `20261015010000` (`learn_mission_cursor` and `release_finished_ai_holds`). The Supabase CLI cannot apply both. Renaming one needs a check of what production has recorded, so it is left alone.
 - Give Vercel previews their own Supabase project or branch. Until then no signed-in testing can happen on a preview.
 - Before a large rollout of the guided journey: an index on `learn_mission_receipts (owner_id, room_id, created_at)`. The journey reads a student's own receipts, which is fast for a few classes and slow for many. It needs a migration, so it is not in the slice.
-- Physical iPhone, iPad and real Safari checks for the companion and the native app (list to be filled in by those slices).
+- Physical iPhone, iPad and real Safari checks for the companion and the native app. The list is in `apps/mobile/README.md`.
+- An Apple developer account, before the app can be put on a phone or in TestFlight. Google and Apple sign-in in the app need their own setup there too.
 
 ## Outcome status
 
@@ -135,13 +136,13 @@ What that means for every slice:
 |---|---|---|---|
 | 1 | Mathematics engine | Single-digit arithmetic pictures | `packages/math`. Coach, uploads and practice use it (merged, off in production) |
 | 2 | Document processing | Text, OCR and provenance; math is flat text | Fractions, powers, problem numbers and worksheet tables survive in PDFs, Word files and slides. Doubtful photo readings are marked and confirmed (merged, off in production) |
-| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line, names the first slip, and answers a student's own question first (merged, off in production). A clue before the answer is in review |
+| 3 | AI Coach | Pending-question Coach without math verdicts | Checks math line by line, names the first slip, and answers a student's own question first (merged, off in production). A clue comes before the answer (#307) |
 | 4 | Guided Learn | Learn mission; no verified end-to-end run | One journey through a guide, with the exact place saved and a handoff to Practice (merged, off in production) |
-| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math (merged, off in production). The practice test has no game screen yet |
+| 5 | Assessment | Quiz, flashcards, tests; retention adaptivity unverified | Missed and guessed questions come back after a break, with new numbers when they are math (merged, off in production). The practice test is the gate at the end of the map in the game view (#307) |
 | 6 | Learner intelligence | Assisted versus independent in the reducer | One profile keeps help, independent work, memory and transfer apart. A topic map and a small recall network choose one next step (merged, off in production). The network is trained on simulated students until there are real records |
 | 7 | 3D companion | Posed drawings in production; several unmerged tracks | A live 3D Studigo with a rebuilt mouth, expressions, idle and whole-body acting, in the app and in the game view (#307, open for William's eye) |
 | 8 | Personalized companion | Per-room Coach preferences only | Uses the name a student gave him, remembers where they left off, and shows, changes or wipes everything he keeps (merged, off in production) |
-| 9 | Customization and progression | Not built | Gems from the learner profile, 32 item skeletons with skins, and a first piece of gear fitted to his body. The closet waits for the ledger (#300) |
+| 9 | Customization and progression | Not built | Gems from the learner profile, 32 item skeletons with skins, eight finds on a wall, and a closet with a first piece of gear fitted to his body (#307). The permanent record waits for the ledger (#300) |
 | 10 | Games | Out of scope | Out of scope |
 | 11 | Ecosystem ledger | Not built | Built with its contract for the games (#300, held for its migration) |
-| 12 | Native client | Not built | Not built. Planned as an Expo app on the same account and saved learning |
+| 12 | Native client | Not built | An Expo app in `apps/mobile` on the same account, rules and saved learning (#328, #329). It has sign-in, uploads, lessons, rounds, the practice test, asking Studigo, finds, the closet, the parents' side, an offline study pack and account deletion. Buying a plan in the app and TestFlight wait for William's accounts |

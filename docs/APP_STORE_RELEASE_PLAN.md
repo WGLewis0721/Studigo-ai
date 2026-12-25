@@ -150,7 +150,7 @@ The first App Store client does not need every future feature, but it must suppo
 - [ ] Privacy manifest / required-reason API review as applicable.
 - [ ] App privacy answers match the shipped binary.
 - [ ] Age rating and education/minor-data review.
-- [ ] Account deletion available in-app.
+- [x] Account deletion available in-app, behind the grown-ups' question and the account's password. It must also end a paid renewal once plans can be bought.
 - [ ] Accessibility pass: VoiceOver, Dynamic Type/text scaling, contrast, touch targets, Reduce Motion, keyboard behavior.
 - [ ] Physical-device pass for supported iPhone and iPad sizes included at launch.
 - [ ] Validate auth callbacks, file picker, upload, PDF open/share, keyboard, safe areas, interruptions, offline/poor network, and background/resume.

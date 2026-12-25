@@ -4,6 +4,7 @@ The same Studigo as the website: one account, one saved progress, one set of rul
 
 - `src/app` screens · `src/ui` the game's look · `src/studigo` the character · `src/lib` sign-in and the server
 - `@/…` is `apps/web`, `@studigo/…` is `packages/`, `~/…` is this app's `src`. New rules go in the first two, never here.
+- `scripts/simulator.mjs` picks the newest iPhone and iPad the installed iOS can run, and `scripts/flow.mjs` writes the taps for them.
 - `scripts/pack.mjs` puts the character's files and the drawings into `src/packed` before every bundle.
 
 It started from the untracked `studigo-learn` Expo scaffold on William's PC. Expo SDK 57.
@@ -21,7 +22,7 @@ On a real phone, `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SUPABASE_URL` must be ad
 
 ## How it is checked
 
-The "iPhone and iPad app" workflow plays the app as a web page against the real server, then builds it on a Mac and plays the same round on an iPhone and an iPad simulator. Pictures of every step are kept with the run.
+The "iPhone and iPad app" workflow plays the app as a web page against the real server (`scripts/program/native-app-evidence.mjs`, then `native-app-more-evidence.mjs`), and writes the last visit down. It builds the app on a Mac and plays that visit on an iPhone and an iPad simulator. Pictures of every step are kept with the run.
 
 ## Needs a real iPhone and iPad
 
@@ -33,3 +34,5 @@ A simulator cannot answer these:
 - "Read it to me" with the phone's own voices, and his mouth following it
 - Large text, VoiceOver, and typing with the keyboard on a small phone
 - Losing the internet in the middle of a round, and coming back to the app a day later
+- Printing and sending a study pack from the share sheet
+- Filling in the password from the phone's own password keeper, and at "Delete this account"
