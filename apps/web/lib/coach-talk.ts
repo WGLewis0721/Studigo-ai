@@ -68,13 +68,13 @@ export function tableOf(reply: string, open: string | null): Table {
   };
 }
 
-export type Move = { label: string; send: string; sound?: "hint" };
+export type Move = { label: string; send: string };
 export const HINT: Move = { label: "Hint", send: "Give me a hint" };
 const SIMPLER: Move = { label: "Make it simpler", send: "Make it simpler" };
 
-/** The keys under the tablet: at most one that matters and a few quiet ones. Anything else can be typed. */
+/** The keys under the tablet: at most one that matters and three quiet ones. Anything else can be typed. */
 export function movesFor(table: Table): { go: Move | null; quiet: Move[] } {
-  if (table.math) return { go: null, quiet: table.math.view.stage === "work" ? [...table.math.view.chips, SIMPLER] : [] };
+  if (table.math) return { go: null, quiet: table.math.view.stage === "work" ? [...table.math.view.chips, SIMPLER].slice(0, 3) : [] };
   if (table.question) return { go: null, quiet: [HINT, SIMPLER, { label: "Skip it", send: "next" }] };
   if (!table.offer) return { go: null, quiet: [] };
   const answered = table.offer !== "Another one" && !table.missing;
