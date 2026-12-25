@@ -36,7 +36,7 @@
 .pAlcove[data-picked] .pAlcoveThing { animation: pThingHop .5s var(--ease-spring) both; }
 .pAlcove[data-fresh]:not([data-picked]) .pAlcoveThing { animation: pThingLand .62s var(--late) var(--ease-spring) both; }
 .pAlcoveClue { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); font: 800 clamp(2rem, 30cqh, 3.6rem)/1 var(--display); color: rgba(255, 224, 138, .85); text-align: center; pointer-events: none; }
-.pAlcove .pName { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: max-content; max-width: 108%; padding: 3px 10px 4px; white-space: nowrap; }
+.pAlcove .pName { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: max-content; max-width: none; padding: 3px 9px 4px; white-space: nowrap; }
 @keyframes pThingHop { 0% { transform: none; } 38% { transform: translateY(-16%) rotate(-5deg) scale(1.08); } 100% { transform: none; } }
 @keyframes pThingLand { 0% { opacity: 0; transform: translateY(-46%) scale(.7); } 55% { opacity: 1; transform: translateY(4%) scale(1.06, .94); } 100% { transform: none; } }
 
