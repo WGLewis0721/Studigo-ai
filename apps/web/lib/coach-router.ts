@@ -986,7 +986,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   if (own) {
     const chunks = await retrieveForQuestion({ supabase, roomId, query: own.question, matchCount: 8 }, deps.retrieveForRoom);
     const found = chunks.length
-      ? await deps.answerFromRetrievedContext({ question: own.question, chunks, instructions: [OWN_ANSWER_STYLE, ...(own.again ? [own.again] : []), ...pedagogyDirectives].join("\n") })
+      ? await deps.answerFromRetrievedContext({ question: own.question, chunks, instructions: [...pedagogyDirectives, OWN_ANSWER_STYLE, ...(own.again ? [own.again] : [])].join("\n") })
       : null;
     const answer = found?.grounded ? found : { text: NOT_IN_THE_PAGES, citations: [], grounded: false };
     const named = findNamedTopic(topics, own.question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);

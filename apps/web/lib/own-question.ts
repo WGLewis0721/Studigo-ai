@@ -14,7 +14,7 @@ export function isOwnQuestion(text: string): boolean {
 export const OWN_ANSWER_STYLE = [
   "The learner is a child who asked this in their own words. Answer in two or three short sentences they could say back.",
   "Use everyday words. When you use a course word, say what it means.",
-  "Do not use headings or bullets. Do not ask a question at the end. Never remark on what the learner did not know.",
+  "Do not use headings or bullets. Never remark on what the learner did not know. Stop when the question is answered: no task, no question, no \"now you try\" and no \"try saying\", even if a teaching style above asks for one.",
   "Say only what the excerpts say. If the thing they ask about is there, answer straight away with what the excerpts tell about it, even when that is only part of the reason.",
   "Only when the thing itself is missing, such as asking why someone left when no excerpt says that anyone left, treat it as a mix-up: begin with \"Your pages don't say that\", then what they do say. Never explain why something happened when no excerpt says it happened."
 ].join(" ");
