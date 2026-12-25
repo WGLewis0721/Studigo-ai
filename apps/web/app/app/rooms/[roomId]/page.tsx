@@ -8,7 +8,7 @@ import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
 import { rankWeakAreas } from "@/lib/study-planning";
-import { BagScreen, ClassMapScreen, LessonScreen, QuizScreen } from "@/components/play/class-screens";
+import { BagScreen, ClassMapScreen, CoachScreen, LessonScreen, QuizScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 import { programFlag } from "@/lib/program-flags";
@@ -52,10 +52,13 @@ export default async function RoomPage({
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
   if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} proof={proof} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
-  if (play && (!mode || mode === "quiz")) {
-    const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);
+  const coaching = play && mode === "coach" && !all;
+  if (coaching || (play && (!mode || mode === "quiz"))) {
+    const now = Date.now();
     const resting = topics.some((item) => item.canonical?.profile) && topics.every((item) => item.canonical?.profile?.independent.earned);
     const next = buildHomeNext(room, rankWeakAreas(topics, studyEvidence.evidence, studyEvidence.asOf), readiness, now, resting);
+    if (coaching) return <CoachScreen roomId={roomId} title={room.title} topic={(topics.find((item) => item.id === topic) ?? next.topic ?? topics[0])?.title ?? null} ready={documents.some(({ status }) => status === "ready" || status === "partial")} recall={recall} />;
+    const rooms = await listRooms(), days = daysUntil(room.test_date, now);
     return (
       <ClassMapScreen roomId={roomId} title={room.title} island={islandsFor(rooms)[roomId]} play={playClass({ ...room, document_count: documents.length }, topics, next, now)}
         testLabel={days === null ? undefined : days < 0 ? "It's done" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`} />

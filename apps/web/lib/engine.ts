@@ -6,7 +6,7 @@ import { guideNavigationIntent, retrieveGuideNavigationChunks } from "@/lib/guid
 import { classifyLearnOutcome, learnOutcomeMessage, type LearnDocumentStatus, type LearnOutcome } from "@/lib/learn-outcome";
 import { passagesForLesson, planContextualSearch } from "@/lib/contextual-retrieval";
 import { writeStudyTrace } from "@/lib/study-trace";
-import { runCoachTurn } from "@/lib/coach-router";
+import { runCoachTurn, type CoachTurnEvent } from "@/lib/coach-router";
 import type { LearningRoute } from "@/lib/learning";
 import type { CoachInteraction } from "@/lib/coach-learning-events";
 import { rankWeakAreas, summarizeCalibration, type PracticeEvidence } from "@/lib/study-planning";
@@ -84,7 +84,7 @@ export class InvalidTopicScopeError extends Error {
   }
 }
 
-type EngineEvent = GroundedStreamEvent & { outcome?: LearnOutcome; responseStored?: true };
+type EngineEvent = CoachTurnEvent & { outcome?: LearnOutcome };
 
 const EVIDENCE_WINDOW = 300;
 

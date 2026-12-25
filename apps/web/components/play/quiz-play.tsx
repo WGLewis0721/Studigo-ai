@@ -259,8 +259,8 @@ function BlankPrompt({ question, filled }: { question: RunQuestion; filled: stri
   );
 }
 
-/** Reads the question and its choices aloud, when the child asks. Nothing plays by itself. */
-export function ListenKey({ text }: { text: string }) {
+/** Reads the question and its choices aloud, when the child asks. Nothing plays by itself. `quiet` is words to tap, for use beside other text. */
+export function ListenKey({ text, quiet = false }: { text: string; quiet?: boolean }) {
   const [playing, setPlaying] = useState(false);
   const mouth = useRef<ReturnType<NonNullable<ReturnType<typeof studigoHere>>["read"]> | null>(null);
   const shut = () => { mouth.current?.stop(); mouth.current = null; };
@@ -289,5 +289,6 @@ export function ListenKey({ text }: { text: string }) {
     setPlaying(true);
   }
 
-  return <PlayKey tone="stone" size="small" onClick={toggle}>{playing ? "Stop reading" : "Read it to me"}</PlayKey>;
+  const label = playing ? "Stop reading" : "Read it to me";
+  return quiet ? <button type="button" className="pQuizWhere" onClick={toggle}>{label}</button> : <PlayKey tone="stone" size="small" onClick={toggle}>{label}</PlayKey>;
 }

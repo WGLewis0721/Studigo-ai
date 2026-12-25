@@ -1,7 +1,8 @@
 // Runs the slice A acceptance scenario in the real app, as a student would, and saves what happened.
 //
 // Needs: local Supabase with migrations and seeded students (local-stack.mjs), the model stand-in,
-// and two servers built from the same code: BEFORE_URL with STUDIGO_MATH_COACH=0, AFTER_URL with it on.
+// and two servers built from the same code: BEFORE_URL with STUDIGO_MATH_COACH=0
+// and STUDIGO_OWN_QUESTIONS=0 (the old Coach), AFTER_URL with both on.
 //
 //   node scripts/program/slice-a-evidence.mjs
 import assert from 'node:assert/strict';

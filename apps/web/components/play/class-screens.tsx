@@ -5,6 +5,8 @@ import "./first-class.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Recall } from "@studigo/learning";
+import { useAboutMe } from "@/components/memory/about-me";
 import { bagLine } from "@/lib/play-first";
 import { playSound } from "@/lib/play-sound";
 import type { StudyDocument, Topic } from "@/lib/rooms";
@@ -15,8 +17,10 @@ import { summarize, type QuizRun } from "@/lib/quiz-run";
 import { nextPrize, wonBy, type Proof, type Block } from "@/lib/results";
 import type { IslandName } from "@/lib/play-world";
 import { useLesson } from "@/lib/use-lesson";
+import { useCoachTalk } from "@/lib/use-coach-talk";
 import { useQuizRun } from "@/lib/use-quiz-run";
 import { ClassMap } from "./class-map";
+import { CoachPlay } from "./coach-play";
 import { Says, SoundKey } from "./kit";
 import { LessonPlay } from "./lesson-play";
 import { QuizPlay } from "./quiz-play";
@@ -72,6 +76,12 @@ export function LessonScreen({ roomId, topic, proof }: { roomId: string; topic: 
   const router = useRouter(), map = `/app/rooms/${roomId}`;
   const next = useMemo(() => proof && nextPrize(proof, [topic.id]), [proof, topic.id]);
   return <LessonPlay lesson={useLesson(roomId, topic)} proof={proof?.topics.find((item) => item.id === topic.id)} next={next} leaveHref={map} bagHref={`${map}?mode=materials`} onQuiz={() => router.push(`${map}?mode=quiz&topic=${topic.id}`)} />;
+}
+
+/** The same Coach chat the rest of the app keeps, as a talk with him. */
+export function CoachScreen({ roomId, title, topic, ready, recall }: { roomId: string; title: string; topic: string | null; ready: boolean; recall: Recall | null }) {
+  const map = `/app/rooms/${roomId}`;
+  return <CoachPlay talk={useCoachTalk({ roomId, about: useAboutMe(), recall })} title={title} topic={topic} ready={ready} leaveHref={map} bagHref={`${map}?mode=materials`} />;
 }
 
 /** The class's files. Adding one uploads and reads it; once it is read, the way back to the island is the big key. */
