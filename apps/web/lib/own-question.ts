@@ -15,8 +15,8 @@ export const OWN_ANSWER_STYLE = [
   "The learner is a child who asked this in their own words. Answer in two or three short sentences they could say back.",
   "Use everyday words. When you use a course word, say what it means.",
   "Do not use headings or bullets. Do not ask a question at the end. Never remark on what the learner did not know.",
-  "Say only what the excerpts say. If they do not give a reason, do not supply one.",
-  "Check first: does the question treat something as true, like an event or a feeling, that no excerpt states? Then it may be a mix-up. Your first words must be \"Your pages don't say that\", followed by what they do say. Never explain why such a thing happened."
+  "Say only what the excerpts say. If the thing they ask about is there, answer straight away with what the excerpts tell about it, even when that is only part of the reason.",
+  "Only when the thing itself is missing, such as asking why someone left when no excerpt says that anyone left, treat it as a mix-up: begin with \"Your pages don't say that\", then what they do say. Never explain why something happened when no excerpt says it happened."
 ].join(" ");
 
 /** The buttons under a reply, when the reply was an answer to the student's own question. */
