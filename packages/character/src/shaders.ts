@@ -171,9 +171,9 @@ uniform vec3 eye;
 out vec4 frag;
 void main() {
   vec3 n = normalize(gl_FrontFacing ? vNormal : -vNormal), v = normalize(eye - vWorld), colour = linear(max(vColour, 0.0));
-  float g = vFinish.x, wet = step(0.02, g), inside = max(0.0, -g), sun = sunOn(vWorld, n);
+  float g = vFinish.x, wet = step(0.02, g), lip = smoothstep(0.005, 0.013, g) * (1.0 - wet), inside = max(0.0, -g), sun = sunOn(vWorld, n);
   if (abs(g) < 0.01) n = tilted(n, slope(pores(vLocal, 230.0)), vWorld);
-  Stuff s = Stuff(colour, mix(1.0, 0.35, wet), mix(0.55, g < 0.05 ? 0.9 : mix(0.46, 0.14, g), wet), 0.0, 0.13 * (1.0 - wet), 0.0);
+  Stuff s = Stuff(colour, mix(1.0, 0.35, wet), mix(mix(0.55, 0.96, lip), g < 0.05 ? 0.9 : mix(0.46, 0.14, g), wet), 0.0, 0.13 * (1.0 - wet) * (1.0 - lip), 0.0);
   frag = vec4(display(mix(lit(s, n, v, vWorld, vFinish.y, sun), colour * 0.55, inside)), 1.0);
 }`;
 
