@@ -223,15 +223,25 @@ test("6. an incorrect attempt records the PRE-feedback scaffold", async () => {
   assert.equal(byId(w, ix, "attempt")?.scaffoldUsed, 0);
 });
 
-test("7. the correction after an incorrect attempt is recorded separately, after it", async () => {
-  const w = world(pending(undefined, 0));
-  const { ix } = await turn(w, "All magnets pull together", { evaluation: graded("demonstrated", "contradicted") });
-  const support = byId(w, ix, "support");
-  assert.equal(support?.result, "revealed");
-  assert.equal(support?.scaffoldUsed, 5);
-  assert.equal(support?.encounterId, "enc-1");
-  assert.equal(pendingIssued(w)?.scaffoldUsed, 5);
-});
+/** A first miss: a clue now, or the whole correction with STUDIGO_TRY_AGAIN off, as production has it. */
+const MISSES = [["1", "help", 2], ["0", "revealed", 5]] as const;
+async function withTryAgain(t: { after(run: () => void): void }, value: string, run: () => Promise<void>) {
+  process.env.STUDIGO_TRY_AGAIN = value;
+  t.after(() => { delete process.env.STUDIGO_TRY_AGAIN; });
+  await run();
+}
+
+for (const [tryAgain, given, level] of MISSES) {
+  test(`7. the ${given} after an incorrect attempt is recorded separately, after it (try again ${tryAgain})`, (t) => withTryAgain(t, tryAgain, async () => {
+    const w = world(pending(undefined, 0));
+    const { ix } = await turn(w, "All magnets pull together", { evaluation: graded("demonstrated", "contradicted") });
+    const support = byId(w, ix, "support");
+    assert.equal(support?.result, given);
+    assert.equal(support?.scaffoldUsed, level);
+    assert.equal(support?.encounterId, "enc-1");
+    assert.equal(pendingIssued(w)?.scaffoldUsed, level);
+  }));
+}
 
 // --- Support on the same encounter -----------------------------------------
 
@@ -275,13 +285,18 @@ test("14. a correct answer after a reveal cannot become independent", async () =
   assert.equal(w.replay().masteryEvidence, "not_demonstrated");
 });
 
-test("15. an irrelevant reply is not incorrect mastery evidence; only its clue is recorded", async () => {
-  const w = world(pending(undefined, 0));
-  const { ix } = await turn(w, "pizza", { evaluation: { intent: "irrelevant", concepts: [] } });
-  assert.equal(byId(w, ix, "attempt"), undefined);
-  assert.equal(byId(w, ix, "support")?.result, "help");
-  assert.equal(w.replay().incorrectStreak, 0);
-  assert.ok(![...w.events.values()].some((e) => e.result === "incorrect"));
+test("15. an irrelevant reply is not incorrect mastery evidence; only a clue it earned is recorded", async () => {
+  for (const on of [true, false]) {
+    process.env.STUDIGO_TRY_AGAIN = on ? "1" : "0";
+    try {
+      const w = world(pending(undefined, 0));
+      const { ix } = await turn(w, "pizza", { evaluation: { intent: "irrelevant", concepts: [] } });
+      assert.equal(byId(w, ix, "attempt"), undefined);
+      assert.equal(byId(w, ix, "support")?.result, on ? undefined : "help");
+      assert.equal(w.replay().incorrectStreak, 0);
+      assert.ok(![...w.events.values()].some((e) => e.result === "incorrect"));
+    } finally { delete process.env.STUDIGO_TRY_AGAIN; }
+  }
 });
 
 test("16. an explicit skip of an issued question records skipped", async () => {
@@ -341,17 +356,19 @@ test("18. conflicting reuse of an interaction ID fails closed", async () => {
   await assert.rejects(persistUserInteraction({ supabase: messages, interactionId: "not-a-uuid", conversationId: "conv-1", content: "A" }), InteractionConflictError);
 });
 
-test("20. support produced by the same request sorts strictly after the attempt", async () => {
-  const w = world(pending(undefined, 0));
-  const { ix } = await turn(w, "All magnets pull together", { evaluation: graded("demonstrated", "contradicted") });
-  const attempt = byId(w, ix, "attempt")!;
-  const support = byId(w, ix, "support")!;
-  assert.equal(Date.parse(support.createdAt) - Date.parse(attempt.createdAt), 1);
-  // Replayed, the attempt is judged at its own (independent) support level.
-  const replayed = w.replay();
-  assert.equal(replayed.lastResult, "revealed");
-  assert.equal(replayed.encounters["enc-1"].struggled, true);
-});
+for (const [tryAgain, given, level] of MISSES) {
+  test(`20. support produced by the same request sorts strictly after the attempt (try again ${tryAgain})`, (t) => withTryAgain(t, tryAgain, async () => {
+    const w = world(pending(undefined, 0));
+    const { ix } = await turn(w, "All magnets pull together", { evaluation: graded("demonstrated", "contradicted") });
+    const attempt = byId(w, ix, "attempt")!;
+    const support = byId(w, ix, "support")!;
+    assert.equal(Date.parse(support.createdAt) - Date.parse(attempt.createdAt), 1);
+    // Replayed, the attempt is judged at its own (independent) support level.
+    const replayed = w.replay();
+    assert.equal(replayed.lastResult, given);
+    assert.equal(replayed.encounters["enc-1"].struggled, true);
+  }));
+}
 
 test("21. an event-persistence failure does not advance Coach or show feedback", async () => {
   const w = world(pending());
@@ -434,33 +451,35 @@ test("25. the next question's spec comes from freshly reloaded persisted evidenc
   assert.equal(w.issuedSpecs.at(-1)!.reasoningLevel, w.issuedSpecs[0].reasoningLevel + 1);
 });
 
-test("invariant: incorrect at scaffold 0 -> correction -> correct retry is recovery, never independent", async () => {
-  const w = world(pending(undefined, 0));
-  const wrong = await turn(w, "All magnets pull together", {
-    evaluation: graded("demonstrated", "contradicted"),
-    interaction: interaction("2026-09-24T10:00:00.000Z")
-  });
-  const attempt = byId(w, wrong.ix, "attempt")!;
-  const correction = byId(w, wrong.ix, "support")!;
-  // The earlier answer keeps the support that existed when it was given.
-  assert.equal(attempt.result, "incorrect");
-  assert.equal(attempt.scaffoldUsed, 0);
-  // The correction is a later, separate observation on the SAME encounter.
-  assert.equal(correction.encounterId, attempt.encounterId);
-  assert.equal(correction.scaffoldUsed, 5);
-  assert.ok(Date.parse(correction.createdAt) > Date.parse(attempt.createdAt));
+for (const [tryAgain, given, level] of MISSES) {
+  test(`invariant: incorrect at scaffold 0 -> ${given} -> correct retry is recovery, never independent (try again ${tryAgain})`, (t) => withTryAgain(t, tryAgain, async () => {
+    const w = world(pending(undefined, 0));
+    const wrong = await turn(w, "All magnets pull together", {
+      evaluation: graded("demonstrated", "contradicted"),
+      interaction: interaction("2026-09-24T10:00:00.000Z")
+    });
+    const attempt = byId(w, wrong.ix, "attempt")!;
+    const correction = byId(w, wrong.ix, "support")!;
+    // The earlier answer keeps the support that existed when it was given.
+    assert.equal(attempt.result, "incorrect");
+    assert.equal(attempt.scaffoldUsed, 0);
+    // The correction is a later, separate observation on the SAME encounter.
+    assert.equal(correction.encounterId, attempt.encounterId);
+    assert.equal(correction.scaffoldUsed, level);
+    assert.ok(Date.parse(correction.createdAt) > Date.parse(attempt.createdAt));
 
-  const retry = await turn(w, "Same ends push apart, opposite ends pull", { interaction: interaction("2026-09-24T10:01:00.000Z") });
-  const success = byId(w, retry.ix, "attempt")!;
-  assert.equal(success.result, "correct");
-  assert.equal(success.encounterId, attempt.encounterId);
-  assert.equal(success.scaffoldUsed, 5);
-  // The earlier attempt was never rewritten.
-  assert.equal(byId(w, wrong.ix, "attempt")!.scaffoldUsed, 0);
+    const retry = await turn(w, "Same ends push apart, opposite ends pull", { interaction: interaction("2026-09-24T10:01:00.000Z") });
+    const success = byId(w, retry.ix, "attempt")!;
+    assert.equal(success.result, "correct");
+    assert.equal(success.encounterId, attempt.encounterId);
+    assert.equal(success.scaffoldUsed, level);
+    // The earlier attempt was never rewritten.
+    assert.equal(byId(w, wrong.ix, "attempt")!.scaffoldUsed, 0);
 
-  const state = w.replay();
-  assert.equal(state.independentSuccessCount, 0);
-  assert.equal(state.recoveryCount, 1);
-  assert.equal(state.hintDependentSuccessCount, 1);
-  assert.equal(state.masteryEvidence, "not_demonstrated");
-});
+    const state = w.replay();
+    assert.equal(state.independentSuccessCount, 0);
+    assert.equal(state.recoveryCount, 1);
+    assert.equal(state.hintDependentSuccessCount, 1);
+    assert.equal(state.masteryEvidence, "not_demonstrated");
+  }));
+}
