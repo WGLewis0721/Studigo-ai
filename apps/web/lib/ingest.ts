@@ -17,6 +17,7 @@ import {
   type ExtractedPage,
   type ExtractionResult
 } from "@studigo/documents";
+import { samplePageTopics } from "./first-run";
 import { programFlag } from "./program-flags";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import { indexDocumentLocally, retrievalServiceConfigured } from "@/lib/retrieval-client";
@@ -349,7 +350,7 @@ export async function buildTopicMap(args: {
   const materialText = args.pages.map((page) => page.text).join("\n\n").trim();
   if (!materialText) throw new Error("No study-guide text available");
 
-  const topics = await extractTopicMap({
+  const topics = samplePageTopics(materialText) ?? await extractTopicMap({
     materialText,
     sourceLabel: args.documentName,
     isTeacherStudyGuide: args.isTeacherStudyGuide
