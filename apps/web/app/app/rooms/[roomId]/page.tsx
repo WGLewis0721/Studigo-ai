@@ -8,7 +8,7 @@ import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
 import { rankWeakAreas } from "@/lib/study-planning";
-import { BagScreen, ClassMapScreen, CoachScreen, LessonScreen, QuizScreen } from "@/components/play/class-screens";
+import { BagScreen, ClassMapScreen, CoachScreen, LessonScreen, QuizScreen, TestScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
 import { programFlag } from "@/lib/program-flags";
@@ -49,6 +49,7 @@ export default async function RoomPage({
   const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
   const proof = play ? proofOf(topics, Date.now()) : null;
   if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} title={topics.find((item) => item.id === topic)?.title ?? room.title} proof={proof} />;
+  if (play && mode === "test" && !all && topics.length) return <TestScreen roomId={roomId} topicIds={topics.map((item) => item.id)} title={room.title} proof={proof} />;
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
   if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} proof={proof} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;

@@ -19,11 +19,13 @@ import type { IslandName } from "@/lib/play-world";
 import { useLesson } from "@/lib/use-lesson";
 import { useCoachTalk } from "@/lib/use-coach-talk";
 import { useQuizRun } from "@/lib/use-quiz-run";
+import { useTestRun } from "@/lib/use-test-run";
 import { ClassMap } from "./class-map";
 import { CoachPlay } from "./coach-play";
 import { Says, SoundKey } from "./kit";
 import { LessonPlay } from "./lesson-play";
 import { QuizPlay } from "./quiz-play";
+import { TestPlay } from "./test-play";
 import { PlayStudigo } from "./studigo";
 
 const NO_WINDOW = { event() {} };
@@ -38,6 +40,7 @@ export function ClassMapScreen({ roomId, title, island, play, testLabel }: { roo
       onPractice={(topicId) => open("quiz", topicId)}
       onAsk={() => open("coach")}
       onBag={() => open("materials")}
+      onTest={() => open("test")}
     />
   );
 }
@@ -46,7 +49,7 @@ export function ClassMapScreen({ roomId, title, island, play, testLabel }: { roo
 const PROOF_MS = 2600;
 
 /** Asks for the saved evidence again as the last answer goes in, and compares it with what there was before the round. */
-function useWon(run: QuizRun, proof: Proof | null, topicIds: string[], refresh: () => void): Block[] | undefined {
+function useWon(run: Pick<QuizRun, "phase" | "answers" | "index" | "total">, proof: Proof | null, topicIds: string[], refresh: () => void): Block[] | undefined {
   const [won, setWon] = useState<Block[]>(), before = useRef(proof), asked = useRef<number | null>(null), latest = useRef(proof);
   const { phase, answers } = run, last = run.index + 1 >= run.total;
   useEffect(() => { latest.current = proof; });
@@ -70,6 +73,17 @@ export function QuizScreen({ roomId, topicIds, title, proof }: { roomId: string;
   const run = useQuizRun({ roomId, topicIds, companion: NO_WINDOW });
   const won = useWon(run, proof, topicIds, () => router.refresh());
   return <QuizPlay run={run} title={title} won={won} leaveHref={map} onDone={() => { router.push(map); router.refresh(); }} />;
+}
+
+const NO_ANSWERS: QuizRun["answers"] = [];
+/** The whole class in one go, marked at the end. */
+export function TestScreen({ roomId, topicIds, title, proof }: { roomId: string; topicIds: string[]; title: string; proof: Proof | null }) {
+  const router = useRouter(), map = `/app/rooms/${roomId}`, run = useTestRun({ roomId, topicIds }), marked = run.phase === "finished";
+  // the saved answers are asked for again the moment it is marked, and the results wait for them
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(marked), [marked]);
+  const won = useWon({ phase: marked ? shown ? "finished" : "result" : run.phase === "building" ? "building" : "answering", answers: NO_ANSWERS, index: 0, total: 1 }, proof, topicIds, () => router.refresh());
+  return <TestPlay run={run} title={title} won={won} leaveHref={map} learnHref={(topicId) => `${map}?mode=learn&topic=${topicId}`} onDone={() => { router.push(map); router.refresh(); }} />;
 }
 
 export function LessonScreen({ roomId, topic, proof }: { roomId: string; topic: Topic; proof: Proof | null }) {
