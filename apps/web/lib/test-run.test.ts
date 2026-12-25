@@ -28,7 +28,9 @@ test("what he says at the gate never hurries and never brings up a score as a ve
   const lines = [gateLine({ kind: "new", count: 10 }), gateLine({ kind: "going", done: 3, total: 10 }), gateLine({ kind: "again", right: 7, total: 10 })];
   assert.match(lines[0]!, /10 questions/);
   assert.match(lines[1]!, /3 of 10/);
-  assert.match(lines[2]!, /Seven of ten last time/);
+  assert.equal(lines[2], "Seven of ten last time. Let's go get the other three.");
+  assert.equal(gateLine({ kind: "going", done: 0, total: 10 }), lines[0], "one that was never begun is a new one");
+  assert.match(gateLine({ kind: "again", right: 10, total: 10 }), /last time\. Want a new one\?$/);
   for (const line of lines) assert.doesNotMatch(line, /hurry|quick|fail|only|%|sorry/i);
 });
 

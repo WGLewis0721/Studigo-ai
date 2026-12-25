@@ -31,7 +31,7 @@ export function TestPlay({ run, title, won, leaveHref, learnHref, onDone }: {
   const { phase, index } = run, question = phase === "answering" ? run.questions[index] ?? null : null;
   const given = question ? run.answers[question.id] ?? EMPTY : EMPTY, done = question ? !run.open.includes(index) : false;
   const away = run.result ? misses(run.result) : [], look = phase === "review" ? away[run.at] ?? null : null, learn = run.result ? toLearn(run.result) : null;
-  const total = run.questions.length, left = run.open.length;
+  const total = run.questions.length, left = run.open.length, toGet = run.gate.kind === "again" && away.length > 0, begun = run.gate.kind === "going" && run.gate.done > 0;
 
   useEffect(() => { head.current?.focus(); }, [question?.id, look?.id]);
 
@@ -73,9 +73,9 @@ export function TestPlay({ run, title, won, leaveHref, learnHref, onDone }: {
               <h1 className="pTitle">Test day<small>{title}</small></h1>
               <span className="pTestHost"><span className="pQuizPortal" aria-hidden="true" /><PlayStudigo pose="wave" size={220} /></span>
               <Says>{gateLine(run.gate)}</Says>
-              <PlayKey size="big" slant sound="pick" onClick={run.start}>{run.gate.kind === "going" ? "Keep going" : run.gate.kind === "again" ? "New test" : "Start"}</PlayKey>
-              {run.gate.kind === "going" && <button type="button" className="pQuizWhere" onClick={run.fresh}>Start a new one</button>}
-              {run.gate.kind === "again" && away.length > 0 && <button type="button" className="pQuizWhere" onClick={run.review}>See what got away</button>}
+              {toGet ? <PlayKey size="big" slant sound="pick" onClick={run.review}>See what got away</PlayKey>
+                : <PlayKey size="big" slant sound="pick" onClick={run.start}>{begun ? "Keep going" : run.gate.kind === "again" ? "New test" : "Start"}</PlayKey>}
+              {(toGet || begun) && <button type="button" className="pQuizWhere" onClick={run.fresh}>Start a new one</button>}
             </section>
           )}
 
@@ -137,9 +137,9 @@ export function TestPlay({ run, title, won, leaveHref, learnHref, onDone }: {
           {look && (
             <div className="pQuizQ">
               <div className="pQuizHost" data-mood="wrong"><PlayStudigo pose="read" size={220} behind /></div>
-              <QuestionTablet question={look} written="" headRef={head} />
-              <div className="pQuizPick"><QuestionAnswer question={look} choice={look.selected_choice} written={look.response ?? ""} locked correctChoice={look.correct_choice} /></div>
-              <WhySheet key={look.id} question={look} heading="Here it is." line={!usesChoices(look.kind) || look.selected_choice !== null ? undefined : "You left this one open."}
+              <QuestionTablet question={look} written={look.expected_answer ?? ""} headRef={head} />
+              <div className="pQuizPick"><QuestionAnswer question={look} choice={look.selected_choice} written="" locked correctChoice={look.correct_choice} /></div>
+              <WhySheet key={look.id} question={look} heading="Here it is." said={look.response ?? ""} line={(usesChoices(look.kind) ? look.selected_choice !== null : look.response) ? undefined : "You left this one open."}
                 result={{ isCorrect: false, expectedAnswer: look.expected_answer, explanation: look.explanation, feedback: look.feedback, citations: look.citations ?? [] }}
                 next={run.at + 1 < away.length ? <PlayKey tone="gold" size="big" slant wide onClick={run.nextLook}>Next</PlayKey>
                   : learn ? <PlayLink size="big" slant wide href={learnHref(learn.topic_id)}>Show me how<small>{learn.title}</small></PlayLink>

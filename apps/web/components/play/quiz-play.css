@@ -167,6 +167,7 @@
 /* Once the answer is in, only the right answer and the child's pick stay. */
 .pQuiz[data-phase="result"] .pQuizChoice:not([data-verdict]), .pQuiz[data-phase="result"] .pQuizSendRow { display: none; }
 .pQuiz[data-phase="result"] .pQuizPick { flex: 0 1 auto; }
+.pQuiz[data-phase="result"] .pQuizPick:not(:has(.pQuizChoice)) { display: none; }
 .pQuiz[data-phase="result"] .pQuizHost { order: 1; height: 170px; margin: 6px 0 -30px; justify-content: center; }
 .pQuiz[data-phase="result"] .pQuizHost .studigoFigure { height: 170px !important; }
 .pQuiz[data-phase="result"] .pQuizSheet { order: 2; z-index: 1; }

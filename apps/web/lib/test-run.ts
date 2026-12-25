@@ -32,9 +32,12 @@ export type Gate = { kind: "new"; count: number } | { kind: "going"; done: numbe
 
 /** What he says before a test. He says how it goes, and nothing about how fast or how well. */
 export function gateLine(gate: Gate): string {
-  if (gate.kind === "going") return `You've done ${gate.done} of ${gate.total}. Let's pick up right there.`;
-  if (gate.kind === "again") return `${ofWords(gate.right, gate.total)} last time. Want a new one?`;
-  return `${gate.count} questions, just like the real thing. I'll keep quiet until the end.`;
+  if (gate.kind === "going" && gate.done) return `You've done ${gate.done} of ${gate.total}. Let's pick up right there.`;
+  if (gate.kind === "again") {
+    const away = gate.total - gate.right;
+    return `${ofWords(gate.right, gate.total)} last time. ${away === 0 ? "Want a new one?" : gate.right === 0 ? "Let's go get them." : `Let's go get the other ${countWord(away)}.`}`;
+  }
+  return `${gate.kind === "new" ? gate.count : gate.total} questions, just like the real thing. I'll keep quiet until the end.`;
 }
 
 export const rightOf = (result: TestResult): number => result.reviews.filter((review) => review.is_correct).length;

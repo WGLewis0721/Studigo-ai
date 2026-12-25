@@ -175,7 +175,7 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
                 </div>
               </div>
               {run.phase === "result" && run.result && (
-                <WhySheet key={question.id} question={question} result={run.result} headRef={resultRef} heading={resultHeading(correct)} line={sureWrong ? SURE_WRONG_LINE : undefined}
+                <WhySheet key={question.id} question={question} result={run.result} said={run.written.trim()} headRef={resultRef} heading={resultHeading(correct)} line={sureWrong ? SURE_WRONG_LINE : undefined}
                   next={<PlayKey tone={correct ? "gem" : "gold"} size="big" slant wide onClick={run.next}>Next</PlayKey>} />
               )}
             </div>
@@ -236,6 +236,8 @@ export function QuestionAnswer({ question, choice, written, locked, correctChoic
       })}
     </div>
   );
+  // once it is marked, what they wrote is on the feedback, next to the answer
+  if (marked) return null;
   if (question.kind === "short_answer") return (
     <textarea className="pQuizField pQuizArea" aria-label="Your answer" value={written} rows={3}
       onChange={(event) => onWritten?.(event.target.value)} placeholder="Answer in a sentence or two…" disabled={locked} />
@@ -248,14 +250,17 @@ export function QuestionAnswer({ question, choice, written, locked, correctChoic
 }
 
 /** What the answer was and why, in a line or two, with the page it came from one tap away. */
-export function WhySheet({ question, result, heading, line, headRef, next }: {
+export function WhySheet({ question, result, said, heading, line, headRef, next }: {
   question: RunQuestion; result: Pick<RunResult, "isCorrect" | "expectedAnswer" | "explanation" | "feedback" | "citations">;
+  /** What the student wrote, for a question with no choices. */
+  said?: string;
   heading: string; line?: string; headRef?: Ref<HTMLHeadingElement>; next: ReactNode;
 }) {
   const [showSource, setShowSource] = useState(false), citations = result.citations ?? [], worked = whySteps(result.explanation ?? "", result.isCorrect);
   return (
     <section className="pQuizSheet" data-right={result.isCorrect || undefined} aria-label="Answer feedback">
       <h2 className="pQuizVerdictTitle" ref={headRef} tabIndex={-1}>{heading}</h2>
+      {!result.isCorrect && !usesChoices(question.kind) && said && <p className="pQuizAnswer"><strong>You said:</strong> <MathAnswer text={said} /></p>}
       {!result.isCorrect && !worked && !usesChoices(question.kind) && result.expectedAnswer && (
         <p className="pQuizAnswer"><strong>Answer:</strong> {readMathAsk(question.prompt) ? <MathAnswer text={result.expectedAnswer} /> : result.expectedAnswer}</p>
       )}
