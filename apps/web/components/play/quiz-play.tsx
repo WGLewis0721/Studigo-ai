@@ -2,7 +2,7 @@
 
 import "./quiz-play.css";
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
 import { studigoHere } from "@/components/companion/summon";
 import { CitationChips } from "@/components/room/citations";
 import { MathAnswer, MathPrompt } from "@/components/room/math-question";
@@ -13,7 +13,7 @@ import { spokenQuestion } from "@/lib/practice-assessment";
 import type { Block } from "@/lib/results";
 import {
   SURE_WRONG_LINE, choiceForKey, countWord, endLines, isAnswered, resultHeading, summarize, usesChoices, whyLines,
-  type QuizRun, type RunQuestion
+  type QuizRun, type RunQuestion, type RunResult
 } from "@/lib/quiz-run";
 import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
 import { Results, spokenResult } from "./results";
@@ -34,7 +34,6 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
 }) {
   const [asking, setAsking] = useState(false);
   const [slow, setSlow] = useState(false);
-  const [showSource, setShowSource] = useState(false);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const resultRef = useRef<HTMLHeadingElement>(null);
 
@@ -44,10 +43,8 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
   const binary = question?.kind === "true_false";
   const answered = question ? isAnswered(question, run.choice, run.written) : false;
   const locked = run.phase !== "answering";
-  const math = question ? readMathAsk(question.prompt) : null;
   const correct = run.result?.isCorrect ?? false;
   const sureWrong = !correct && run.result?.confidence === 3;
-  const citations = run.result?.citations ?? [];
   const questionId = question?.id ?? null;
 
   useEffect(() => {
@@ -56,8 +53,6 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
     const timer = window.setTimeout(() => setSlow(true), 10_000);
     return () => window.clearTimeout(timer);
   }, [run.phase]);
-
-  useEffect(() => { setShowSource(false); }, [run.index, run.phase]);
 
   useEffect(() => {
     if (questionId && run.phase === "answering") questionRef.current?.focus();
@@ -158,41 +153,11 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
                 {question.comeback && !run.result ? <Says tail={false}>This one got you last time.</Says> : null}
                 {run.phase === "answering" && <ListenKey key={question.id} text={spokenQuestion(question)} />}
               </div>
-              <div className="pTablet pQuizTablet">
-                <h2 className="pQuizPrompt" ref={questionRef} tabIndex={-1} data-long={question.prompt.length > 90 || undefined}>
-                  {math ? <MathPrompt ask={math} typed={run.written.trim()} /> : question.kind === "fill_blank" ? <BlankPrompt question={question} filled={run.written.trim()} /> : question.prompt}
-                </h2>
-              </div>
+              <QuestionTablet question={question} written={run.written} headRef={questionRef} />
 
               <div className="pQuizPick">
-                {choosing && (
-                  <div className="pQuizChoices" role="radiogroup" aria-label="Answer choices" data-binary={binary || undefined}>
-                    {question.choices.map((text, index) => {
-                      const verdict = run.result ? index === run.result.correctChoice ? "right" : index === run.choice ? "wrong" : undefined : undefined;
-                      return (
-                        <button key={index} type="button" role="radio" aria-checked={run.choice === index} className="pQuizChoice"
-                          data-verdict={verdict} data-long={text.length > 40 || undefined} disabled={locked} onClick={() => run.setChoice(index)}>
-                          <span className="pQuizGem" aria-hidden="true">{binary ? index === 0 ? "T" : "F" : String.fromCharCode(65 + index)}</span>
-                          <span className="pQuizText">{math && !binary ? <MathText source={text} /> : text}</span>
-                          {verdict === "right" && <b className="pQuizVerdict">Right answer</b>}
-                          {verdict === "wrong" && <b className="pQuizVerdict">Your pick</b>}
-                          {!run.result && run.choice === index && <b className="pQuizVerdict">Picked</b>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {question.kind === "fill_blank" && (
-                  <input className="pQuizField" value={run.written} onChange={(event) => run.setWritten(event.target.value)}
-                    placeholder={math ? "Type a number, like 5 or 2/3" : "The missing word or phrase…"}
-                    aria-label={math ? "Your answer" : "Fill in the blank"} maxLength={120} autoComplete="off" autoCapitalize="none" disabled={locked} />
-                )}
-
-                {question.kind === "short_answer" && (
-                  <textarea className="pQuizField pQuizArea" aria-label="Your answer" value={run.written} rows={3}
-                    onChange={(event) => run.setWritten(event.target.value)} placeholder="Answer in a sentence or two…" disabled={locked} />
-                )}
+                <QuestionAnswer question={question} choice={run.choice} written={run.written} locked={locked} correctChoice={run.result ? run.result.correctChoice : undefined}
+                  onChoice={run.setChoice} onWritten={run.setWritten} />
 
                 <div className="pQuizSendRow">
                   {answered && run.phase === "answering" && run.error && (
@@ -210,21 +175,8 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
                 </div>
               </div>
               {run.phase === "result" && run.result && (
-                <section className="pQuizSheet" data-right={correct || undefined} aria-label="Answer feedback">
-                  <h2 className="pQuizVerdictTitle" ref={resultRef} tabIndex={-1}>{resultHeading(correct)}</h2>
-                  {!correct && !choosing && run.result.expectedAnswer && (
-                    <p className="pQuizAnswer"><strong>Answer:</strong> {math ? <MathAnswer text={run.result.expectedAnswer} /> : run.result.expectedAnswer}</p>
-                  )}
-                  {sureWrong && <p className="pQuizSure">{SURE_WRONG_LINE}</p>}
-                  {whyLines(run.result.explanation || run.result.feedback, correct).map((line, index) => <p key={index} className="pQuizWhy">{line}</p>)}
-                  {showSource && citations.length > 0 && <div className="pQuizSource"><CitationChips citations={citations} /></div>}
-                  <div className="pQuizNext">
-                    <PlayKey tone={correct ? "gem" : "gold"} size="big" slant wide onClick={run.next}>Next</PlayKey>
-                    {citations.length > 0 && (
-                      <button type="button" className="pQuizWhere" aria-expanded={showSource} onClick={() => setShowSource((open) => !open)}>{showSource ? "Hide the page" : "Where it says so"}</button>
-                    )}
-                  </div>
-                </section>
+                <WhySheet key={question.id} question={question} result={run.result} headRef={resultRef} heading={resultHeading(correct)} line={sureWrong ? SURE_WRONG_LINE : undefined}
+                  next={<PlayKey tone={correct ? "gem" : "gold"} size="big" slant wide onClick={run.next}>Next</PlayKey>} />
               )}
             </div>
           )}
@@ -244,6 +196,79 @@ export function QuizPlay({ run, title, won, leaveHref, onLeave, onDone }: {
         </div>
       )}
     </main>
+  );
+}
+
+/** The question. A blank, or the unknown in a math question, fills in as the child types. */
+export function QuestionTablet({ question, written, headRef }: { question: RunQuestion; written: string; headRef?: Ref<HTMLHeadingElement> }) {
+  const math = readMathAsk(question.prompt);
+  return (
+    <div className="pTablet pQuizTablet">
+      <h2 className="pQuizPrompt" ref={headRef} tabIndex={-1} data-long={question.prompt.length > 90 || undefined}>
+        {math ? <MathPrompt ask={math} typed={written.trim()} /> : question.kind === "fill_blank" ? <BlankPrompt question={question} filled={written.trim()} /> : question.prompt}
+      </h2>
+    </div>
+  );
+}
+
+/** Where a question is answered: choices to pick, or a place to type. */
+export function QuestionAnswer({ question, choice, written, locked, correctChoice, onChoice, onWritten }: {
+  question: RunQuestion; choice: number | null; written: string; locked: boolean;
+  /** Set once it has been marked. Until then nothing is right or wrong. */
+  correctChoice?: number | null;
+  onChoice?: (index: number) => void; onWritten?: (text: string) => void;
+}) {
+  const binary = question.kind === "true_false", math = Boolean(readMathAsk(question.prompt)), marked = correctChoice !== undefined;
+  if (usesChoices(question.kind)) return (
+    <div className="pQuizChoices" role="radiogroup" aria-label="Answer choices" data-binary={binary || undefined}>
+      {question.choices.map((text, index) => {
+        const verdict = marked ? index === correctChoice ? "right" : index === choice ? "wrong" : undefined : undefined;
+        return (
+          <button key={index} type="button" role="radio" aria-checked={choice === index} className="pQuizChoice"
+            data-verdict={verdict} data-long={text.length > 40 || undefined} disabled={locked} onClick={() => onChoice?.(index)}>
+            <span className="pQuizGem" aria-hidden="true">{binary ? index === 0 ? "T" : "F" : String.fromCharCode(65 + index)}</span>
+            <span className="pQuizText">{math && !binary ? <MathText source={text} /> : text}</span>
+            {verdict === "right" && <b className="pQuizVerdict">Right answer</b>}
+            {verdict === "wrong" && <b className="pQuizVerdict">Your pick</b>}
+            {!marked && choice === index && <b className="pQuizVerdict">Picked</b>}
+          </button>
+        );
+      })}
+    </div>
+  );
+  if (question.kind === "short_answer") return (
+    <textarea className="pQuizField pQuizArea" aria-label="Your answer" value={written} rows={3}
+      onChange={(event) => onWritten?.(event.target.value)} placeholder="Answer in a sentence or two…" disabled={locked} />
+  );
+  return (
+    <input className="pQuizField" value={written} onChange={(event) => onWritten?.(event.target.value)}
+      placeholder={math ? "Type a number, like 5 or 2/3" : "The missing word or phrase…"}
+      aria-label={math ? "Your answer" : "Fill in the blank"} maxLength={120} autoComplete="off" autoCapitalize="none" disabled={locked} />
+  );
+}
+
+/** What the answer was and why, in a line or two, with the page it came from one tap away. */
+export function WhySheet({ question, result, heading, line, headRef, next }: {
+  question: RunQuestion; result: Pick<RunResult, "isCorrect" | "expectedAnswer" | "explanation" | "feedback" | "citations">;
+  heading: string; line?: string; headRef?: Ref<HTMLHeadingElement>; next: ReactNode;
+}) {
+  const [showSource, setShowSource] = useState(false), citations = result.citations ?? [];
+  return (
+    <section className="pQuizSheet" data-right={result.isCorrect || undefined} aria-label="Answer feedback">
+      <h2 className="pQuizVerdictTitle" ref={headRef} tabIndex={-1}>{heading}</h2>
+      {!result.isCorrect && !usesChoices(question.kind) && result.expectedAnswer && (
+        <p className="pQuizAnswer"><strong>Answer:</strong> {readMathAsk(question.prompt) ? <MathAnswer text={result.expectedAnswer} /> : result.expectedAnswer}</p>
+      )}
+      {line && <p className="pQuizSure">{line}</p>}
+      {whyLines(result.explanation || result.feedback, result.isCorrect).map((why, index) => <p key={index} className="pQuizWhy">{why}</p>)}
+      {showSource && citations.length > 0 && <div className="pQuizSource"><CitationChips citations={citations} /></div>}
+      <div className="pQuizNext">
+        {next}
+        {citations.length > 0 && (
+          <button type="button" className="pQuizWhere" aria-expanded={showSource} onClick={() => setShowSource((open) => !open)}>{showSource ? "Hide the page" : "Where it says so"}</button>
+        )}
+      </div>
+    </section>
   );
 }
 
