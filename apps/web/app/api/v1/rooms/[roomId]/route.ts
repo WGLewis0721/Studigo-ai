@@ -5,6 +5,7 @@ import { aboutMe, memoryOn, recallRoom } from "@/lib/companion-memory";
 import { loadCounts, loadFinds } from "@/lib/finds-store";
 import { playFirst } from "@/lib/program-flags";
 import { proofOf } from "@/lib/results";
+import { drainStorageCleanup } from "@/lib/storage-cleanup";
 import { parseTestDate } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -19,6 +20,19 @@ export async function GET(_request: Request, { params }: { params: Promise<{ roo
   const { documents, topics } = loaded, remembers = await memoryOn();
   const ask = { ...askAbout(loaded), about: remembers ? aboutMe(user) : null, recall: remembers ? await recallRoom(roomId, topics).catch(() => null) : null };
   return Response.json({ ...await classMap(loaded), documents, topics, ask, proof: proofOf(topics, Date.now(), { finds: finds?.map((find) => find.id), closet: closet ?? undefined }) }, { headers: { "cache-control": "private, no-store" } });
+}
+
+/** A parent removes a class. The database notes each of its files in the same step, for the clean-up to remove. */
+export async function DELETE(_request: Request, { params }: { params: Promise<{ roomId: string }> }) {
+  const { supabase, user, unauthorized } = await requireApiUser();
+  if (!user) return unauthorized;
+  const { roomId } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(roomId)) return Response.json({ error: "Not found" }, { status: 404 });
+  const { data, error } = await supabase.from("study_rooms").delete().eq("id", roomId).eq("owner_id", user.id).select("id").maybeSingle();
+  if (error) return Response.json({ error: "The class was not removed. Try again." }, { status: 500 });
+  if (!data) return Response.json({ error: "Not found" }, { status: 404 });
+  await drainStorageCleanup(user.id).catch(() => undefined);
+  return Response.json({ removed: roomId });
 }
 
 /** A parent sets the day of the test, or takes it away. */

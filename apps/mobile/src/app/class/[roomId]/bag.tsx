@@ -2,7 +2,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ALLOWED_MIME_TYPES } from "@studigo/documents";
 import { bagLine, fileTitle, STATUS_WORD, type BagStatus } from "@/lib/play-first";
@@ -12,8 +12,9 @@ import { useClass } from "~/lib/facts";
 import type { Picked } from "~/lib/session";
 import { useHim } from "~/studigo/him";
 import { Studigo } from "~/studigo/studigo";
-import { Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
+import { Body, Key, Round, Says, Sky, SoundKey, Tablet, Title } from "~/ui/kit";
 import { LINES } from "~/ui/lines";
+import { Sheet } from "~/ui/sheet";
 import { C, F, useScreen } from "~/ui/theme";
 import { Waiting } from "~/ui/waiting";
 
@@ -32,7 +33,8 @@ const photos = (picked: ImagePicker.ImagePickerResult): Picked[] => picked.cance
 });
 
 function Files({ roomId, documents, onChanged }: { roomId: string; documents: StudyDocument[]; onChanged: () => void }) {
-  const { safe, wide, short, roomy, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), { files, add, problem } = useBag({ roomId, documents, onChanged }), [trouble, setTrouble] = useState<string | null>(null);
+  const { safe, wide, short, roomy, grow } = useScreen(), router = useRouter(), words = useHim((him) => him.words), { files, add, takeOut, problem } = useBag({ roomId, documents, onChanged }), [trouble, setTrouble] = useState<string | null>(null);
+  const [sorting, setSorting] = useState(false), [going, setGoing] = useState<{ id: string; name: string } | null>(null), [busy, setBusy] = useState(false);
   const stuck = files.some((file) => file.status === "stuck"), reading = files.some((file) => file.status === "reading"), ready = !reading && files.some((file) => file.status === "ready" || file.status === "partial"), said = trouble ?? problem;
 
   const take = async (pick: () => Promise<Picked[]>) => {
@@ -71,16 +73,30 @@ function Files({ roomId, documents, onChanged }: { roomId: string; documents: St
           {files.length > 0 && (
             <View accessibilityLabel="Your files" style={{ gap: 12, marginTop: 4 }}>
               {files.map((file) => (
-                <View key={file.id} accessible accessibilityLabel={`${fileTitle(file.name)}. ${STATUS_WORD[file.status]}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                <View key={file.id} accessible={!sorting} accessibilityLabel={`${fileTitle(file.name)}. ${STATUS_WORD[file.status]}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                   <Mark status={file.status} />
                   <Text numberOfLines={2} style={{ flex: 1, fontFamily: F.firm, fontSize: 17 * grow, lineHeight: 22 * grow, color: C.ink }}>{fileTitle(file.name)}</Text>
-                  <Text style={{ fontFamily: F.firm, fontSize: 15, color: C.soft }}>{STATUS_WORD[file.status]}</Text>
+                  {sorting ? <Key size="small" tone="stone" label="Take out" spoken={`Take out ${fileTitle(file.name)}`} onPress={() => setGoing({ id: file.id, name: fileTitle(file.name) })} /> : <Text style={{ fontFamily: F.firm, fontSize: 15, color: C.soft }}>{STATUS_WORD[file.status]}</Text>}
                 </View>
               ))}
             </View>
           )}
+          {files.length > 0 && (
+            <Pressable accessibilityRole="button" onPress={() => setSorting(!sorting)} style={{ minHeight: 44, justifyContent: "center", alignSelf: "center", paddingHorizontal: 12 }}>
+              <Text style={{ fontFamily: F.firm, fontSize: 16 * grow, color: C.soft, textDecorationLine: "underline" }}>{sorting ? "Done" : "Take a file out"}</Text>
+            </Pressable>
+          )}
         </Tablet>
       </ScrollView>
+      <Sheet open={going !== null} onClose={() => { if (!busy) setGoing(null); }} label="Take a file out">
+        <Title size={22}>{`Take out ${going?.name ?? "this file"}?`}</Title>
+        <Body>I won't ask about these pages any more.</Body>
+        <Key wide size="small" tone="gem" label="Keep it" disabled={busy} onPress={() => setGoing(null)} />
+        <Key wide size="small" tone="stone" label="Take it out" disabled={busy} onPress={() => {
+          setBusy(true);
+          void takeOut(going!.id).finally(() => { setBusy(false); setGoing(null); if (files.length < 2) setSorting(false); });
+        }} />
+      </Sheet>
     </View>
   );
 }

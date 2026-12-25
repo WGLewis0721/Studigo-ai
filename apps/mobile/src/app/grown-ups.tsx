@@ -8,7 +8,7 @@ import { DELETE_WORDS, hasPassword } from "@/lib/delete-account";
 import type { ClassReport } from "@/lib/grown-ups-report";
 import type { GrownUpsFacts } from "@/lib/grown-ups-store";
 import { useFacts } from "~/lib/facts";
-import { keepPack, sharePack, usePacks } from "~/lib/packs";
+import { dropPacksOf, keepPack, sharePack, usePacks } from "~/lib/packs";
 import { supabase, useSession } from "~/lib/session";
 import { play } from "~/studigo/him";
 import { DayPicker } from "~/ui/day-picker";
@@ -77,7 +77,7 @@ function Inside() {
     <Page top={tabs}>
       <ScrollView key={tab} contentContainerStyle={{ flexGrow: 1, alignItems: "center", padding: 14, paddingTop: 8, paddingBottom: safe.bottom + 24 }}>
         <View style={{ width: "100%", maxWidth: wide && roomy ? 1080 : 640 * grow, gap: 16 }}>
-          {tab === "Account" ? <Account remembers={data?.remembers ?? false} retention={data?.retention ?? null} />
+          {tab === "Account" ? <Account remembers={data?.remembers ?? false} retention={data?.retention ?? null} rooms={failed ? [] : data?.rooms ?? []} onChanged={() => void reload()} />
             : !data ? <Tablet style={{ gap: 14, alignItems: "center" }}>{failed ? <><Body>Can't reach Studigo right now. Check the internet and try again.</Body><Key label="Try again" tone="gem" onPress={() => void reload()} /></> : <ActivityIndicator accessibilityLabel="Loading" color={C.gemLip} size="large" />}</Tablet>
             : <>
               {failed && <Body firm color={C.cream}>No internet right now. This is how it looked last time.</Body>}
@@ -205,7 +205,7 @@ function Plan({ rooms, now, onChanged }: GrownUpsFacts & { onChanged: () => void
   );
 }
 
-function Account({ remembers, retention }: { remembers: boolean; retention: string | null }) {
+function Account({ remembers, retention, rooms, onChanged }: { remembers: boolean; retention: string | null; rooms: GrownUpsFacts["rooms"]; onChanged: () => void }) {
   const { grow } = useScreen(), session = useSession(), router = useRouter(), { packs } = usePacks();
   return (
     <Tablet style={{ width: "100%", maxWidth: 560 * grow, alignSelf: "center", gap: 14 }}>
@@ -215,9 +215,39 @@ function Account({ remembers, retention }: { remembers: boolean; retention: stri
       <Body>Studigo only asks about pages from your child's own classes. He never shows ads, and nothing is sold on your child's screens.</Body>
       {remembers && <Key wide size="small" tone="stone" label="What Studigo remembers" onPress={() => router.push("/about-me")} />}
       {Boolean(packs?.length) && <Key wide size="small" tone="stone" label="Saved study packs" onPress={() => router.push("/pack")} />}
+      {rooms.length > 0 && <RemoveClass rooms={rooms} onChanged={onChanged} />}
       <Key wide size="small" tone="stone" label="Sign out" onPress={() => { openUntil = 0; void supabase.auth.signOut({ scope: "local" }); }} />
       {session && <DeleteAccount password={hasPassword(session.user)} />}
     </Tablet>
+  );
+}
+
+function RemoveClass({ rooms, onChanged }: { rooms: GrownUpsFacts["rooms"]; onChanged: () => void }) {
+  const { height } = useScreen(), [asking, setAsking] = useState(false), [room, setRoom] = useState<{ id: string; title: string } | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState(false);
+  function close() { if (busy) return; setAsking(false); setRoom(null); setProblem(false); }
+  async function go({ id }: { id: string }) {
+    setBusy(true); setProblem(false);
+    const response = await fetch(`/api/v1/rooms/${id}`, { method: "DELETE" }).catch(() => null);
+    setBusy(false);
+    if (!response?.ok && response?.status !== 404) return setProblem(true);
+    await dropPacksOf(id).catch(() => undefined);
+    setAsking(false); setRoom(null); onChanged();
+  }
+  return (
+    <>
+      <Key wide size="small" tone="stone" label="Remove a class" onPress={() => { setRoom(rooms.length === 1 ? rooms[0] : null); setAsking(true); }} />
+      <Sheet open={asking} onClose={close} label="Remove a class">
+        <Title size={22}>{room ? `Remove ${room.title}?` : "Which class?"}</Title>
+        {room ? (
+          <>
+            <Body>Its files, answers and gems go with it, here and on the website. It can't be undone.</Body>
+            {problem && <Text accessibilityRole="alert" style={{ fontFamily: F.firm, fontSize: 16, color: "#8c2f0b" }}>The class was not removed. Try again.</Text>}
+            <Key wide size="small" tone="gem" label="Keep it" disabled={busy} onPress={close} />
+            <Key wide size="small" tone="stone" label={busy ? "Removing" : "Remove it"} disabled={busy} onPress={() => void go(room)} />
+          </>
+        ) : <ScrollView style={{ maxHeight: height * 0.5 }} contentContainerStyle={{ gap: 12, paddingBottom: 6 }}>{rooms.map((one) => <Key key={one.id} wide size="small" tone="stone" label={one.title} onPress={() => setRoom(one)} />)}</ScrollView>}
+      </Sheet>
+    </>
   );
 }
 

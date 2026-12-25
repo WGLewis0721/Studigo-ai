@@ -33,6 +33,8 @@ export async function keepPack(roomId: string, choices: PlanChoices) {
   if (!isStudyPack(pack)) throw new Error("This pack came back in a form this phone can't keep.");
   await write([toStoredPack(pack, new Date().toISOString()), ...(await readPacks()).filter((other) => other.roomId !== roomId)]);
 }
+/** For a class that is gone. */
+export const dropPacksOf = async (roomId: string) => write((await readPacks()).filter((pack) => pack.roomId !== roomId));
 export const dropPack = async (id: string) => write((await readPacks()).filter((pack) => pack.id !== id));
 
 /** The printed version, handed to the phone's own share sheet, which can print, save or send it. */
