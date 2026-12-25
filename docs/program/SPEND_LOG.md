@@ -17,6 +17,7 @@ Every paid call made during the program run: generation services and model calls
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Wearable skeletons | Eight things to wear, same three marker colors | 268 credits | `apps/web/public/play/bases/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Island skeletons | Eight things for an island, same three marker colors | 268 credits | `apps/web/public/play/bases/` |
 | 2026-12-24 | ElevenLabs | gpt-image-2.5-sunburst | Results plate | An ornate gold nameplate with teal gems and a blank plum center | 268 credits | `apps/web/public/play/results/plate.webp` |
+| 2026-12-24 | Vercel AI Gateway (William's account) | `gpt-4.1-mini`, `text-embedding-3-small` | Local testing with the real model: one made-up science page read, mapped, quizzed and coached four times, and about 130 short answers to tune how Coach answers a student's own question | Questions a child would type about four short made-up pages | Not shown by the gateway to this session. About 170 short calls. See the AI Gateway page in Vercel | None |
 
 ## Running total
 
