@@ -138,11 +138,11 @@ export class Mouth {
 
   /** Fixes some points, holds the eyes, nose, ears and neck still, and lets the skin in between find its own even spread. `whole` draws a point towards 1. */
   private settle(fixed: Map<number, number>, whole?: (i: number) => number) {
-    const { map, count: n, border } = this.d, rings = this.rings, out = new Float32Array(n), free: number[] = [], pull = new Float32Array(n);
+    const { map, count: n, border, rimL, rimR } = this.d, rings = this.rings, eyes = new Set([...rimL, ...rimR]), out = new Float32Array(n), free: number[] = [], pull = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const to = fixed.get(i);
       if (to !== undefined) out[i] = to;
-      else if (i >= border && Math.abs(map[i * 3]!) < 0.95 && map[i * 3 + 1]! < 0 && rings[i]!.length) { free.push(i); pull[i] = whole?.(i) ?? 0; out[i] = pull[i]!; }
+      else if (i >= border && !eyes.has(i) && Math.abs(map[i * 3]!) < 0.95 && map[i * 3 + 1]! < 0 && rings[i]!.length) { free.push(i); pull[i] = whole?.(i) ?? 0; out[i] = pull[i]!; }
     }
     for (let turn = 0; turn < 60; turn++) for (const i of free) {
       const ring = rings[i]!; let sum = 0;

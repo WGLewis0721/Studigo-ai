@@ -7,7 +7,7 @@ import { both, type Beat, type Pose } from "./emotions.ts";
  */
 
 /** Seconds without input. The app's companion uses the same two numbers for leaning and sleeping. */
-export const IDLE = { habitsFrom: 8, gap: [10, 14], leanAt: 60, sleepAt: 180 } as const;
+export const IDLE = { habitsFrom: 8, gap: [10, 14], leanAt: 60, sleepAt: 180, /** A student can sit with one question for a long time. He stays up with them. */ sleepAtWork: 420 } as const;
 
 /**
  * The ways he stands with nothing to do. He changes every few seconds, so he
@@ -26,9 +26,11 @@ export const STANCES: Pose[] = [
   both({ curl: 0.75, thumb: 0.5, hipsY: -0.028, hipsZ: 0.018, chestX: 0.11, chestY: 0.07, neckX: 0.05, headX: -0.1, headY: 0.06, headZ: 0.06, handLx: 0.03, handLy: 0.13, handLz: 0.08, handRx: 0.05, handRy: 0.09, handRz: 0.02, elbow: 0.35, cornerUpL: 0.6, cornerUpR: 0.3, cheekL: 0.35, lidLow: 0.15, browInL: -0.15, browInR: -0.2, browOut: 0.3, tailLift: 0.3, finSweep: -0.15, blaze: 0.3 }),
 ];
 
-export type Habit = "flame" | "vest" | "peek" | "stretch" | "ear" | "wiggle" | "draw" | "heels" | "paw" | "sniff" | "tap" | "jog";
+export type Habit = "flame" | "vest" | "peek" | "stretch" | "ear" | "wiggle" | "draw" | "heels" | "paw" | "sniff" | "tap" | "jog" | Company;
+/** What he does beside a student who is working: he reads along, thinks, breathes. His hands and feet stay where they are. */
+export type Company = "along" | "withYou" | "breath" | "sway" | "hm" | "perk";
 /** `pace` scales how fast every part answers. Under 1 is lazier than a reaction, which suits a character with nothing to do. */
-type HabitSpec = { size: "small" | "medium" | "big"; hold: number; pace: number; beats: Omit<Beat, "over">[] };
+type HabitSpec = { size: "small" | "medium" | "big"; /** For while a student works, and never otherwise. */ company?: true; hold: number; pace: number; beats: Omit<Beat, "over">[] };
 
 export const HABITS: Record<Habit, HabitSpec> = {
   // Looks round at his flame, gives it a puff, and is pleased with it.
@@ -175,16 +177,72 @@ export const HABITS: Record<Habit, HabitSpec> = {
       { at: 1.8, pose: { mouthX: 0 } },
     ],
   },
+  // Reads the question too, a line at a time. The Character turns it towards the work.
+  along: {
+    size: "small", company: true, hold: 4.6, pace: 0.55,
+    beats: [
+      { at: 0, pose: { gazeX: 0.5, gazeY: 0.05 } },
+      { at: 0.2, pose: { headY: 0.09, neckY: 0.04, headZ: 0.03, browMidL: 0.25, browMidR: 0.12 } },
+      { at: 0.9, pose: { gazeX: 0.9 } }, { at: 1.35, pose: { gazeX: 0.45, gazeY: -0.14 } }, { at: 2.2, pose: { gazeX: 0.85 } }, { at: 2.6, pose: { gazeX: 0.45, gazeY: -0.3, headX: 0.03 } },
+      { at: 3.5, pose: { gazeX: 0, gazeY: 0, headY: 0, neckY: 0, headZ: 0, headX: 0, browMidL: 0, browMidR: 0, cornerUpL: 0.3, cornerUpR: 0.2 } },
+    ],
+  },
+  // Looks up from the work to the student, and is glad to be there.
+  withYou: {
+    size: "small", company: true, hold: 3.8, pace: 0.55,
+    beats: [
+      { at: 0, pose: { gazeX: 0.55, gazeY: -0.05 } }, { at: 0.2, pose: { headY: 0.08, neckY: 0.03 } },
+      { at: 1.2, pose: { gazeX: 0, gazeY: 0 } },
+      { at: 1.35, pose: { headY: 0, neckY: 0, headZ: 0.07, headX: -0.02, cornerUpL: 0.55, cornerUpR: 0.4, cheekL: 0.35, cheekR: 0.28, lidLowL: 0.2, lidLowR: 0.2, browMidL: 0.22, browMidR: 0.22, wag: 0.35 } },
+      { at: 3, pose: { headZ: 0, headX: 0, cheekL: 0.1, cheekR: 0.1, wag: 0 } },
+    ],
+  },
+  // One slow breath, all the way down to his shoulders. It is catching.
+  breath: {
+    size: "small", company: true, hold: 5.2, pace: 0.4,
+    beats: [
+      { at: 0, pose: both({ chestX: -0.07, stretch: 0.016, neckX: 0.02, nose: 0.25, finTop: 0.08, browMid: 0.1 }) },
+      { at: 1.9, pose: both({ chestX: 0.035, stretch: -0.012, neckX: 0, nose: 0, puff: 0.18, pucker: 0.2, finTop: -0.12, finMid: -0.07, lidUp: 0.3, headX: 0.03, browMid: 0 }) },
+      { at: 3.7, pose: both({ chestX: 0, stretch: 0, puff: 0, pucker: 0, finTop: 0, finMid: 0, lidUp: 0, headX: 0, cornerUp: 0.25 }) },
+    ],
+  },
+  // His weight goes from one foot to the other, and his tail balances it.
+  sway: {
+    size: "small", company: true, hold: 5.4, pace: 0.4,
+    beats: [
+      { at: 0, pose: { hipsX: 0.018, hipsRoll: 0.04, chestZ: -0.035, headZ: 0.045, tailCurl: 0.22 } },
+      { at: 2, pose: { hipsX: -0.016, hipsRoll: -0.035, chestZ: 0.03, headZ: -0.04, tailCurl: -0.2 } },
+      { at: 4, pose: { hipsX: 0, hipsRoll: 0, chestZ: 0, headZ: 0, tailCurl: 0 } },
+    ],
+  },
+  // Works on it himself for a moment.
+  hm: {
+    size: "small", company: true, hold: 4, pace: 0.6,
+    beats: [
+      { at: 0, pose: { gazeX: -0.35, gazeY: 0.55 } },
+      { at: 0.2, pose: { headX: -0.05, headZ: 0.06, headY: -0.06, browMidR: 0.45, browOutR: 0.3, browInL: -0.1, mouthX: 0.32, press: 0.2, finTopR: 0.08 } },
+      { at: 1.8, pose: { gazeX: 0.3, gazeY: 0.5, headY: 0.05, headZ: 0.02 } },
+      { at: 2.9, pose: { gazeX: 0, gazeY: 0, headX: 0, headY: 0, headZ: 0, browMidR: 0.1, browOutR: 0, browInL: 0, mouthX: 0, press: 0, finTopR: 0, cornerUpL: 0.3, cornerUpR: 0.2 } },
+    ],
+  },
+  // An ear turns to the student.
+  perk: {
+    size: "small", company: true, hold: 2.8, pace: 0.75,
+    beats: [
+      { at: 0, pose: { finTopL: -0.16 } }, { at: 0.18, pose: { finTopL: 0.2, finMidL: 0.12, finSweepL: 0.1, browMidL: 0.2 } },
+      { at: 1.6, pose: { finTopL: 0, finMidL: 0, finSweepL: 0, browMidL: 0 } },
+    ],
+  },
 };
 
-/** Picks what to do next. It leaves out the last five, and never puts two big ones together. */
+/** Picks what to do next. It leaves out the last five, or three beside a working student, and never puts two big ones together. */
 export class HabitPicker {
   private readonly recent: Habit[] = [];
   private readonly rand: () => number;
   constructor(rand: () => number) { this.rand = rand; }
-  next(smallOnly = false): Habit {
-    const last = this.recent[this.recent.length - 1], all = Object.keys(HABITS) as Habit[];
-    const open = all.filter((h) => (!smallOnly || HABITS[h].size === "small") && !this.recent.slice(smallOnly ? -1 : -5).includes(h) && !(last && HABITS[last].size === "big" && HABITS[h].size === "big"));
+  next(kind: "any" | "small" | "company" = "any"): Habit {
+    const last = this.recent[this.recent.length - 1], all = (Object.keys(HABITS) as Habit[]).filter((h) => Boolean(HABITS[h].company) === (kind === "company"));
+    const open = all.filter((h) => (kind !== "small" || HABITS[h].size === "small") && !this.recent.slice(kind === "small" ? -1 : kind === "company" ? -3 : -5).includes(h) && !(last && HABITS[last].size === "big" && HABITS[h].size === "big"));
     const pick = open[Math.floor(this.rand() * open.length)]!;
     this.recent.push(pick);
     return pick;

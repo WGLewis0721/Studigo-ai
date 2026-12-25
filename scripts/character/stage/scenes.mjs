@@ -37,5 +37,7 @@ export const SCENES = {
   ...Object.fromEntries(Object.keys(TAKES).map((name) => [`take-${name}`, take(name)])),
   ...Object.fromEntries(Object.entries(VOICES).map(([name, scene]) => [name, [{ name, shot: "front", w: 960, size: 720, seed: 5, sound: true, ...scene }]])),
   "idle-full": idle("full", 30),
+  // beside a student with a question open
+  company: ["full", "dock"].map((shot) => ({ name: `company-${shot}`, shot, seconds: 44, seed: 6, w: 960, size: shot === "dock" ? 420 : 540, steps: [{ at: 0, working: [true] }] })),
   "idle-dock": idle("dock", 60),
 };
