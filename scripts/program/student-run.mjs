@@ -1,6 +1,7 @@
 // Drives the real app as a student would, for the evidence runs, and saves what happened.
 // Needs local Supabase with seeded students (local-stack.mjs) and the model stand-in.
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -45,6 +46,23 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
       headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' }
     });
     assert.ok(response.ok, `${path}: ${response.status} ${await response.text()}`);
+  }
+  /** A made-up account with one class and one stored file, for steps that end an account for good. */
+  async function someone(email) {
+    const secret = randomBytes(18).toString('base64url'), auth = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
+    const send = async (path, body, type = 'application/json') => {
+      const response = await fetch(env.NEXT_PUBLIC_SUPABASE_URL + path, { method: 'POST', headers: { ...auth, 'Content-Type': type, Prefer: 'return=representation' }, body: type === 'application/json' ? JSON.stringify(body) : body });
+      assert.ok(response.ok, `${path}: ${response.status} ${await response.clone().text()}`);
+      return response.json();
+    };
+    const { id } = await send('/auth/v1/admin/users', { email, password: secret, email_confirm: true });
+    const [room] = await send('/rest/v1/study_rooms', { owner_id: id, title: 'Biology' });
+    const path = `${id}/${room.id}/notes.txt`;
+    await send(`/storage/v1/object/study-materials/${path}`, 'Cells are small.', 'text/plain');
+    await send('/rest/v1/documents', { room_id: room.id, owner_id: id, name: 'notes.txt', mime_type: 'text/plain', size_bytes: 16, storage_path: path, status: 'ready' });
+    const stored = async () => (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/study-materials/${path}`, { headers: auth })).ok;
+    const known = async () => (await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users/${id}`, { headers: auth })).ok;
+    return { id, email, password: secret, path, stored, known };
   }
   const wordCalls = async () => (await (await fetch(`${standin}/calls`)).json()).filter((call) => call.kind === 'response').length;
 
@@ -259,7 +277,7 @@ export async function studentRun({ folder, provenance, facts: details = {}, stud
   const modelCalls = async () => (await fetch(`${standin}/calls`)).json();
 
   try {
-    await scenario({ browser, page, seen, logIn, openMaterials, composerReady, report, check, service, change, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
+    await scenario({ browser, page, seen, logIn, openMaterials, composerReady, report, check, service, change, someone, shots, say, tap, setMode, freshChat, upload, signIn, newRoom, eventsSince, facts, modelCalls, pageErrors });
   } catch (error) {
     report.stopped = error.stack;
     report.checks.push({ name: 'The run finished', ok: false, message: error.message });

@@ -1,5 +1,7 @@
 packages:
   - "apps/*"
+  # The phone app has its own React and its own lock file, so it never slows or changes a website build.
+  - "!apps/mobile"
   - "packages/*"
 
 # The platform-specific esbuild binary is supplied as a dependency.

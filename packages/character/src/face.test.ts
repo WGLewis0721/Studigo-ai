@@ -51,8 +51,18 @@ test("brows, mouth and each side move on their own", () => {
 });
 
 test("the face stays joined to the body along its border", () => {
-  const p = posed({ jaw: 1, browMidL: 1.2, browMidR: 1.2, cornerOutL: 1.1, cornerOutR: 1.1, cheekL: 1, cheekR: 1 });
-  for (let i = 0; i < data.border * 3; i++) assert.ok(Math.abs(p[i]! - rest[i]!) < 1e-6);
+  const shapes: Partial<Record<Control, number>>[] = [
+    { jaw: 1, browMidL: 1.2, browMidR: 1.2, cornerOutL: 1.1, cornerOutR: 1.1, cheekL: 1, cheekR: 1 },
+    { jaw: 1.08, pucker: 0.5, cornerOutL: -1, cornerOutR: -1 },
+    { pucker: 1, puffL: 1, puffR: 1 },
+  ];
+  for (const shape of shapes) { const p = posed(shape); for (let i = 0; i < data.border * 3; i++) assert.ok(Math.abs(p[i]! - rest[i]!) < 1e-6, JSON.stringify(shape)); }
+});
+
+test("no gap shows at the corners of an open mouth", () => {
+  const { lipUp, lipLow } = solver.parts, end = lipUp.cols - 1, joined = new Set<string>();
+  for (let t = 0; t < solver.index.length; t += 3) for (let k = 0; k < 3; k++) { const p = solver.index[t + k]!, q = solver.index[t + ((k + 1) % 3)]!; joined.add(p < q ? `${p}-${q}` : `${q}-${p}`); }
+  for (const q of [0, end]) for (let r = 0; r < lipUp.rows; r++) assert.ok(joined.has(`${lipUp.start + r * lipUp.cols + q}-${lipLow.start + r * lipLow.cols + q}`), `row ${r}, column ${q}`);
 });
 
 test("lids close fully and ride outside the eyeball", () => {

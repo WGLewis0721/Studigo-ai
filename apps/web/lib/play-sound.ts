@@ -71,8 +71,13 @@ export function useSoundOn(): boolean {
 /** The page's one player: opening it can take a quarter of a second, so Studigo and the game share it. It is never closed. */
 export const pageAudio = () => (audio ??= new AudioContext());
 
+let carried: ((name: SoundName, step: number) => void) | null = null;
+/** The iPhone and iPad app has no page to make a sound in, so it hands over a player of its own. */
+export const carrySound = (player: typeof carried) => { carried = player; };
+export const playSound = (name: SoundName, step = 0) => carried ? carried(name, step) : makeSound(name, step);
+
 /** Call from a tap or a key press: browsers keep audio off until then. It never throws. `step` plays it higher up the scale. */
-export function playSound(name: SoundName, step = 0) {
+export function makeSound(name: SoundName, step = 0) {
   if (typeof window === "undefined" || !soundOn()) return;
   try {
     const audio = pageAudio();

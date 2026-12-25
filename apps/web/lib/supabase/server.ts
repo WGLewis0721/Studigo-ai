@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { readBearer } from "../bearer-auth";
+import { clientFor } from "./bearer";
 
 export async function createServerSupabaseClient() {
   const cookieStore = await cookies();
@@ -9,6 +11,9 @@ export async function createServerSupabaseClient() {
   if (!url || !anonKey) {
     throw new Error("Supabase browser-safe environment variables are not configured");
   }
+
+  const bearer = readBearer((await headers()).get("authorization"));
+  if (bearer.kind !== "absent") return clientFor(url, anonKey, bearer.kind === "bearer" ? bearer.token : null);
 
   return createServerClient(url, anonKey, {
     cookies: {

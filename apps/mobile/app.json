@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Studigo",
+    "slug": "studigo",
+    "version": "0.1.0",
+    "scheme": "studigo",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#1f1147",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.graymatterwebstudio.studigo",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": {
+      "package": "com.graymatterwebstudio.studigo",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#1f1147" }
+    },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      ["expo-router", { "root": "./src/app" }],
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#1f1147", "image": "./assets/launch.png", "imageWidth": 230 }],
+      "expo-status-bar",
+      "expo-image",
+      "expo-secure-store",
+      ["expo-image-picker", { "cameraPermission": "Studigo uses the camera when you take a picture of a page to learn from.", "photosPermission": "Studigo opens your photos when you pick a picture of a page to learn from.", "microphonePermission": false }]
+    ],
+    "experiments": { "typedRoutes": true, "tsconfigPaths": false }
+  }
+}

@@ -260,6 +260,15 @@ export function answerLetter(index: number): string {
   return String.fromCharCode(65 + index);
 }
 
+/** The answer as a student reads it, with its letter when there were choices. */
+export const packAnswer = ({ correctIndex, answer }: PackQuestion): string => correctIndex === null ? answer : `${answerLetter(correctIndex)}. ${answer}`;
+
+/** What a saved topic holds, in words. */
+export function packCount(topic: PackTopic): string {
+  const parts = [[topic.facts.length, "fact", "facts"], [topic.terms.length, "term", "terms"], [topic.questions.length, "question", "questions"]] as const;
+  return parts.filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`).join(", ");
+}
+
 export function sessionKindLabel(kind: string): string {
   if (kind === "learn") return "Learn with Studigo";
   if (kind === "remember") return "Remember";
