@@ -4,12 +4,15 @@ import "./quiz-play.css";
 import "./lesson-play.css";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { StudigoFigure } from "@/components/companion/figure";
 import { RichText } from "@/components/room/rich-text";
 import { guideLine, lessonPage, pageText, type PageBlock, type QuestionBeat } from "@/lib/lesson-run";
 import type { Lesson } from "@/lib/use-lesson";
-import { Band, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { HowFar, PlayKey, PlayLink, Says, SoundKey } from "./kit";
+import { MathLessonPlay } from "./math-lesson-play";
 import { ListenKey } from "./quiz-play";
+import type { NextPrize, TopicProof } from "@/lib/results";
+import { Results } from "./results";
+import { PlayStudigo } from "./studigo";
 
 function PageText({ blocks }: { blocks: PageBlock[] }) {
   const said = ({ label, text }: PageBlock) => <>{label && <b>{label}: </b>}{text}</>;
@@ -22,7 +25,15 @@ function PageText({ blocks }: { blocks: PageBlock[] }) {
 }
 
 /** A lesson in the quiz's own clothes: his page on the tablet, then one question at a time. It is never graded. */
-export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Lesson; leaveHref: string; bagHref: string; onQuiz: () => void }) {
+export function LessonPlay({ lesson, proof = null, next = null, leaveHref, bagHref, onQuiz }: {
+  lesson: Lesson;
+  /** What the saved answers said about this topic when the lesson opened. A lesson is help, so it never changes this. */
+  proof?: TopicProof | null;
+  next?: NextPrize | null;
+  leaveHref: string;
+  bagHref: string;
+  onQuiz: () => void;
+}) {
   const [slow, setSlow] = useState(false);
   const [showPage, setShowPage] = useState(false);
   const headRef = useRef<HTMLHeadingElement>(null), scrollRef = useRef<HTMLDivElement>(null);
@@ -51,7 +62,7 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           <Link className="pRound" href={leaveHref} aria-label="Back to the map" title="Back to the map">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg>
           </Link>
-          {asking ? <Band marks={lesson.marks} now={lesson.now} /> : phase === "reading" ? <p className="pLessonName">{topic.title}</p> : <span />}
+          {asking ? <HowFar now={lesson.now} total={lesson.total} /> : phase === "reading" || phase === "math" ? <p className="pLessonName">{topic.title}</p> : <span />}
           <SoundKey />
         </header>
 
@@ -59,14 +70,14 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {phase === "opening" && (
             <section className="pQuizCenter" aria-busy="true">
               <span className="pQuizPortal" aria-hidden="true" />
-              <StudigoFigure pose="read" size={170} />
+              <PlayStudigo pose="read" size={170} thinking />
               <Says>{slow ? "Still looking. You have a lot of pages. Impressive." : "Finding the right page. One second."}</Says>
             </section>
           )}
 
           {phase === "failed" && lesson.failure && (
             <section className="pQuizCenter">
-              <StudigoFigure pose="read" size={150} />
+              <PlayStudigo pose="read" size={150} />
               <p className="pName pQuizAlert" role="alert">{lesson.failure.line}</p>
               {lesson.failure.fix === "bag" ? <PlayLink tone="gem" size="big" slant href={bagHref}>Add a page</PlayLink> : <PlayKey tone="gem" size="big" slant disabled={lesson.busy} onClick={lesson.retry}>Try again</PlayKey>}
               <PlayLink tone="stone" size="small" href={leaveHref}>Back to the map</PlayLink>
@@ -76,8 +87,8 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           {(phase === "reading" || phase === "thin") && source && reading && (
             <div className="pLessonRead">
               <div className="pQuizHost">
-                <StudigoFigure pose="read" size={220} />
-                <Says tail={false}>{phase === "thin" ? "Your page only says a little about this one. Read it with me." : "Read this with me. Then I get to ask you stuff."}</Says>
+                <PlayStudigo pose="read" size={220} behind working />
+                <Says tail={false}>{lesson.math ? "Here's your page. Look it over, then I'll show you how one works." : phase === "thin" ? "Your page only says a little about this one. Read it with me." : "Read this with me. Then I get to ask you stuff."}</Says>
               </div>
               <article className="pTablet pLessonPage">
                 <div className="pLessonScroll" ref={scrollRef} role="region" tabIndex={0} aria-labelledby="plPage">
@@ -92,19 +103,22 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
                 </div>
               </article>
               <div className="pLessonKeys">
-                <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
+                <PlayKey className="pLessonGo" tone="ember" size="big" slant disabled={lesson.busy} onClick={lesson.next}>{lesson.math ? "Show me one" : phase === "thin" ? "Got it" : "Ask me"}</PlayKey>
                 <div className="pLessonHelp">
                   <ListenKey text={pageText(reading)} />
-                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it your way</PlayKey>}
+                  {!lesson.told && <PlayKey tone="stone" size="small" onClick={lesson.tellMe}>Say it simpler</PlayKey>}
                 </div>
               </div>
             </div>
           )}
 
+          {phase === "math" && lesson.math && <MathLessonPlay math={lesson.math} busy={lesson.busy} onDone={lesson.mathDone} />}
+
           {asking && beat && (
             <div className="pQuizQ">
               <div className="pQuizHost" data-mood={answered ? lesson.hit ? "right" : "wrong" : undefined}>
-                <StudigoFigure pose={answered ? lesson.hit ? "celebrate" : "read" : "center"} size={220} />
+                <PlayStudigo pose={answered ? lesson.hit ? "celebrate" : "read" : "center"} size={220} behind working={!answered} company={!answered}
+                  news={answered ? lesson.shown ? null : lesson.hit ? "correct" : "wrong" : lesson.crossed !== null ? "hintOpened" : null} />
                 {!answered && <PlayKey tone="stone" size="small" sound="pick" onClick={lesson.hint}>{lesson.crossed === null && beat.options.length > 2 ? "Hint" : "Show me"}</PlayKey>}
               </div>
               <div className="pTablet pQuizTablet">
@@ -147,15 +161,11 @@ export function LessonPlay({ lesson, leaveHref, bagHref, onQuiz }: { lesson: Les
           )}
 
           {phase === "done" && (
-            <section className="pQuizEnd" aria-labelledby="plEnd">
-              <h2 id="plEnd" className="pQuizScore pLessonEnd" ref={headRef} tabIndex={-1}>{topic.title}</h2>
-              <StudigoFigure pose="celebrate" size={180} />
-              <Says tail={false}>That was us together. Now win it without me. That&apos;s how you get the gem.</Says>
-              <div className="pQuizEndKeys">
-                <PlayKey tone="ember" size="big" slant wide onClick={onQuiz}>Win the gem</PlayKey>
-                <PlayKey tone="stone" size="small" disabled={lesson.busy} onClick={lesson.again}>Show me again</PlayKey>
-              </div>
-            </section>
+            <Results title={topic.title} heading={`${topic.title.replace(/[.!?]+$/, "")}. You did this one together.`} score="Done together"
+              won={next ? [{ kind: "next", ...next }] : []} line={proof?.has ? "Old friends, you and this one." : "Now win it without me. That's how you get the gem."}>
+              <PlayKey tone="ember" size="big" slant wide onClick={onQuiz}>{proof?.has ? "Try it myself" : "Win the gem"}</PlayKey>
+              <PlayKey tone="stone" size="small" disabled={lesson.busy} onClick={lesson.again}>Show me again</PlayKey>
+            </Results>
           )}
         </div>
       </div>

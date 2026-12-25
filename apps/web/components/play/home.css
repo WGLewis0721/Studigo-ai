@@ -21,7 +21,7 @@
 .pPlace::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(closest-side, rgba(255, 224, 138, .55), rgba(255, 224, 138, 0)); opacity: 0; transition: opacity .2s; }
 @media (hover: hover) { .pPlace:hover::before { opacity: 1; } }
 .pPlace:active .pName { transform: translateY(66%) scale(.97); }
-.pPlace[data-at="finds"] { left: 6%; top: 21.5%; width: 36%; height: 17%; }
+.pPlace[data-at="finds"] { left: 9%; top: 21.5%; width: 32%; height: 17%; justify-content: flex-start; }
 .pPlace[data-at="closet"] { left: 70.5%; top: 16%; width: 23%; height: 24%; }
 .pPortal { position: absolute; left: 47%; top: 21%; width: 21%; height: 15%; border-radius: 45% 45% 8% 8%; background: radial-gradient(closest-side, rgba(180, 255, 240, .5), rgba(25, 205, 182, 0)); animation: pPortal 3.2s ease-in-out infinite; pointer-events: none; }
 @keyframes pPortal { 50% { opacity: .35; } }
@@ -55,6 +55,9 @@
   .pStand { top: 59.5%; }
   .pStand .pSays { font-size: .98rem; }
   .pGo .pKey { width: min(320px, 90vw); }
+  /* he stands close to the wall here, and a tap on its sign must open it, not poke him */
+  .pPlace[data-at="finds"] { width: 22%; z-index: 2; }
+  .pPlace[data-at="finds"] .pName { flex: none; max-width: none; }
 }
 @media (min-width: 700px) {
   .pIsles li { flex-basis: 150px; }

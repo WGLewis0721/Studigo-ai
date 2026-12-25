@@ -3,13 +3,17 @@ import { loadStudyEvidence } from "@/lib/study-evidence";
 import { requireUser } from "@/lib/auth";
 import { buildHomeNext, daysUntil } from "@/lib/home-next";
 import { playClass, quizTopics } from "@/lib/play-class";
+import { loadCounts, loadFinds } from "@/lib/finds-store";
+import { closetOn } from "@/lib/closet-store";
+import { proofOf } from "@/lib/results";
 import { islandsFor } from "@/lib/play-world";
 import { playFirst } from "@/lib/program-flags";
 import { getRoom, getRoomReadiness, listDocuments, listRooms, listTopics } from "@/lib/rooms";
 import { rankWeakAreas } from "@/lib/study-planning";
-import { BagScreen, ClassMapScreen, LessonScreen, QuizScreen } from "@/components/play/class-screens";
+import { BagScreen, ClassMapScreen, CoachScreen, LessonScreen, QuizScreen, TestScreen } from "@/components/play/class-screens";
 import { RoomWorkspace } from "@/components/room/workspace";
 import { phase3UiEnabledForRoom } from "@/lib/phase3-room-flag";
+import { programFlag } from "@/lib/program-flags";
 import { memoryOn, recallRoom } from "@/lib/companion-memory";
 
 export const dynamic = "force-dynamic";
@@ -37,22 +41,31 @@ export default async function RoomPage({
   const play = playFirst();
 
   const room = await getRoom(roomId);
-  const [documents, topics, readiness, studyEvidence] = await Promise.all([
+  const rounds = play && (mode === "quiz" || (mode === "test" && !all));
+  const [documents, topics, readiness, studyEvidence, finds, closet] = await Promise.all([
     listDocuments(roomId),
     listTopics(roomId),
     getRoomReadiness(roomId),
-    loadStudyEvidence(roomId)
+    loadStudyEvidence(roomId),
+    // a wall that cannot be read costs a surprise, never the quiz
+    rounds ? loadFinds().catch(() => null) : null,
+    rounds && await closetOn() ? loadCounts().catch(() => null) : null
   ]);
 
   const recall = await memoryOn() ? await recallRoom(roomId, topics).catch(() => null) : null;
-  if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} />;
+  const proof = play ? proofOf(topics, Date.now(), { finds: finds?.map((find) => find.id), closet: closet ?? undefined }) : null;
+  if (play && mode === "quiz" && topics.length) return <QuizScreen key={topic ?? "all"} roomId={roomId} topicIds={quizTopics(topics, topic)} title={topics.find((item) => item.id === topic)?.title ?? room.title} proof={proof} />;
+  if (play && mode === "test" && !all && topics.length > 1) return <TestScreen roomId={roomId} topicIds={topics.map((item) => item.id)} title={room.title} proof={proof} />;
   const lesson = play && mode === "learn" ? topics.find((item) => item.id === topic) : undefined;
-  if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} />;
+  if (lesson) return <LessonScreen key={lesson.id} roomId={roomId} topic={lesson} proof={proof} />;
   if (play && mode === "materials" && !all) return <BagScreen roomId={roomId} title={room.title} documents={documents} />;
-  if (play && (!mode || mode === "quiz")) {
-    const now = Date.now(), rooms = await listRooms(), days = daysUntil(room.test_date, now);
+  const coaching = play && mode === "coach" && !all;
+  if (coaching || (play && (!mode || mode === "quiz" || (mode === "test" && !all)))) {
+    const now = Date.now();
     const resting = topics.some((item) => item.canonical?.profile) && topics.every((item) => item.canonical?.profile?.independent.earned);
     const next = buildHomeNext(room, rankWeakAreas(topics, studyEvidence.evidence, studyEvidence.asOf), readiness, now, resting);
+    if (coaching) return <CoachScreen roomId={roomId} title={room.title} topic={(topics.find((item) => item.id === topic) ?? next.topic ?? topics[0])?.title ?? null} ready={documents.some(({ status }) => status === "ready" || status === "partial")} recall={recall} />;
+    const rooms = await listRooms(), days = daysUntil(room.test_date, now);
     return (
       <ClassMapScreen roomId={roomId} title={room.title} island={islandsFor(rooms)[roomId]} play={playClass({ ...room, document_count: documents.length }, topics, next, now)}
         testLabel={days === null ? undefined : days < 0 ? "It's done" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`} />
@@ -83,6 +96,7 @@ export default async function RoomPage({
       play={play}
       phase3Learn={phase3Learn}
       phase3FoundationUi={phase3FoundationUi}
+      companion3d={programFlag("STUDIGO_COMPANION_3D")}
       {...studyEvidence}
     />
   );

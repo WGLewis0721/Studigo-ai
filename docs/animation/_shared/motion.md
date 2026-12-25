@@ -31,6 +31,17 @@ Measured in the approved film (V1) unless another source is named.
 - **Vary the gap and the size**, not only the order.
 - **Weight.** Feet stay planted unless he jumps. The hips lead, and the arms and tail arrive later.
 
+## Talking
+
+- **The mouth belongs to the words.** Speech takes over the lips, the jaw and the corners. A quarter of the feeling's smile stays under it, no more.
+- **The corners shape every sound.** They spread for "ee" and "s", come in and down as the jaw drops for "ah", and slide forward for "oh", "oo", "ch" and "r". They never stay up through a sentence.
+- **Sounds lean on each other.** The lips are already round for the t in "two".
+- **The feeling moves up.** The smile his mouth gives up goes into his cheeks and lower lids. Brows, lids, cheeks and head mark the words that matter, on their own time. They never bob with the jaw.
+- **Teeth and tongue tell sounds apart.** For "f" the lower lip tucks in and the upper teeth rest on it. For "s" the teeth close. For "ah" the tongue lies on the floor of the mouth. In "oh" and "oo" the lips push out, and neither teeth nor tongue shows.
+- **Skin slides over the snout.** A corner that moves in takes the depth of where it lands, or it digs a crease. Ridges round pushed-out lips melt into the shape underneath.
+- **The test is lip reading.** A reviewer who has not seen the key names seven sounds, each drawn twice from two sides, with the eyes and brows held still.
+- The shapes and accents are in `packages/character/src/talking.ts`.
+
 ## Checklist for each performance
 
 Thomas and Johnston's twelve principles. Mark what applies, with the time in the clip.

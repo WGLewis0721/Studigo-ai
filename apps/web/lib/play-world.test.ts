@@ -24,9 +24,9 @@ test("a ninth class still gets an island", () => {
   assert.ok(Object.values(islands).every((name) => ISLANDS.includes(name)));
 });
 
-test("every sound is short, and a miss is quieter than a hit", () => {
+test("every sound is short, only a new gem rings on, and a miss is quieter than a hit", () => {
   const ends = (name: keyof typeof SOUNDS) => Math.max(...SOUNDS[name].map((n) => n.at + n.long));
   const loudest = (name: keyof typeof SOUNDS) => Math.max(...SOUNDS[name].map((n) => n.loud));
-  for (const name of Object.keys(SOUNDS) as Array<keyof typeof SOUNDS>) assert.ok(ends(name) <= 0.8, name);
+  for (const name of Object.keys(SOUNDS) as Array<keyof typeof SOUNDS>) assert.ok(ends(name) <= (name === "gem" ? 1.5 : 0.8), name);
   assert.ok(loudest("notYet") < loudest("right"));
 });

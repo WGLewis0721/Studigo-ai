@@ -4,7 +4,7 @@ Make the face right, then make him idle, then widen what he can feel and do, the
 
 | Stage | Job | Passes when | State |
 |---|---|---|---|
-| [01_face](stages/01_face/CONTEXT.md) | Five core emotions | All five score 4 or more on every line of the [rubric](_shared/rubric.md), and a blind reviewer names all five | Open |
+| [01_face](stages/01_face/CONTEXT.md) | Five core emotions | All five score 4 or more on every line of the [rubric](_shared/rubric.md), and a blind reviewer names all five | Open. Blind test passed, concern still to clear the score |
 | `02_idle` | Alive with nobody touching him | The idle test in the [rubric](_shared/rubric.md) | Waiting |
 | `03_expressions` | The other eight faces | Same rubric, at film size and at dock size | Waiting |
 | `04_personality` | Attitude, touch and body acting | Reacts within 100 ms, survives 50 random interruptions, and a blind reviewer calls him curious, playful and warm | Waiting |

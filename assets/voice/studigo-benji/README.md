@@ -29,6 +29,17 @@ Both takes were approved as good by William; the film goes with B. Only measured
 | 10 | `[warm] I'm coming with you.` | `c4f96cae-bc04-4ba8-ab1c-c60912d9b5ad` | `[bold] I'm coming with you!` | `5804b233-1285-42a1-a8a0-be21ed899a6c` |
 | 11 | `[confident] Come on!` | `ffb8e16a-e248-4b8b-be7f-d797ecaca5e3` | `[energetic] Come on!` | `ab2dda18-9193-467b-b95f-089ddcb23c39` |
 
+`take-C/C_all.mp3` holds five more lines for the app, made on 2026-12-24 with the same voice and settings (job `33887895-d1dd-4a8c-b16b-be26b8e70512`).
+`scripts/character/voice.py` cuts the lines the app uses out of takes B and C and times his mouth to them.
+
+| Seconds | Text |
+|---|---|
+| 0 to 2.30 | `[curious] Ooh. Let's look closer.` |
+| 2.30 to 3.90 | `[delighted] You got it back!` |
+| 3.90 to 5.25 | `[bluffing] I was awake.` |
+| 5.25 to 7.72 | `[proud] We did it! Mostly you.` |
+| 7.72 to 9.72 | `[bold] Hey! That tickles!` |
+
 To make more in this voice:
 
 ```bash

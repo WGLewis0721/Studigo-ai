@@ -45,6 +45,7 @@ import { followUpQuestion, recentlyAsked } from "./coach-follow-up";
 import { runMathTurn } from "./math-coach-turn";
 import { programFlag } from "./program-flags";
 import { NOT_IN_THE_PAGES, OWN_ANSWER_STYLE, isOwnQuestion, ownQuestion } from "./own-question";
+import { ANOTHER_ONE, tryOne } from "./practice-offer";
 import type { Level, MathMode } from "./math-coach-words";
 import {
   buildCoachEvent,
@@ -134,6 +135,9 @@ const defaultDeps: CoachRouterDeps = {
 };
 
 /** Debug/telemetry shape for one Coach turn. Not persisted — logged only. */
+/** `went` is how a checked answer turned out, so the app can react. It is only on the reply to an answer. */
+export type CoachTurnEvent = GroundedStreamEvent & { responseStored?: true; went?: "correct" | "partial" | "incorrect" };
+
 export type CoachTurnLog = {
   stateBefore: CoachState["kind"];
   turnIntent: string;
@@ -302,7 +306,7 @@ type CoachTurnArgs = {
 
 /** Atomic turns publish only their immutable committed reply. Old retries never
  * enter the current encounter's evaluator, and assistant history shares the commit. */
-export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedStreamEvent & {responseStored?:true},CoachTurnLog> {
+export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<CoachTurnEvent,CoachTurnLog> {
   const atomic=process.env.STUDIGO_ATOMIC_COACH==='1'&&Boolean(args.userId&&args.interaction&&args.stateSupabase);
   if(!atomic)return yield* runCoachTurnImpl(args);
   const prior=await readCommittedCoachAnswer(args.stateSupabase!,args.userId!,args.conversationId,args.interaction!.id);
@@ -324,7 +328,7 @@ export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedS
       if(!pendingCommit)throw new Error('Coach reply has no trusted state snapshot');
       const committed=await commitAdaptiveCoachTurn({...pendingCommit,answer:next.value.answer});
       yield {type:'delta',text:committed.answer.text};
-      yield {type:'done',answer:committed.answer,responseStored:true};
+      yield {type:'done',answer:committed.answer,responseStored:true,...(next.value.went?{went:next.value.went}:{})};
     }
     next=await generator.next();
   }
@@ -334,7 +338,7 @@ export async function* runCoachTurn(args:CoachTurnArgs):AsyncGenerator<GroundedS
 async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
   snapshot:(snapshot:{state:CoachState;revision:number})=>void;
   commit:(state:CoachState,events:LearningEvent[],revision:number)=>void;
-}):AsyncGenerator<GroundedStreamEvent,CoachTurnLog> {
+}):AsyncGenerator<CoachTurnEvent,CoachTurnLog> {
   const { supabase, roomId, conversationId, question, topics, interaction } = args;
   const deps: CoachRouterDeps = { ...defaultDeps, ...args.deps };
   const pedagogyDirectives = formatPedagogyDirectives(args.directives);
@@ -972,13 +976,14 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
         ...(state.issuedChallenge ? { issuedChallenge: state.issuedChallenge } : {})
       };
       await commit(nextState);
-      const prompt = " Want another one on this?";
+      const prompt = ` ${ANOTHER_ONE}`;
       yield { type: "delta", text: feedback };
       yield { type: "delta", text: prompt };
       const text = feedback + prompt;
       yield {
         type: "done",
-        answer: { text, citations: feedbackCitations, grounded: feedbackCitations.length > 0 }
+        answer: { text, citations: feedbackCitations, grounded: feedbackCitations.length > 0 },
+        went: outcome
       };
       return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_control" };
     }
@@ -1008,7 +1013,8 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
     yield { type: "delta", text: feedback };
     yield {
       type: "done",
-      answer: { text: feedback, citations: feedbackCitations, grounded: feedbackCitations.length > 0 }
+      answer: { text: feedback, citations: feedbackCitations, grounded: feedbackCitations.length > 0 },
+      ...(outcome === "partial" || outcome === "incorrect" ? { went: outcome } : {})
     };
     return { stateBefore: state.kind, turnIntent: effectiveIntent, semanticScore: score, outcome, stateAfter: "awaiting_answer" };
   }
@@ -1026,7 +1032,7 @@ async function* runCoachTurnImpl(args:CoachTurnArgs,hooks?:{
       : null;
     const answer = found?.grounded ? found : { text: NOT_IN_THE_PAGES, citations: [], grounded: false };
     const named = findNamedTopic(topics, own.question) ?? (answer.grounded ? findNamedTopic(topics, answer.text) : undefined);
-    const offer = !topics.length ? "" : named && answer.grounded ? `\n\nWant to try one on ${named.title}?` : "\n\nWant to try one from your pages?";
+    const offer = topics.length ? `\n\n${tryOne(answer.grounded ? named?.title : undefined)}` : "";
     await commit(offer
       ? { version: 1, kind: "awaiting_control", action: "more_practice", topicId: named?.id ?? null, sourceChunkIds: answer.citations.map((citation) => citation.chunkId) }
       : IDLE_COACH_STATE);

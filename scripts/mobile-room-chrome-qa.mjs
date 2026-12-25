@@ -30,7 +30,7 @@ try {
             topbar: [topbar.getBoundingClientRect().top, topbar.getBoundingClientRect().bottom],
             frame: [frame.getBoundingClientRect().top, frame.getBoundingClientRect().bottom],
             navigation: navigation && { display: getComputedStyle(navigation).display, height: navigation.getBoundingClientRect().height },
-            contentTop: surface.firstElementChild?.getBoundingClientRect().top,
+            contentTop: [...surface.children].find((node) => node.getClientRects().length)?.getBoundingClientRect().top,
             railBottom: rail.getBoundingClientRect().bottom,
             scrollWidth: document.documentElement.scrollWidth,
             clientWidth: document.documentElement.clientWidth,

@@ -14,11 +14,11 @@ import { classifyLearnOutcome, learnStreamDone, learnStreamError, type LearnOutc
 import { isUuid } from "@/lib/ids";
 import { recentTalk } from "@/lib/recent-talk";
 import { surfaceForRequest, admitThread, type ConversationRow } from "@/lib/conversation-surface";
-import { savePointer } from "@/lib/thread-restore";
+import { openQuestionOf, savePointer } from "@/lib/thread-restore";
 import { writeStudyTrace } from "@/lib/study-trace";
 import { clampGauge } from "@/lib/accuracy-bar";
 import { loadTopicProfiles } from "@/lib/learner-profile";
-import { programFlag } from "@/lib/program-flags";
+import { playFirst, programFlag } from "@/lib/program-flags";
 import type { Topic } from "@/lib/rooms";
 
 export const runtime = "nodejs";
@@ -222,6 +222,10 @@ async function guardedPost(request: Request) {
             if(saved.error)throw new Error('Could not save the reply. Please retry.');
           }
 
+          // The game keeps the open question in view while the student works on it.
+          const table = mode === "coach" && playFirst()
+            ? { question: openQuestionOf((await supabase.from("conversations").select("coach_state").eq("id", conversationId).maybeSingle()).data?.coach_state), went: event.went ?? null }
+            : {};
           terminalOutcome = event.outcome;
           send(event.outcome
             ? learnStreamDone(event.answer, event.outcome)
@@ -229,7 +233,8 @@ async function guardedPost(request: Request) {
                 type: "done",
                 text: event.answer.text,
                 citations: event.answer.citations,
-                grounded: event.answer.grounded
+                grounded: event.answer.grounded,
+                ...table
               });
         }
       } catch (error) {

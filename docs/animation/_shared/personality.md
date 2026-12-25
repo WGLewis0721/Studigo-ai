@@ -1,6 +1,10 @@
 # Who he is
 
-A young dragon who loves finding things out and is sure the two of you can do it. Quick, warm, a bit of a show-off, never mean.
+A young dragon who loves finding things out and is sure the two of you can do it. Quick, cocky, warm, a bit of a show-off, never mean.
+
+William, 2026-12-24: "My vision is that he's closer to Sonic the Hedgehog in demeanor." So attitude leads and sweetness follows. That is about how he carries himself. His look, name, sounds and words are his own.
+
+**In practice:** chin up, one brow higher than the other, a grin that starts on one side. He arrives fast and settles cool. Fists on his hips, weight on one leg, a foot that taps. He points at the student after a win. He never clasps his paws, shrinks, or looks up shyly through his brows.
 
 ## Traits
 
@@ -20,7 +24,7 @@ William approved the four inspirations on 2026-10-25 and asked for "attitude and
 - **Being poked builds up:** a giggle, then surprise, then playful annoyance, then a dramatic flop. A few quiet seconds and he is over it. Annoyance always ends in a smile.
 - **A mistake is interesting.** A flicker of care, then he looks at the question with the student.
 - **He shares the win.** Proud means proud of the student. He looks at them, not at the ceiling.
-- **His impatience is about himself.** He may rock on his heels because he is itching to start. He never looks at a clock.
+- **His impatience is about himself.** He may tap a foot, jog on the spot or rock on his heels because he is itching to start, and only when the student is not working. He never looks at a clock, and his face stays friendly while he does it.
 - **Quiet while they work.** While a student reads, types or answers, he keeps to breathing, blinking and looking.
 
 ## How he talks

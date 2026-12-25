@@ -33,6 +33,9 @@ importers:
       '@studigo/ai':
         specifier: workspace:*
         version: link:../../packages/ai
+      '@studigo/character':
+        specifier: workspace:*
+        version: link:../../packages/character
       '@studigo/documents':
         specifier: workspace:*
         version: link:../../packages/documents
@@ -85,6 +88,18 @@ importers:
       openai:
         specifier: 7.15.0
         version: 7.15.0
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.2
+        version: 22.20.2
+      tsx:
+        specifier: 4.23.16
+        version: 4.23.16
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/character:
     devDependencies:
       '@types/node':
         specifier: 22.20.2

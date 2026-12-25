@@ -32,9 +32,9 @@ The first two rows decide it. The standard asks for regions that move separately
 
 ### What this costs, and how it is contained
 
-- **Weight.** He must never delay a lesson. Everything loads after the page is interactive, and only when the companion is visible. Budget: asset at most 3 MB, compressed renderer at most 200 KB, no change to page LCP. Measured: asset 1.25 MB (about 0.8 MB compressed), and 20 KB of compressed code for behaviour, face and renderer together.
+- **Weight.** He must never delay a lesson. Everything loads after the page is interactive, and only when the companion is visible. Budget: asset at most 3 MB, compressed renderer at most 200 KB, no change to page LCP. Measured on 2026-12-22: asset 1.25 MB (about 0.8 MB compressed), and 20 KB of compressed code for behaviour, face and renderer together.
 - **Speed.** Target 60 frames per second on a mid-range phone and at least 30 on a low-end tablet. Device pixel ratio is capped at 2, drawing pauses when he is hidden or off-screen, and rate drops when he is idle. If the frame time stays above 33 ms he falls back to the still WebP pose.
-- **Native risk.** `expo-gl` has to be proved on real hardware. The renderer uses only plain vertex buffers, one 2D texture and uniform arrays, and no array textures or extensions, which keeps that risk small.
+- **Native risk.** `expo-gl` has to be proved on real hardware. The renderer uses only plain vertex buffers, three 2D pictures, one shadow picture and uniform arrays, and no array textures or extensions, which keeps that risk small.
 
 ## The contract
 
@@ -110,7 +110,7 @@ type CharacterState = {
 };
 ```
 
-`CharacterPose` holds 36 facial controls and the body controls. `FaceSolver` turns the first into geometry and `RigPose` turns the second into bone rotations. Tests check that the bones in the package and in the glTF file are the same, and that every control stays valid across its range.
+`CharacterPose` holds 37 facial controls and the body controls. `FaceSolver` turns the first into geometry and `RigPose` turns the second into bone rotations. Tests check that the bones in the package and in the glTF file are the same, and that every control stays valid across its range.
 
 ### Events
 
@@ -166,7 +166,7 @@ The files involved are `engine.ts` and `math-question.css`. PR #296, which chang
 
 **Web (this track).** Lazy-loaded view in `apps/web`, behind `STUDIGO_COMPANION_3D`. Uses today's docking, quiet rules and preferences without changes.
 
-**Expo and React Native (when that client exists).** Use the behaviour package as it is. Give `CharacterView` the context from `expo-gl`, and decode the body picture with the platform's image loader. Prove skinning, the texture and the frame rate on one older iPad and one low-end Android tablet first. Map haptics to `touch`. Drive speech from the audio player's position.
+**Expo and React Native (when that client exists).** Use the behaviour package as it is. Give `CharacterView` the context from `expo-gl`, and decode the three body pictures with the platform's image loader. Prove skinning, the texture and the frame rate on one older iPad and one low-end Android tablet first. Map haptics to `touch`. Drive speech from the audio player's position.
 
 **Games (Phaser 3).** Two routes with the same contract: a live view drawn into a Phaser texture when he is a character on screen, or an atlas baked from this same asset by script when he is small or there are many sprites. Atlases are never drawn by hand, so he cannot drift. Moon Keep and Core Clash are not changed by this track.
 
@@ -196,6 +196,46 @@ Added to the contract by the stage that builds them, not before:
 - `Emotion` gains `proud`, `surprised`, `attentive`, `encouraging` and `annoyed` (always playful, always ends in a smile). Stage 03.
 - `comeback` becomes surprised, then proud. `stall` becomes attentive, then encouraging. `hintOpened` becomes attentive. Stage 03.
 - `TouchInput` gains `part`: `head`, `belly`, `ear` or `tail`. The adapter finds the part, the package decides what it means. Stage 04.
+- `working(on)`: the student is reading, typing or answering, so he keeps to breathing, blinking and looking. `setPlacement` also takes the side the work is on, so he knows where to peek. Stage 02.
 - `listening(on)`: he attends while the student speaks. It carries no sound and no words. Stage 05.
 
-The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md). Stage 06.
+- `state().line` is what he would say with this reaction, and `state().voice` is the latest thing he wants to be heard: one of his recorded lines, or a chirp worked out in code. `VoicePlayer` plays it and moves his mouth to it. `readAloud` moves his mouth to a voice that only reports which word it is on. Stage 05.
+
+What he says and how often lives in `packages/character/src/personality.ts`, so every platform gets the same Studigo.
+
+The `window` place grows from 116 by 138 px into the card in [in-app look](in-app-look.md), and `question` is a band above the work on every screen too narrow for the card. Stage 06.
+
+### 2026-12-24: prerecorded clips, considered and not used
+
+William asked whether a set of clips from Kling or Seedance would serve better than the live character.
+
+| Question | Prerecorded clips | Live 3D character |
+|---|---|---|
+| Does he look like the film? | Yes, it is the same kind of source | Close. Eleven of twelve faces pass a strict score beside it after two rounds of fixes, up from six. The reviewer who was asked saw no reason to replace the model |
+| Reacts within 100 ms? | Only by cutting to a new clip, which is a jump. A smooth change has to wait for the clip to end | Yes, from any pose |
+| Looks at the pointer, the question or the student? | No, unless each direction is another clip | Yes |
+| Speaks live Coach answers? | No. The words are not known in advance | Yes, his mouth follows the voice |
+| Wears what the student earned? | Every outfit means making every clip again | One mesh on an anchor |
+| Size of what he can do today | About 68 clips of 4 seconds: 23 MB in one outfit | 1.25 MB in every outfit |
+| Works on iPhone, iPad and in games? | Two files for each clip, because Safari and Chrome need different transparent video. Neither tool was found to make transparent video itself, so each clip also needs cutting out | One model |
+| Same dragon every time? | Each clip is generated separately and can drift | Always the same model |
+
+The 68 are 47 versions of his reactions, 10 idle habits, 5 stances, and sleep, wake, lean, think, listen and work. Size is measured from the approved film at 640 px, about 85 KB a second.
+
+Cost does not decide it. One attempt at 68 clips is about $23 with Kling 3.0 and about $155 with Seedance 2.5 at 1080p, at December 2026 reseller prices.
+
+Goal 1 asks for "not a static character playing predefined animations". That is a description of the clip route.
+
+### 2026-12-24: a richer picture, still without a library
+
+William asked for the quality of a big-budget game character. All drawing code moved to `shaders.ts`, and the model file now carries three pictures.
+
+| Picture | Holds | Who can use it |
+|---|---|---|
+| Colour, 2048 px | Skin, fins, cloth dye | Any glTF viewer |
+| Relief, 1024 px | Height in red, roughness in green, metal in blue | Any glTF viewer for roughness and metal. Height is ours |
+| Thread, 1024 by 512 | The distance to the edge of the embroidery on the vest | Only our renderer. Elsewhere he wears a plain teal vest |
+
+The flame, its light, the woven cloth, the lens of the eye and the shadows are worked out while drawing and are only in our renderer too. A game that loads the plain glTF file gets a simpler Studigo, so games should use the view or an atlas baked from it.
+
+The asset is now 1.86 MB of the 3 MB allowed. On a laptop with built-in Intel Iris Xe graphics a frame takes 9 to 12 ms in the sizes the app uses. Phones and tablets have not been measured. `surface.py` and `embroidery.py` build the pictures, and `build.py` runs them in order.

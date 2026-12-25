@@ -24,4 +24,4 @@ Too much joy to stand still.
 
 - **Starts with:** A real crouch with the eyes squeezed
 - **While held:** Bounces that get smaller
-- **Most likely to go wrong:** Fear: wide eyes without raised cheeks. Lashes vanishing
+- **Most likely to go wrong:** Fear: wide eyes without raised cheeks.

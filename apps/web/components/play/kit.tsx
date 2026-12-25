@@ -34,14 +34,8 @@ export function Says({ children, tail = true }: { children: ReactNode; tail?: bo
   return <p className="pSays" data-tail={tail ? undefined : "none"} role="status">{children}</p>;
 }
 
-/** Progress through a set, one tooth for each question. */
-export function Band({ marks, now }: { marks: ReadonlyArray<"done" | "missed" | "left">; now: number }) {
-  return (
-    <div className="pBand" role="img" aria-label={`Question ${Math.min(now + 1, marks.length)} of ${marks.length}`}>
-      {marks.map((mark, index) => <i key={index} data-is={index === now ? "now" : mark} />)}
-    </div>
-  );
-}
+/** How far along they are, in words. */
+export const HowFar = ({ now, total }: { now: number; total: number }) => <p className="pHowFar"><span className="srOnly">Question </span>{Math.min(now + 1, total)} of {total}</p>;
 
 export function SoundKey() {
   const on = useSoundOn();

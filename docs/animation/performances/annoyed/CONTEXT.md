@@ -2,7 +2,7 @@
 title: Playfully annoyed
 description: Oh, really?
 kind: expression
-status: planned
+status: built
 ---
 # Playfully annoyed
 
@@ -16,9 +16,9 @@ He is pretending to mind.
 
 | Part | Does |
 |---|---|
-| Eyes | Sideways at the student, head turned away |
-| Lids and brows | One brow down, one up, lids half shut |
-| Cheeks and mouth | Mouth pushed to one side, a smile trying to get out |
+| Eyes | Sideways, away from the student, then back |
+| Lids and brows | Both brows down, lids half shut |
+| Cheeks and mouth | Puffed cheeks, corners down, mouth pushed to one side, then the smile |
 | Fins, tail and flame | Fins flat back, one tail flick, flame puffs |
 | Head and body | Turns a shoulder, arms close |
 

@@ -2,6 +2,7 @@
 // the bodies sent to the server, and the plain words for a failure. No React and no
 // fetch in here, so each part is tested on its own.
 
+import { readMathSteps, type MathStep } from "./math-question";
 import type { ComebackNote } from "./practice-comeback";
 
 export type RunKind = "multiple_choice" | "short_answer" | "true_false" | "fill_blank";
@@ -41,7 +42,6 @@ export type RunAnswer = { score: number; confidence: number | null; isCorrect: b
 
 export type RunPhase = "building" | "answering" | "checking" | "result" | "finished" | "failed";
 
-export type Mark = "done" | "missed" | "left";
 
 export type QuizRun = {
   phase: RunPhase;
@@ -83,14 +83,6 @@ export function usesChoices(kind: RunKind): boolean {
 /** Whether there is something to send: a choice picked, or text typed. */
 export function isAnswered(question: Pick<RunQuestion, "kind">, choice: number | null, written: string): boolean {
   return usesChoices(question.kind) ? choice !== null : written.trim().length > 0;
-}
-
-export function bandMarks(answers: ReadonlyArray<Pick<RunAnswer, "isCorrect">>, total: number): Mark[] {
-  return Array.from({ length: total }, (_, index) => {
-    const answer = answers[index];
-    if (!answer) return "left";
-    return answer.isCorrect ? "done" : "missed";
-  });
 }
 
 export type Summary = { right: number; total: number; beaten: number; sureWrong: number; lucky: number };
@@ -149,12 +141,11 @@ export function oneLine(text: string, max = 100): string {
   return line;
 }
 
-/** Worked math always reaches its answer: just the answer after a right one, every step after a miss. Anything else is one line. */
-export function whyLines(text: string, right: boolean): string[] {
-  const sentences = text.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/);
-  const end = sentences.findIndex((sentence) => sentence.startsWith("So "));
-  if (end < 0 || !/^(?:Start with|First) .*\d/.test(sentences[0]!)) return [oneLine(text)];
-  return right ? [sentences[end]!] : sentences.slice(0, end + 1);
+/** Worked math as steps to draw: just the answer after a right one, every step after a miss. Null for anything else. */
+export function whySteps(text: string, right: boolean): MathStep[] | null {
+  const steps = readMathSteps(text)?.steps, end = steps?.findIndex((step) => step.word === "So") ?? -1;
+  if (!steps || end < 0 || !/\d/.test(steps[0]!.math)) return null;
+  return right ? [steps[end]!] : steps.slice(0, end + 1);
 }
 
 export function attemptBody(question: Pick<RunQuestion, "id" | "kind">, choice: number | null, written: string, confidence: 1 | 3): string {

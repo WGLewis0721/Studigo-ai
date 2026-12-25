@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCompanion } from "@/components/companion/companion";
 
 type SpeechResultEvent = { results: ArrayLike<ArrayLike<{ transcript: string }>>; resultIndex: number };
 type SpeechErrorEvent = { error: string };
@@ -31,6 +32,8 @@ export function SpeechAnswerControl({ onUse, disabled = false }: {
   const [transcript, setTranscript] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const { listening: companionListening } = useCompanion();
+  useEffect(() => { companionListening(listening); return () => companionListening(false); }, [listening, companionListening]);
   useEffect(() => () => { recognition.current?.abort(); recognition.current = null; }, []);
   // Native top-layer dialog avoids getting clipped beneath the scrolling
   // lesson canvas on narrow devices; Escape cancels safely without submitting.

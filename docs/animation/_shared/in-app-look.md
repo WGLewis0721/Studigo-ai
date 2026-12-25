@@ -21,6 +21,17 @@ William, 2026-12-24, sending the floating dock film: "How the animation should l
 | It is dropped by a question | Looks down at the question, gives it a sly look, shuts his eyes to think |
 | He is ready to help | Open smile and a wave |
 
+## How it is built
+
+| Screen | Where he is |
+|---|---|
+| 1240 px and wider | The card, in a column of its own. The page moves over for it, on whichever side the student drops him |
+| Narrower, in a lesson or practice | A band in the page, above the work |
+| Narrower, anywhere else | His small window, where it covers nothing, or tucked at the edge |
+| Home and first setup | His whole body, on a stage |
+
+The numbers are in `apps/web/lib/companion-logic.ts` (`cardSize`), and the framing for each is in `apps/web/components/companion/live.ts` (`SHOTS`). His drawings stand in until he has loaded, and stay wherever he can't be drawn.
+
 ## Do not copy
 
 - **Covering the work.** In the film the card sits on top of the student's message. In the app it covers no control and no question. On phones he sits in a band in the page above the question ([runtime](runtime.md#the-in-page-question-place)).

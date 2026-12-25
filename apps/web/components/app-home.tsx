@@ -41,7 +41,7 @@ function Sill() {
 }
 
 /** Home, with rooms: Studigo on his stage, what is next, and how far along the room is. */
-export function HomeHero({ next, hello = null }: { next: HomeNext; hello?: { about: AboutMe; recall: Recall | null } | null }) {
+export function HomeHero({ next, hello = null, companion3d = false }: { next: HomeNext; hello?: { about: AboutMe; recall: Recall | null } | null; companion3d?: boolean }) {
   const [theme] = useRoomTheme(next.roomId);
   const stage = useRef<StageHandle>(null);
   const nextAction = next.mode === "materials" ? "Open Materials" : next.mode === "quiz" ? "Start a quiz" : next.mode === "cards" ? "Review flashcards" : "Open Learn";
@@ -56,7 +56,7 @@ export function HomeHero({ next, hello = null }: { next: HomeNext; hello?: { abo
   return (
     <section className="homeHero" data-tone={theme} data-ui={foundationUi ? "phase3" : undefined} aria-labelledby="home-title">
       <div className="stageScreen homeStage">
-        <StudigoStage ref={stage} size={184} />
+        <StudigoStage ref={stage} size={184} live={companion3d} />
         <Sill />
       </div>
       {hello ? <HomeHello {...hello} test={next.testAhead ? next.line : null} /> : <div className="homeSay">
@@ -104,7 +104,7 @@ function objectiveFor(goal: SampleGoal, topicTitle: string) {
  * pick a goal, answer one question, then optionally name and color the room.
  * `fixture` runs the flow without creating anything (local preview only).
  */
-export function FirstRoomSetup({ fixture = false }: { fixture?: boolean }) {
+export function FirstRoomSetup({ fixture = false, companion3d = false }: { fixture?: boolean; companion3d?: boolean }) {
   const router = useRouter();
   const stage = useRef<StageHandle>(null);
   const [step, setStep] = useState<FirstRunStep>("material");
@@ -225,7 +225,7 @@ export function FirstRoomSetup({ fixture = false }: { fixture?: boolean }) {
   return (
     <section className="firstRoom" data-tone={theme} data-ui={foundationUi ? "phase3" : undefined} aria-label="Set up your first Study Room">
       <div className="stageScreen firstRoomStage">
-        <StudigoStage ref={stage} size={210} />
+        <StudigoStage ref={stage} size={210} live={companion3d} />
         <Sill />
       </div>
 

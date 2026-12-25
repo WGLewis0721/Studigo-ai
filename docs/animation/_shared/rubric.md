@@ -24,7 +24,7 @@ A reviewer who has not seen this project gets unlabeled stills or silent clips a
 One 30-second clip and one 60-second clip, shown full body and at dock size.
 
 - No loop to spot, and no habit seen twice in 60 seconds.
-- No jump between frames above 8 times the median.
+- No part of him gains more than 60% of its speed in one frame. `scripts/character/idle.mjs` measures it over three minutes.
 - The eyes start every head turn.
 - He is never frozen, and never so busy that he would pull a student off the page.
 - Every rubric line scores 4 or more.

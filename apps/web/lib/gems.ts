@@ -16,10 +16,14 @@ const seedOf = (text: string): number => {
  * later, and again when it is used somewhere new. Forgetting never takes a gem away.
  */
 export function gemFor(topicId: string, profile: LearnerProfile | null | undefined): Item | null {
-  if (!profile?.independent.earned) return null;
+  return profile?.independent.earned ? gemOf(topicId, profile) : null;
+}
+
+/** The gem that belongs to a topic, won or not. For showing the shape of one that is still to be won. */
+export function gemOf(topicId: string, profile?: LearnerProfile | null): Item {
   const seed = seedOf(topicId);
   return {
     skeleton: CUTS[seed % CUTS.length], palette: COLORS[Math.floor(seed / 64) % COLORS.length], pattern: "plain",
-    finish: profile.transfer.earned ? "prism" : profile.retained.times > 0 ? "glow" : "gem"
+    finish: profile?.transfer.earned ? "prism" : profile?.retained.times ? "glow" : "gem"
   };
 }

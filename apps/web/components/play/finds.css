@@ -1,0 +1,81 @@
+/* Finds: his wall, up close. Eight stone alcoves, two by four on a phone and four by two on anything wide.
+   Class names start with "p". */
+
+.pFinds { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100dvh; min-height: 0; }
+.pFinds > :not(.pSky) { position: relative; z-index: 1; }
+
+.pFindsTop { display: grid; grid-template-columns: minmax(48px, 1fr) auto minmax(48px, 1fr); align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px 0; }
+.pFindsTop > :last-child { justify-self: end; }
+.pFindsTop .pName { font-size: 1.1rem; }
+
+.pFindsHost { display: grid; grid-template-columns: 128px minmax(0, 230px); align-items: center; justify-content: center; gap: 6px; min-height: 128px; padding: 0 14px; }
+.pFindsHost > .studigoFigure, .pFindsHost > img { width: 128px !important; height: 128px !important; }
+.pFindsHost .pSays { justify-self: start; }
+
+.pFindsWall {
+  display: grid; grid-template: repeat(4, minmax(94px, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 12px 10px; width: min(100%, 440px); min-height: 0; margin: 0 auto; padding: 8px 16px calc(14px + env(safe-area-inset-bottom));
+  list-style: none; overflow-y: auto; scrollbar-width: none; box-sizing: border-box;
+}
+.pFindsWall::-webkit-scrollbar { display: none; }
+.pFindsWall li { display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+
+/* The stone keeps its shape and takes whichever of the two sides runs out first. */
+.pAlcove {
+  position: relative; display: block; width: min(100cqw, 100cqh * .905); aspect-ratio: 440 / 486; padding: 0; border: 0; border-radius: 26% 26% 8% 8%; background: none; color: var(--cream); font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.pAlcoveStone { display: block; width: 100%; height: 100%; filter: brightness(.5) saturate(.7) drop-shadow(0 10px 8px rgba(24, 8, 54, .5)); transition: filter .25s var(--ease-out), transform .2s var(--ease-spring); }
+.pAlcove[data-has] .pAlcoveStone { filter: drop-shadow(0 10px 8px rgba(24, 8, 54, .5)); }
+.pAlcove[data-picked] .pAlcoveStone { filter: brightness(1.06) drop-shadow(0 0 9px rgba(255, 224, 138, .95)) drop-shadow(0 10px 8px rgba(24, 8, 54, .5)); }
+.pAlcove[data-picked]:not([data-has]) .pAlcoveStone { filter: brightness(.72) saturate(.85) drop-shadow(0 0 8px rgba(255, 224, 138, .7)); }
+@media (hover: hover) { .pAlcove:hover .pAlcoveStone { transform: translateY(-2px); } }
+.pAlcove:active .pAlcoveStone { transform: scale(.97); }
+
+/* It stands on the sill, in front of the back wall. */
+.pAlcoveThing { position: absolute; left: 22%; right: 22%; bottom: 14.5%; aspect-ratio: 1; pointer-events: none; }
+.pAlcoveThing img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 4px 4px rgba(30, 10, 10, .6)); }
+.pAlcove[data-picked] .pAlcoveThing { animation: pThingHop .5s var(--ease-spring) both; }
+.pAlcove[data-fresh]:not([data-picked]) .pAlcoveThing { animation: pThingLand .62s var(--late) var(--ease-spring) both; }
+.pAlcoveClue { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); font: 800 clamp(2rem, 30cqh, 3.6rem)/1 var(--display); color: rgba(255, 224, 138, .85); text-align: center; pointer-events: none; }
+.pAlcove .pName { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); width: max-content; max-width: none; padding: 3px 9px 4px; white-space: nowrap; }
+@keyframes pThingHop { 0% { transform: none; } 38% { transform: translateY(-16%) rotate(-5deg) scale(1.08); } 100% { transform: none; } }
+@keyframes pThingLand { 0% { opacity: 0; transform: translateY(-46%) scale(.7); } 55% { opacity: 1; transform: translateY(4%) scale(1.06, .94); } 100% { transform: none; } }
+
+@media (max-width: 359px), (max-height: 700px) and (max-aspect-ratio: 1 / 1) {
+  .pFindsHost { grid-template-columns: 96px minmax(0, 210px); min-height: 104px; }
+  .pFindsHost > .studigoFigure, .pFindsHost > img { width: 100px !important; height: 100px !important; }
+  .pFindsHost .pSays { padding: 8px 13px 9px; font-size: 1rem; line-height: 1.22; }
+  .pFindsWall { gap: 8px 10px; padding-top: 4px; }
+}
+@media (min-width: 700px) {
+  .pFindsHost { grid-template-columns: 260px minmax(0, 320px); }
+  .pFindsHost > .studigoFigure, .pFindsHost > img { width: 260px !important; height: 260px !important; }
+  .pFindsHost .pSays { max-width: 320px; font-size: 1.25rem; }
+  .pFindsWall { grid-template: repeat(2, minmax(0, 232px)) / repeat(4, minmax(0, 1fr)); gap: 30px 18px; width: min(100%, 980px); align-content: start; padding-top: 5dvh; padding-inline: 24px; }
+  .pAlcove .pName { font-size: 1.05rem; }
+}
+/* Wide: he stands beside the wall. */
+@media (min-aspect-ratio: 1 / 1) {
+  .pFinds { grid-template: auto minmax(0, 1fr) / minmax(220px, 26%) minmax(0, 1fr); }
+  .pFindsTop { grid-column: 1 / -1; }
+  .pFindsHost { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 12px; padding: 0 0 0 calc(18px + env(safe-area-inset-left)); }
+  .pFindsHost .pSays { order: -1; justify-self: center; }
+  .pFindsWall { grid-template: repeat(2, minmax(0, 340px)) / repeat(4, minmax(0, 1fr)); width: min(100%, 1180px); align-content: center; padding-top: 8px; }
+}
+@media (min-aspect-ratio: 1 / 1) and (max-height: 620px) {
+  .pFindsHost > .studigoFigure, .pFindsHost > img { width: 130px !important; height: 130px !important; }
+  .pFindsHost .pSays { max-width: 100%; padding: 9px 14px 10px; font-size: 1rem; }
+  .pFindsWall { gap: 12px 10px; padding: 4px calc(14px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 10px; }
+}
+
+/* The same things, small, in the alcoves drawn on Home. Percent of the art. */
+.pHomeWall { position: absolute; inset: 0; pointer-events: none; }
+.pHomeWall > span { position: absolute; left: calc(12.4% + var(--n) * 7.38%); width: 4.9%; aspect-ratio: 1; transform: translate(-50%, -100%); }
+.pHomeWall > [data-row="top"] { top: 31.4%; }
+.pHomeWall > [data-row="low"] { top: 37%; }
+.pHomeWall img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 1px 2px rgba(30, 10, 10, .7)); }
+.pHomeWall > [data-fresh] img { filter: drop-shadow(0 0 5px #fff3c4) drop-shadow(0 0 12px rgba(255, 200, 61, .95)); }
+@media (min-aspect-ratio: 1 / 1) {
+  .pHomeWall > span { left: calc(13.15% + var(--n) * 6.98%); width: 4.5%; }
+  .pHomeWall > [data-row="top"] { top: 33.6%; }
+  .pHomeWall > [data-row="low"] { top: 44.4%; }
+}

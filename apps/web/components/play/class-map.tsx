@@ -3,13 +3,13 @@
 import "./class-map.css";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { StudigoFigure } from "@/components/companion/figure";
 import { mapPath, padLine } from "@/lib/play-map";
 import { playSound } from "@/lib/play-sound";
 import type { MapTopic } from "@/lib/play-class";
 import type { IslandName, PadState } from "@/lib/play-world";
 import { IslandArt, PlayKey, Says, SoundKey } from "./kit";
 import { ItemArt } from "./item-art";
+import { PlayStudigo } from "./studigo";
 
 export type ClassMapProps = {
   title: string;
@@ -25,6 +25,7 @@ export type ClassMapProps = {
   onPractice: (topicId: string) => void;
   onAsk: () => void;
   onBag: () => void;
+  onTest: () => void;
   backHref: string;
   settingsButton?: ReactNode;
   /** Test day, with its date when there is one. The gate is the last thing on the trail. */
@@ -35,7 +36,7 @@ export type ClassMapProps = {
 const PadArt = ({ state }: { state: PadState | "gate" }) => <img src={`/play/pads/${state}.webp`} width={128} height={128} alt="" decoding="async" draggable={false} />;
 
 /** A class is an island. Every topic is a pad on the trail, and Studigo stands on the one to do now. */
-export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn, onPractice, onAsk, onBag, backHref, settingsButton, testLabel }: ClassMapProps) {
+export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn, onPractice, onAsk, onBag, onTest, backHref, settingsButton, testLabel }: ClassMapProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -48,6 +49,7 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
   const known = at >= 0;
   const here = known ? at : 0;
   const hereY = spots[here].y;
+  const newest = topics.map((topic) => Boolean(topic.gem) && !arrived.has(topic.id)).lastIndexOf(true), wonY = newest < 0 ? null : spots[newest].y;
   const last = spots[spots.length - 1];
   const empty = topics.length === 0;
   const picked = topics.find((topic) => topic.id === pickedId);
@@ -62,8 +64,10 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
     const box = scroller.current;
     if (!box) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    box.scrollTo({ top: Math.max(0, hereY + 66 - box.clientHeight / 2), behavior: reduced ? "auto" : "smooth" });
-  }, [hereY]);
+    // a gem that has just been won lands where they can see it, with him still in the picture
+    box.scrollTo({ top: Math.max(0, (wonY === null ? hereY : (wonY + hereY) / 2) + 66 - box.clientHeight / 2), behavior: reduced ? "auto" : "smooth" });
+  }, [hereY, wonY]);
+  useEffect(() => { if (wonY !== null) playSound("pop", 2); }, [wonY]);
 
   useEffect(() => {
     const dialog = sheet.current;
@@ -136,16 +140,24 @@ export function ClassMap({ title, island, topics, nowId, go, line, onGo, onLearn
             ))}
             {!empty && (
               <li className="pMapSpot" style={{ left: `${last.x}%`, top: last.y }}>
-                <div className="pMapPad pMapGate" data-ahead={known ? "" : undefined}>
-                  <PadArt state="gate" />
-                  <span className="pName pMapLabel">Test day{testLabel && <small>{testLabel}</small>}</span>
-                </div>
+                {topics.length > 1 ? (
+                  <button type="button" className="pMapPad pMapGate" data-ahead={known ? "" : undefined} aria-label={`Test day${testLabel ? `, ${testLabel.toLowerCase()}` : ""}. Try a practice test.`}
+                    onClick={() => { playSound("pick"); onTest(); }}>
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Try it out"}</small></span>
+                  </button>
+                ) : (
+                  <span className="pMapPad pMapGate" data-ahead="">
+                    <PadArt state="gate" />
+                    <span className="pName pMapLabel">Test day<small>{testLabel ?? "Up ahead"}</small></span>
+                  </span>
+                )}
               </li>
             )}
           </ol>
 
           <div className="pMapHere" style={{ left: `${spots[here].x}%`, top: hereY + 46 }} aria-hidden="true">
-            <span key={here} className="pMapHop"><StudigoFigure pose="center" size={96} /></span>
+            <span key={here} className="pMapHop"><PlayStudigo pose="center" size={96} forShow /></span>
           </div>
         </div>
       </div>

@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SURE_WRONG_LINE, attemptBody, bandMarks, buildBody, choiceForKey, countWord, endLines, isAnswered, ofWords,
-  oneLine, whyLines, plainFailure, resultHeading, summarize, usesChoices, type RunAnswer
+  SURE_WRONG_LINE, attemptBody, buildBody, choiceForKey, countWord, endLines, isAnswered, ofWords,
+  oneLine, whySteps, plainFailure, resultHeading, summarize, usesChoices, type RunAnswer
 } from "./quiz-run";
 
 const answer = (isCorrect: boolean, confidence: number | null, comeback = false): RunAnswer => ({ score: isCorrect ? 100 : 0, confidence, isCorrect, comeback });
-
-test("the band shows a done, missed or waiting tooth for each question", () => {
-  assert.deepEqual(bandMarks([answer(true, 3), answer(false, 1)], 5), ["done", "missed", "left", "left", "left"]);
-  assert.deepEqual(bandMarks([], 3), ["left", "left", "left"]);
-});
 
 test("the end says the count in words and never as a percentage", () => {
   assert.equal(ofWords(4, 5), "Four of five");
@@ -99,8 +94,9 @@ test("number keys and letters pick a choice, and T and F pick a true or false an
 
 test("worked math always reaches its answer", () => {
   const steps = "Start with 2(x - 6) + 7 = 7x/4 - 7. Then 2x - 12 + 7 = 7x/4 - 7. Then 2x - 5 = 7x/4 - 7. Then x/4 - 5 = -7. So x = -8. This is a practice problem like number 4 in your pages.";
-  assert.deepEqual(whyLines(steps, true), ["So x = -8."]);
-  assert.equal(whyLines(steps, false).length, 5);
-  assert.equal(whyLines(steps, false).at(-1), "So x = -8.");
-  assert.equal(whyLines("Leaves make food from sunlight.", false).length, 1);
+  assert.deepEqual(whySteps(steps, true), [{ word: "So", math: "x = -8" }]);
+  assert.equal(whySteps(steps, false)?.length, 5);
+  assert.deepEqual(whySteps(steps, false)?.at(-1), { word: "So", math: "x = -8" });
+  assert.equal(whySteps("Leaves make food from sunlight.", false), null);
+  assert.equal(whySteps("First water heats up. Then it rises. So it cools.", false), null, "words are not steps to draw");
 });
