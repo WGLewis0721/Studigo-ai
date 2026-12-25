@@ -66,7 +66,7 @@
   .pStand .pSays { top: auto; right: 84%; bottom: 64%; text-align: left; transform-origin: 100% 100%; }
   .pStand .pSays::before { top: auto; bottom: -19px; left: auto; right: 14px; transform: none; }
   .pStand .pSays::after { top: auto; bottom: -13px; left: auto; right: 19px; transform: none; }
-  .pPlace[data-at="finds"] { left: 9%; top: 21%; width: 28%; height: 25%; justify-content: center; }
+  .pPlace[data-at="finds"] { left: 9%; top: 21%; width: 28%; height: 25%; }
   .pPlace[data-at="closet"] { left: 80.5%; top: 13%; width: 14%; height: 36%; }
   .pPortal { left: 55%; top: 23%; width: 11.5%; height: 20%; }
 }

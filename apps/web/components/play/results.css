@@ -81,6 +81,10 @@
 .pResBlock[data-kind="find"] { color: var(--plum-ink); background: linear-gradient(180deg, #fffdf6, var(--cream-2)); box-shadow: 0 5px 0 var(--stone-lip), 0 16px 20px -8px rgba(24, 8, 54, .7); }
 .pResBlock[data-kind="find"] small { color: #56310a; }
 .pResBlock[data-kind="find"][data-in] { animation: pResGem .62s var(--ease-out) both; }
+/* Something new to put on him: the teal of his curtain. */
+.pResBlock[data-kind="closet"] { color: #fff; background: linear-gradient(180deg, #1b8582, #0a4f58); box-shadow: 0 5px 0 #06323b, 0 16px 20px -8px rgba(24, 8, 54, .7); }
+.pResBlock[data-kind="closet"] small { color: #d8fbf4; }
+.pResBlock[data-kind="closet"] .pItemArt { transform: translateY(-26%); }
 /* Not won yet, so it is lighter than the rest. */
 .pResBlock[data-kind="next"] { background: rgba(255, 246, 227, .12); }
 .pResBlock .pItemArt[data-shadow] { filter: brightness(.62) saturate(.55); }

@@ -77,11 +77,13 @@ export function findsIn({ deeds, topics, reminders = new Map() }: {
     if (at >= 0) turnsUp('stones', here[at]!.at);
   }
 
-  // Every topic the class had at that moment, so pages added later take nothing away.
+  // Every topic the class had at that moment, so pages added later take nothing away. A new guide can take a topic
+  // over, answers and all, so one that was practiced was there by then, whatever its own date says.
+  const there = (topic: FindTopic) => Math.min(Date.parse(topic.createdAt), ...(byTopic.get(topic.id) ?? []).map((deed) => Date.parse(deed.event.createdAt)));
   for (const roomId of new Set(topics.map((topic) => topic.roomId))) {
     const here = topics.filter((topic) => topic.roomId === roomId);
     for (const at of here.flatMap((topic) => wonAt.get(topic.id) ?? []).sort((a, b) => a - b)) {
-      const then = here.filter((topic) => Date.parse(topic.createdAt) <= at);
+      const then = here.filter((topic) => there(topic) <= at);
       if (then.length >= 2 && then.every((topic) => (wonAt.get(topic.id) ?? Infinity) <= at)) { turnsUp('map', at); break; }
     }
   }
