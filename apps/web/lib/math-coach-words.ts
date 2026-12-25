@@ -405,7 +405,7 @@ export function ruleWords(rule: RuleId, operand: string | null, variable: string
 /** Hints for one arithmetic step. `only` is true when it is the last operation left. */
 export function arithmeticWords(step: ArithmeticStep, only: boolean): HintWords {
   const focus = quote(step.focus);
-  const shared = step.rewritten?.match(/\/(\d+)\b/)?.[1];
+  const shared = step.focus.includes("/") ? step.rewritten?.match(/\/(\d+)\b/)?.[1] : undefined;
   if (shared) {
     return {
       think: "Look at the bottom numbers. Are the pieces the same size?",
