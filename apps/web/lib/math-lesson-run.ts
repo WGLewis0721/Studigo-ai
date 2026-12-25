@@ -20,6 +20,8 @@ export type MathNow = {
   /** The move on the tablet: the one just made while watching, the one to make when it is the student's turn. */
   move: string | null;
   bubble: string;
+  /** The answer put back into the first line, once the last line is up. */
+  check: string | null;
   choices: LessonChoice[];
   /** The key that moves on. Null while a line has to be picked. */
   key: string | null;
@@ -30,14 +32,14 @@ const CHEERS = ["Yes. What comes next?", "That's the one. Keep going.", "Nice. N
 
 export function mathNow(math: MathLesson, place: MathPlace): MathNow {
   const work = math[place.part], total = work.moves.length, made = work.moves[place.done - 1] as LessonMove | undefined, ahead = work.moves[place.done] as LessonMove | undefined;
-  const base = { start: work.start, lines: work.moves.slice(0, place.done).map((move) => move.line) };
+  const base = { start: work.start, lines: work.moves.slice(0, place.done).map((move) => move.line), check: ahead ? null : work.check };
   if (place.part === "watch") {
     return {
       ...base, choices: [], over: false,
       move: made?.say ?? null, bubble: made ? made.why : `Watch me do one. ${work.goal}`, key: place.done === 0 ? "Go" : place.done < total ? "Next" : "My turn"
     };
   }
-  if (!ahead) return { ...base, move: null, bubble: "Solved. We make a good team.", choices: [], key: "Next", over: true };
+  if (!ahead) return { ...base, move: null, bubble: work.check ? "It checks out. We make a good team." : "Solved. We make a good team.", choices: [], key: "Next", over: true };
   const missed = place.last === "wrong" ? ahead.choices[place.crossed.at(-1) ?? -1]?.why : null;
   return {
     ...base, move: ahead.say, choices: ahead.choices, over: false, key: ahead.choices.length ? null : "Next",

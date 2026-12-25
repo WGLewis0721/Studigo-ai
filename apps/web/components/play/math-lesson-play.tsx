@@ -51,10 +51,11 @@ export function MathLessonPlay({ math, busy, onDone }: { math: MathLesson; busy:
             {[now.start, ...now.lines].map((line, at, all) => (
               <Fragment key={`${place.part}${at}`}>
                 {watching && now.move && at === all.length - 1 && <li className="pMathMove"><Words text={now.move} /></li>}
-                <li data-new={(at > 0 && at === all.length - 1) || undefined}><MathText source={line} /></li>
+                <li data-new={(at > 0 && at === all.length - 1) || undefined} data-old={at < all.length - (watching && at ? 2 : 1) || undefined}><MathText source={line} /></li>
               </Fragment>
             ))}
             {!watching && now.move && <li className="pMathMove"><Words text={now.move} /></li>}
+            {now.check && <li className="pMathCheck"><span>Check it:</span> <MathText source={now.check} /></li>}
           </ol>
         </div>
       </article>

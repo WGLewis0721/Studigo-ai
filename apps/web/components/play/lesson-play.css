@@ -68,17 +68,24 @@
 .pMath .pMathPage { flex: 1 1 auto; max-height: 520px; }
 .pMathLines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--plum-ink); font: 700 1.5rem/1.35 var(--sans); }
 .pMathLines li { min-width: 0; overflow-x: auto; }
-.pMathLines li[data-new] { animation: pqUp .42s var(--ease-spring) both; }
-.pMathLines .pMathMove { padding-top: 6px; color: var(--plum-soft); font: 700 1.08rem/1.35 var(--sans); text-wrap: pretty; }
+/* The line in hand is the dark one. The ones behind it step back. */
+.pMathLines li[data-old] { color: var(--plum-soft); }
+.pMathLines li[data-new] { width: fit-content; max-width: 100%; margin-inline: -8px; padding-inline: 8px; border-radius: 12px; animation: pqUp .42s var(--ease-spring) both; }
+/* A line the student got right lands on the board from the keys below, still glowing. */
+.pMath[data-part="together"] .pMathLines li[data-new] { animation: pmLand .85s var(--ease-spring) both; }
+@keyframes pmLand { from { opacity: 0; transform: translateY(150px) scale(1.12); background: var(--gold); } 45% { opacity: 1; transform: none; background: var(--gold); } to { transform: none; background: transparent; } }
+.pMathLines .pMathMove { position: relative; padding: 4px 0 0 24px; font: 700 1.12rem/1.35 var(--sans); text-wrap: pretty; }
+.pMathLines .pMathMove::before { content: ""; position: absolute; left: 3px; top: .72em; width: 11px; height: 11px; border-radius: 3px; background: var(--gem); box-shadow: inset 0 -3px 0 var(--gem-lip); transform: rotate(45deg); }
+.pMathLines .pMathCheck { padding-top: 4px; font: 700 1.12rem/1.35 var(--sans); animation: pqUp .42s .5s var(--ease-spring) both; }
 .pMathChoices { width: min(560px, 100%); }
-.pMathChoices .pQuizChoice { justify-content: center; padding: 8px 12px; font-size: 1.3rem; }
+.pMathChoices .pQuizChoice { justify-content: center; padding: 8px 12px; font-size: 1.5rem; }
 .pMathChoices .pQuizText { position: relative; flex: 0 1 auto; text-align: center; }
 /* A straight line through math reads as a minus. This one is crossed out by hand. */
 .pMathChoices .pQuizChoice[data-crossed] .pQuizText { text-decoration: none; }
 .pMathChoices .pQuizChoice[data-crossed] .pQuizText::after { content: ""; position: absolute; inset: 50% -12px auto; height: 3px; border-radius: 2px; background: currentColor; transform: rotate(-7deg); }
 
 @media (min-width: 380px) and (min-height: 521px) { .pMathLines { font-size: 1.7rem; } }
-@media (min-width: 700px) and (min-height: 521px) { .pMathLines { gap: 12px; font-size: 1.95rem; } .pMathLines .pMathMove { font-size: 1.2rem; } }
+@media (min-width: 700px) and (min-height: 521px) { .pMathLines { gap: 12px; font-size: 1.95rem; } .pMathLines :is(.pMathMove, .pMathCheck) { font-size: 1.25rem; } }
 @media (max-aspect-ratio: 1 / 1) {
   .pMath .pQuizHost .pSays { margin-left: -26px; }
   .pMath .pQuizHost:has(.stg) .pSays { margin-left: 0; }
