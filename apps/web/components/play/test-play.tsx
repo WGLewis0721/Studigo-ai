@@ -131,7 +131,6 @@ export function TestPlay({ run, title, won, leaveHref, learnHref, onDone }: {
             <Results title={title} heading={spokenResult(title, rightOf(run.result), run.result.reviews.length)} won={won} line={testLines(run.result)}
               score={rightOf(run.result) ? { right: rightOf(run.result), total: run.result.reviews.length } : `Did all ${countWord(run.result.reviews.length)}`}>
               {away.length ? <PlayKey size="big" slant wide onClick={run.review}>See what got away</PlayKey> : <PlayKey size="big" slant wide onClick={onDone}>Keep going</PlayKey>}
-              {away.length > 0 && <PlayKey tone="stone" size="small" onClick={onDone}>Back to my island</PlayKey>}
             </Results>
           )}
 

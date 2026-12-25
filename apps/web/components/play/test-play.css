@@ -13,10 +13,24 @@
 .pTest .pTestKeys { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; }
 .pTest .pTestKeys .pRound { width: 56px; height: 56px; }
 .pTest .pTestKeys .pRound:disabled { visibility: hidden; }
-.pTest .pTestKeys .pKey { width: 100%; min-height: 64px; }
+.pTest .pTestKeys .pKey { width: 100%; min-height: 64px; padding-inline: 10px; font-size: clamp(1.2rem, 6vw, 1.7rem); white-space: nowrap; }
 .pTest .pTestUnsaved { justify-self: center; margin-bottom: 8px; }
 .pTest .pTestUnsaved button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pTest .pQuizNext .pKey small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+
+@media (max-width: 360px) { .pTest .pQuizNext .pKey[data-size="big"] { padding-inline: 8px; font-size: 1.4rem; } }
+
+/* Going over a miss, the child has not just read the question, so it stays. It scrolls away under the answer. */
+@media (max-height: 740px) and (max-aspect-ratio: 1 / 1) {
+  .pTest[data-phase="result"] .pQuizQ { gap: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin-inline: -14px; padding: 0 14px; }
+  .pTest[data-phase="result"] .pQuizQ > * { flex: none; }
+  .pTest[data-phase="result"] .pQuizTablet { display: flex; padding: 14px 18px; }
+  .pTest[data-phase="result"] .pQuizPrompt { max-height: none; font-size: 1.12rem; }
+  .pTest[data-phase="result"] .pQuizChoices { max-height: none; overflow: visible; }
+  .pTest[data-phase="result"] .pQuizQ .pQuizHost, .pTest[data-phase="result"] .pQuizQ .pQuizHost .studigoFigure { height: 84px !important; }
+  .pTest[data-phase="result"] .pQuizQ .pQuizHost { margin: auto 0 -26px; }
+  .pTest[data-phase="result"] .pQuizSheet { position: sticky; bottom: 0; }
+}
 
 @media (min-aspect-ratio: 1 / 1) and (max-height: 520px) {
   .pTest .pQuizCenter { display: grid; grid-template-columns: auto minmax(0, 340px); align-content: center; justify-content: center; column-gap: 36px; row-gap: 10px; }
