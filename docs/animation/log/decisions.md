@@ -4,6 +4,7 @@ Newest first. One line for each real choice: what, why, and what would change it
 
 | Date | Decision | Why | What would change it |
 |---|---|---|---|
+| 2026-12-25 | While a question is open he keeps the student company: reads along, looks up and is glad to be there, breathes, shifts his weight, thinks. No hands, no feet, no sound, and his head turns less than 6 degrees. He stays awake for seven minutes instead of three. *Replaces: he keeps still* | In the game a question is open most of the time, so he was a statue for most of it | Students saying he distracts them |
 | 2026-12-24 | On the results screen he jumps up behind the plate, looks at each block as it lands, and cheers again for a new gem. He gets a taller camera there | William asked for a results screen with timed reveals. In the old framing a jump cut his ears off | |
 | 2026-12-24 | The light behind him is a painted picture that turns, not a gradient worked out by the browser | The gradient was drawn again on every frame. With him alive in front of it the page stood still for one to two seconds, every time | |
 | 2026-12-24 | He talks with his hands, on the words that matter. The thinking pose has a fist on the hip, not a folded arm | William: the arms were "still stiff and holding back expression". The folded arm looked cut off, because his arm is too short to reach across him | A longer arm in the model |
