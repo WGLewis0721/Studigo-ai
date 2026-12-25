@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { announceLeap } from "@/components/app-home";
 import { StudigoStage, type StageHandle } from "@/components/companion/stage";
-import { SAMPLE, roomEntryForFirstRun } from "@/lib/first-run";
+import { createGestureBook } from "@/lib/ai-operation-client";
+import { SAMPLE, SAMPLE_PAGE, roomEntryForFirstRun } from "@/lib/first-run";
+import { readMaterial, uploadMaterial } from "@/lib/material-upload";
 import {
   IDEAS,
   LINES,
@@ -29,6 +31,18 @@ function toFormData(fields: ClassFields) {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.set(key, value);
   return data;
+}
+
+/** False when the page is still being read, or could not be added. The bag shows which, and what to do. */
+async function addSamplePage(roomId: string): Promise<boolean> {
+  const gestures = createGestureBook();
+  try {
+    const file = new File([SAMPLE_PAGE.text], SAMPLE_PAGE.name, { type: "text/plain" });
+    const read = await readMaterial(await uploadMaterial({ roomId, sourceType: "study_guide", file, gestures }), gestures);
+    return read.status !== "queued";
+  } catch {
+    return false;
+  }
 }
 
 /** The first minute: meet Studigo and name a class in one answer. Its bag opens next. */
@@ -84,9 +98,10 @@ export function FirstClass({ firstTime, onCreate, sample = SAMPLE, onOpen }: {
   function showMe(event: MouseEvent<HTMLButtonElement>) {
     const button = event.currentTarget;
     void make(sampleFields(sample), async (id) => {
+      const readable = await addSamplePage(id);
       announceLeap(button);
       await stage.current?.leapTo(button.getBoundingClientRect());
-      open(id, roomEntryForFirstRun(id, "sample"));
+      open(id, roomEntryForFirstRun(id, readable ? "sample" : "own"));
     });
   }
 
